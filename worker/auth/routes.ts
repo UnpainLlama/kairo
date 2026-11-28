@@ -2,7 +2,6 @@ import { Hono } from 'hono';
 import { hashPassword, verifyPassword } from './password';
 import { createSession, sessionCookie } from './session';
 import { registerGoogleAuthRoutes } from './google';
-import { registerYouTubeAuthRoutes } from './youtube';
 
 const WINDOW = 900000;
 const enc = new TextEncoder();
@@ -62,5 +61,4 @@ export function registerAuthRoutes(app:Hono<any>){
   }catch(error){logAuthFailure(c,'account_login_failed',error);return fail(c,503,'AUTH_UNAVAILABLE','Sign-in is temporarily unavailable. Please try again.')}
  });
   registerGoogleAuthRoutes(app);
-  registerYouTubeAuthRoutes(app);
 }
