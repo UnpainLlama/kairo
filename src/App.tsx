@@ -209,6 +209,7 @@ export default function App() {
           <Route path="/verify-email" element={<AuthPage mode="register" />} />
           <Route path="/" element={<MoviesHomePage />} />
           <Route path="/anime" element={<DiscoverPage />} />
+          <Route path="/youtube" element={<Navigate to="/" replace />} />
           <Route path="/youtube/*" element={<Navigate to="/" replace />} />
           <Route path="/movies" element={<Navigate to="/" replace />} />
           <Route path="/movies/search" element={<MoviesSearchPage />} />
