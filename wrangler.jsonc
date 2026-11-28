@@ -21,6 +21,7 @@
 
   "vars": {
     "APP_ENV": "development",
+    "YOUTUBE_ENABLED": "true",
     "APP_BASE_URL": "http://localhost:5173",
     "METADATA_PROVIDERS": "anilist",
     "CATALOG_SOURCE": "live",
@@ -69,6 +70,7 @@
 
       "vars": {
         "APP_ENV": "staging",
+        "YOUTUBE_ENABLED": "false",
         "APP_BASE_URL": "https://kairo-anime-platform-staging.unpainllama.workers.dev",
         "CATALOG_SOURCE": "live",
         "EPISODE_PROVIDERS": "hianime,jikan",
@@ -104,6 +106,7 @@
 
       "vars": {
         "APP_ENV": "production",
+        "YOUTUBE_ENABLED": "false",
         "ZOKOANIME_EMBED_ENABLED": "false",
         "METADATA_PROVIDERS": "anilist",
         "CATALOG_SOURCE": "live",
