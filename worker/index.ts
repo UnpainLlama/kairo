@@ -24,6 +24,8 @@ interface Bindings {
   RESEND_API_KEY?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** Master switch for YouTube media, OAuth, and discovery routes. */
+  YOUTUBE_ENABLED?: string;
   /** Base64url-encoded 32-byte AES-GCM key used only for YouTube OAuth token encryption. */
   YOUTUBE_TOKEN_ENCRYPTION_KEY?: string;
   /** Server-only Google API key for public YouTube Data API reads. */
@@ -102,6 +104,17 @@ function ok<T>(c: Context<{ Bindings: Bindings; Variables: Variables }>, data: T
 function fail(c: Context<{ Bindings: Bindings; Variables: Variables }>, status: 400 | 401 | 403 | 404 | 429 | 500 | 503, code: string, message: string) {
   return c.json({ success: false, error: { code, message }, meta: { requestId: c.get('requestId') } }, status);
 }
+
+const youtubeRouteGuard = async (c: AppContext, next: Next) => {
+  if (c.env.YOUTUBE_ENABLED !== 'true') {
+    return fail(c, 404, 'YOUTUBE_DISABLED', 'YouTube is temporarily unavailable.');
+  }
+  await next();
+};
+app.use('/api/v1/youtube', youtubeRouteGuard);
+app.use('/api/v1/youtube/*', youtubeRouteGuard);
+app.use('/api/v1/auth/youtube', youtubeRouteGuard);
+app.use('/api/v1/auth/youtube/*', youtubeRouteGuard);
 
 registerAuthRoutes(app);
 registerYouTubeMediaRoutes(app);

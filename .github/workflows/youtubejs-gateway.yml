@@ -97,7 +97,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          printf 'APP_ENV=development\nYOUTUBE_JS_EXPERIMENT_ENABLED=true\nYOUTUBE_JS_GATEWAY_URL=http://127.0.0.1:8787\nYOUTUBE_JS_GATEWAY_TOKEN=%s\n' "$GATEWAY_SECRET" > .dev.vars
+          printf 'APP_ENV=development\nYOUTUBE_ENABLED=true\nYOUTUBE_JS_EXPERIMENT_ENABLED=true\nYOUTUBE_JS_GATEWAY_URL=http://127.0.0.1:8787\nYOUTUBE_JS_GATEWAY_TOKEN=%s\n' "$GATEWAY_SECRET" > .dev.vars
           npm run db:migrate:local
 
       - name: Start local Kairo web and Worker runtime

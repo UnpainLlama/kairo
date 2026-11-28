@@ -1,23 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Bookmark, CalendarDays, ChevronRight, Clapperboard, Compass, Flame, History, Home, Users,
-  LogIn, LogOut, PlayCircle, Search, Settings, Tv, UserRound, Youtube,
+  Bookmark, CalendarDays, ChevronRight, Clapperboard, Compass, Flame, History,
+  LogIn, LogOut, Search, Settings, Tv, UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
-import YouTubeFeedPage from './pages/YouTubeFeedPage';
-import YouTubeRecommendationsPage from './pages/YouTubeRecommendationsPage';
 import MoviesHomePage from './pages/MoviesHomePage';
 import MoviesBrowsePage from './pages/MoviesBrowsePage';
 import MoviesSearchPage from './pages/MoviesSearchPage';
 import MoviesLibraryPage from './pages/MoviesLibraryPage';
 import MoviesDetailPage from './pages/MoviesDetailPage';
 import MoviesWatchPage from './pages/MoviesWatchPage';
-import YouTubeSearchPage from './pages/YouTubeSearchPage';
-import YouTubeChannelsPage from './pages/YouTubeChannelsPage';
-import YouTubeWatchPage from './pages/YouTubeWatchPage';
-import { YouTubeHistoryPage, YouTubeWatchLaterPage } from './pages/YouTubeLibraryPages';
 import SearchPage from './pages/SearchPage';
 import BrowsePage from './pages/BrowsePage';
 import DiscoverPage from './pages/DiscoverPage';
@@ -27,7 +21,7 @@ import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
 import { AboutPage, AccountPage, HistoryPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
 
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean; showLabel?: boolean };
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
 
 const navItems: NavItem[] = [
   { to: '/browse/trending', label: 'Trending', icon: Flame },
@@ -36,14 +30,6 @@ const navItems: NavItem[] = [
   { to: '/browse/seasonal', label: 'Seasonal', icon: CalendarDays },
   { to: '/history', label: 'History', icon: History },
   { to: '/profile', label: 'Profile', icon: UserRound },
-];
-
-const youtubeNavItems: NavItem[] = [
-  { to: '/youtube', label: 'Home', icon: Home, end: true },
-  { to: '/youtube/search?q=shorts&filter=shorts', label: 'Shorts', icon: PlayCircle },
-  { to: '/youtube/channels', label: 'Creators', icon: Users },
-  { to: '/youtube/recommendations', label: 'Tune', icon: Settings },
-  { to: '/youtube/history', label: 'You', icon: UserRound },
 ];
 
 const moviesNavItems: NavItem[] = [
@@ -61,34 +47,22 @@ const mobileNavItems: NavItem[] = [
   { to: '/profile', label: 'Profile', icon: UserRound },
 ];
 
-function YouTubeWatchRedirect() {
-  const { search } = useLocation();
-  const videoId = new URLSearchParams(search).get('v') ?? '';
-  const destination = /^[A-Za-z0-9_-]{11}$/.test(videoId)
-    ? '/youtube/watch/' + videoId
-    : '/youtube/search';
-  return <Navigate to={destination} replace />;
-}
-
-function RailLink({ to, label, icon: Icon, end, active, showLabel }: NavItem) {
+function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
   return (
     <NavLink to={to} end={end} aria-label={label} className={({ isActive }) => `kc-rail-link${(active ?? isActive) ? ' active' : ''}`}>
       <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-      {showLabel
-        ? <span className="kc-rail-label" aria-hidden="true">{label}</span>
-        : <span className="kc-rail-tooltip" aria-hidden="true">{label}</span>}
+      <span className="kc-rail-tooltip" aria-hidden="true">{label}</span>
     </NavLink>
   );
 }
 
 export default function App() {
   const { pathname, search } = useLocation();
-  const isYouTubeMode = pathname.startsWith('/youtube');
   const isMoviesMode = pathname === '/' || pathname === '/movies' || pathname.startsWith('/movies/');
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
-  const activeNavItems = isYouTubeMode ? youtubeNavItems : isMoviesMode ? moviesNavItems : navItems;
+  const activeNavItems = isMoviesMode ? moviesNavItems : navItems;
   const activeMobileItems = [
-    ...(isYouTubeMode ? youtubeNavItems : isMoviesMode ? moviesNavItems : mobileNavItems),
+    ...(isMoviesMode ? moviesNavItems : mobileNavItems),
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -143,13 +117,13 @@ export default function App() {
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <div className={`kc-app${isYouTubeMode ? ' yt-app' : ''}${isMoviesMode ? ' mv-app' : ''}${isMoviesWatchMode ? ' mv-watch-app' : ''}`}>
+    <div className={`kc-app${isMoviesMode ? ' mv-app' : ''}${isMoviesWatchMode ? ' mv-watch-app' : ''}`}>
       <a className="kc-skip" href="#main">Skip to content</a>
 
       <aside className="kc-rail" aria-label="Primary">
         <Link to="/" className="kc-brand" aria-label="Kairo home"><img src="/kairo-k.svg" alt="" width="22" height="26" /></Link>
         <nav className="kc-rail-links" aria-label="Main navigation">
-          {activeNavItems.map((item) => <RailLink key={item.label} {...item} showLabel={isYouTubeMode} />)}
+          {activeNavItems.map((item) => <RailLink key={item.label} {...item} />)}
         </nav>
         <div className="kc-rail-bottom">
           <RailLink to="/settings" label="Settings" icon={Settings} />
@@ -159,7 +133,7 @@ export default function App() {
 
       <header className="kc-topbar">
         <div className="kc-topbar-inner">
-          <SearchBar mode={isYouTubeMode ? 'youtube' : isMoviesMode ? 'movies' : 'anime'} />
+          <SearchBar mode={isMoviesMode ? 'movies' : 'anime'} />
           <div className={`kc-menu-wrap${menuOpen ? ' open' : ''}`} ref={menuRef}>
             <button
               ref={menuTriggerRef}
@@ -182,7 +156,7 @@ export default function App() {
             >
               <div className="kc-orb-heading">
                 <small>SWITCH YOUR SPACE</small>
-                <strong>One Kairo. Three worlds.</strong>
+                <strong>One Kairo. Two worlds.</strong>
               </div>
               <div className="kc-orb-options">
                 <Link
@@ -200,25 +174,13 @@ export default function App() {
                 <Link
                   ref={(element) => { orbLinksRef.current[1] = element; }}
                   to="/anime"
-                  className={`kc-orb-option${!isMoviesMode && !isYouTubeMode ? ' active' : ''}`}
-                  aria-current={!isMoviesMode && !isYouTubeMode ? 'page' : undefined}
+                  className={`kc-orb-option${!isMoviesMode ? ' active' : ''}`}
+                  aria-current={!isMoviesMode ? 'page' : undefined}
                   onClick={closeMenu}
                 >
                   <span className="kc-orb-number">02</span>
                   <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
                   <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
-                  <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
-                </Link>
-                <Link
-                  ref={(element) => { orbLinksRef.current[2] = element; }}
-                  to="/youtube"
-                  className={`kc-orb-option${isYouTubeMode ? ' active' : ''}`}
-                  aria-current={isYouTubeMode ? 'page' : undefined}
-                  onClick={closeMenu}
-                >
-                  <span className="kc-orb-number">03</span>
-                  <span className="kc-orb-icon"><Youtube size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-                  <span className="kc-orb-copy"><b>YouTube</b><small>Videos and channels</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                 </Link>
               </div>
@@ -247,21 +209,15 @@ export default function App() {
           <Route path="/verify-email" element={<AuthPage mode="register" />} />
           <Route path="/" element={<MoviesHomePage />} />
           <Route path="/anime" element={<DiscoverPage />} />
-          <Route path="/youtube" element={<YouTubeFeedPage />} />
+          <Route path="/youtube" element={<Navigate to="/" replace />} />
+          <Route path="/youtube/*" element={<Navigate to="/" replace />} />
           <Route path="/movies" element={<Navigate to="/" replace />} />
           <Route path="/movies/search" element={<MoviesSearchPage />} />
           <Route path="/movies/library" element={<MoviesLibraryPage />} />
           <Route path="/movies/browse/:category" element={<MoviesBrowsePage />} />
           <Route path="/movies/:externalId/watch" element={<MoviesWatchPage />} />
           <Route path="/movies/:externalId" element={<MoviesDetailPage />} />
-          <Route path="/youtube/search" element={<YouTubeSearchPage />} />
-          <Route path="/youtube/channels" element={<YouTubeChannelsPage />} />
-          <Route path="/youtube/recommendations" element={<YouTubeRecommendationsPage />} />
-          <Route path="/youtube/watch" element={<YouTubeWatchRedirect />} />
-          <Route path="/watch" element={<YouTubeWatchRedirect />} />
-          <Route path="/youtube/watch/:videoId" element={<YouTubeWatchPage />} />
-          <Route path="/youtube/watch-later" element={<YouTubeWatchLaterPage />} />
-          <Route path="/youtube/history" element={<YouTubeHistoryPage />} />
+          <Route path="/watch" element={<Navigate to="/" replace />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/browse/movies" element={<Navigate to="/" replace />} />
           <Route path="/browse/anime" element={<Navigate to="/anime" replace />} />
