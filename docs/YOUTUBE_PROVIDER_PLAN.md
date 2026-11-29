@@ -101,7 +101,7 @@ This plan describes the full provider roadmap. The current `youtube` branch incl
 
 - Configure `GOOGLE_CLIENT_ID` as a Worker variable and `GOOGLE_CLIENT_SECRET` as a Worker secret for each environment.
 - Add `YOUTUBE_TOKEN_ENCRYPTION_KEY` as a Worker secret; generate a cryptographically random 32-byte key, encode it as unpadded base64url, and keep it out of source control. Never paste the secret into chat.
-- Keep `APP_BASE_URL` canonical for each environment. The staging callback is `https://kairo-anime-platform-staging.unpainllama.workers.dev/api/v1/auth/youtube/callback`; register the exact callback URI for every configured environment in Google Cloud Console. Keep the separate Google sign-in callback registered too.
+- Keep `APP_BASE_URL` canonical for each environment. The staging callback is `https://kairo.unpainllama.workers.dev/api/v1/auth/youtube/callback`; register the exact callback URI for every configured environment in Google Cloud Console. Keep the separate Google sign-in callback registered too.
 - Enable YouTube Data API v3 in the associated Google Cloud project.
 - Current channel/feed and video-metadata endpoints require the Worker-side `YOUTUBE_DATA_API_KEY` secret. The separate OAuth token-encryption key remains `YOUTUBE_TOKEN_ENCRYPTION_KEY`.
 - Apply D1 migrations to each environment only after review and explicit release approval.
