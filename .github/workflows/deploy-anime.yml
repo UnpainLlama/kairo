@@ -34,6 +34,9 @@ jobs:
       - name: Install Anime dependencies
         working-directory: apps/anime
         run: npm install --no-audit --no-fund
+      - name: Test Anime adapter and data normalization
+        working-directory: apps/anime
+        run: npm test
       - name: Build Anime frontend
         working-directory: apps/anime
         run: npm run build
