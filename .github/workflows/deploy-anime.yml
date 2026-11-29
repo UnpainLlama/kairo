@@ -69,48 +69,9 @@ jobs:
         with:
           node-version: 22
 
-      # Miruro's upstream v2.3.2 release is the release that contains worker.js.
-      # v2.3.3 adds direct embeds to the Node API but does not ship an updated Worker implementation.
-      - name: Fetch pinned upstream Miruro Worker
-        shell: bash
-        run: |
-          set -euo pipefail
-          git clone --depth 1 --branch v2.3.2 https://github.com/Shineii86/MiruroAPI.git "$RUNNER_TEMP/MiruroAPI"
-          actual="$(git -C "$RUNNER_TEMP/MiruroAPI" rev-parse --short=7 HEAD)"
-          if [ "$actual" != "5b020e5" ]; then
-            echo "::error::Expected Miruro Worker v2.3.2 at 5b020e5, received $actual."
-            exit 1
-          fi
-          test -f "$RUNNER_TEMP/MiruroAPI/worker.js"
-          test -f "$RUNNER_TEMP/MiruroAPI/wrangler.toml"
-
-      - name: Restrict Miruro Worker to Service Binding access
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - "$RUNNER_TEMP/MiruroAPI/wrangler.toml" <<'PY'
-          import pathlib
-          import re
-          import sys
-
-          path = pathlib.Path(sys.argv[1])
-          config = path.read_text()
-          setting = re.compile(r"(?m)^\s*workers_dev\s*=.*$")
-          if setting.search(config):
-              config = setting.sub("workers_dev = false", config, count=1)
-          else:
-              section = re.search(r"(?m)^\[", config)
-              insertion = section.start() if section else len(config)
-              config = config[:insertion] + "workers_dev = false\n\n" + config[insertion:]
-          path.write_text(config)
-          PY
-
       - name: Deploy self-hosted Miruro API Worker
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$RUNNER_TEMP/MiruroAPI"
-          npx --yes wrangler@4 deploy worker.js --name miruro-api
+        working-directory: apps/miruro-api
+        run: npx --yes wrangler@4 deploy --config wrangler.jsonc
 
       - name: Install Anime dependencies
         working-directory: apps/anime
