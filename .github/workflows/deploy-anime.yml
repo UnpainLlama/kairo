@@ -95,13 +95,13 @@ jobs:
 
           path = pathlib.Path(sys.argv[1])
           config = path.read_text()
-          setting = re.compile(r"(?m)^\\s*workers_dev\\s*=.*$")
+          setting = re.compile(r"(?m)^\s*workers_dev\s*=.*$")
           if setting.search(config):
               config = setting.sub("workers_dev = false", config, count=1)
           else:
-              section = re.search(r"(?m)^\\[", config)
+              section = re.search(r"(?m)^\[", config)
               insertion = section.start() if section else len(config)
-              config = config[:insertion] + "workers_dev = false\\n\\n" + config[insertion:]
+              config = config[:insertion] + "workers_dev = false\n\n" + config[insertion:]
           path.write_text(config)
           PY
 
