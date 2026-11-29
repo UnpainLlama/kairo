@@ -54,7 +54,13 @@ export function normalizeAnime(value: unknown): AnimeTitle | null {
   const cover = image(item.coverImage) ?? image(item.poster) ?? image(item.image) ?? image(item.thumbnail);
   const banner = image(item.bannerImage) ?? image(item.banner) ?? image(item.backdrop);
   const studiosRecord = record(item.studios);
-  const studios = arrayOfNames(studiosRecord?.nodes ?? item.studios);
+  const studioList = studiosRecord?.nodes ?? studiosRecord?.edges ?? item.studios;
+  const studios = Array.isArray(studioList)
+    ? studioList.map((entry) => {
+        const studio = record(entry);
+        return text(studio?.name) ?? text(record(studio?.node)?.name) ?? "";
+      }).filter(Boolean)
+    : arrayOfNames(studioList);
   const genres = arrayOfNames(item.genres);
   const startDate = record(item.startDate);
   const seasonYear = number(item.seasonYear) ?? number(startDate?.year);
@@ -91,7 +97,7 @@ function unwrap(value: unknown): unknown {
     const obj = record(current);
     if (!obj) break;
     if (obj.data !== undefined) current = obj.data;
-    else if (obj.results !== undefined) current = obj.results;
+    else if (obj.success !== undefined && obj.results !== undefined) current = obj.results;
     else break;
   }
   return current;
@@ -99,7 +105,7 @@ function unwrap(value: unknown): unknown {
 
 export function normalizeAnimeList(payload: unknown): AnimeList {
   const outer = record(payload);
-  const root = outer?.data ?? outer?.results ?? payload;
+  const root = outer?.data ?? (outer?.success !== undefined ? outer.results : payload);
   const obj = record(root);
   let rows: unknown[] = [];
 
@@ -133,7 +139,7 @@ export function normalizeAnimeList(payload: unknown): AnimeList {
 
 export function normalizeNameList(payload: unknown): string[] {
   const outer = record(payload);
-  const root = outer?.data ?? outer?.results ?? payload;
+  const root = outer?.data ?? (outer?.success !== undefined ? outer.results : payload);
   if (Array.isArray(root)) return arrayOfNames(root);
   const obj = record(root);
   return arrayOfNames(obj?.genres ?? obj?.tags ?? obj?.items ?? obj?.results);
