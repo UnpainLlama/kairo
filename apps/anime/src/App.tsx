@@ -39,7 +39,7 @@ function AppHeader() {
         <Link className={location.pathname === "/schedule" ? "is-active" : ""} to="/schedule">Schedule</Link>
         <Link className={location.pathname === "/search" ? "is-active" : ""} to="/search">Search</Link>
       </nav>
-      <Link className="anime-return" to="/">Kairo home</Link>
+      <a className="anime-return" href="https://kairo.unpainllama.workers.dev/">Kairo home</a>
     </header>
   );
 }
