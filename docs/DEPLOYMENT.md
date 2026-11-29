@@ -6,10 +6,14 @@ This is the authoritative deployment guide. It replaces the older steps in `READ
 
 | | Local development | Staging | Production |
 |---|---|---|---|
-| Worker name | `kairo-anime-platform` | `kairo-anime-platform-staging` | `kairo-anime-platform` (env `production`) |
+| Worker name | `kairo-anime-platform` | `kairo` (staging deploy uses explicit `--name kairo`) | `kairo-anime-platform-production` (env `production`) |
 | D1 database | local file, no Cloudflare account | `kairo-db-staging` | `kairo-db` |
 | KV cache | none (memory) | `METADATA_CACHE` (staging namespace) | `METADATA_CACHE` (separate namespace) |
 | Deployed by | nobody | GitHub Actions, on request | **Blocked until you approve** (section 8) |
+
+The existing Kairo Worker was renamed in Cloudflare to `kairo` and is published at `https://kairo.unpainllama.workers.dev`. Cloudflare's dashboard labels the script's default deployment slot `Production`; the Worker's `APP_ENV=staging` variable and its `kairo-db-staging` D1 database and `kairo-cache-staging` KV namespace remain authoritative for Kairo's application environment. The dashboard shows the existing encrypted secrets on this same Worker. This is a rename of the existing script, not a replacement deployment; do not create a second Worker or migrate the secrets. The staging Wrangler environment below explicitly uses `name: "kairo"` so future staging deployments update that script instead of creating `kairo-staging`.
+
+Before testing Google sign-in or YouTube linking, add these redirect URIs to the Google OAuth client: `https://kairo.unpainllama.workers.dev/api/v1/auth/google/callback` and `https://kairo.unpainllama.workers.dev/api/v1/auth/youtube/callback`. Update the GitHub Actions repository variable `STAGING_URL`, if set, to `https://kairo.unpainllama.workers.dev`.
 
 Each environment has its own database and cache, so staging can never touch production data. The environment is chosen at build time with `CLOUDFLARE_ENV` (the Cloudflare Vite plugin's mechanism) and Wrangler's `--env` for migrations. Bindings and variables are not inherited between environments, so `wrangler.jsonc` declares them per environment.
 
@@ -54,7 +58,7 @@ Dashboard labels change occasionally; if one differs slightly, look for the near
 2. Choose your branch, set **target** to `staging`, run.
 3. When it finishes, open the run's **Summary**. It shows the staging URL and the `/api/ready` response.
 
-If the deploy log says the account needs a **workers.dev subdomain**, register one: dashboard > **Workers & Pages** > the subdomain setting. Then re-run.
+If the deploy log says the account needs a **workers.dev subdomain**, register one: dashboard > **Workers & Pages** > the subdomain setting. Then re-run. Update the GitHub Actions repository variable `STAGING_URL`, if it is set, to `https://kairo.unpainllama.workers.dev`.
 
 ## 3. What "staging works" means
 Open these in a browser (replace the host with your staging URL):

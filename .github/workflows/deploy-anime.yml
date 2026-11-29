@@ -1,0 +1,89 @@
+name: Deploy KAIRO Anime
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/anime/**'
+      - '.github/workflows/deploy-anime.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/anime/**'
+      - '.github/workflows/deploy-anime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kairo-anime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck and build Anime app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install Anime dependencies
+        working-directory: apps/anime
+        run: npm install --no-audit --no-fund
+      - name: Build Anime frontend
+        working-directory: apps/anime
+        run: npm run build
+
+  deploy:
+    name: Deploy anime Worker
+    needs: verify
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Guard - Cloudflare credentials
+        shell: bash
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are missing in the 'staging' GitHub environment."
+            exit 1
+          fi
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install Anime dependencies
+        working-directory: apps/anime
+        run: npm install --no-audit --no-fund
+      - name: Deploy separate Anime Worker
+        working-directory: apps/anime
+        run: npm run deploy:staging
+      - name: Verify Anime Worker health
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://anime.unpainllama.workers.dev"
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl --silent --show-error -o body.json -w '%{http_code}' "$url/api/health" || true)
+            if [ "$code" = "200" ] && grep -q '"service":"kairo-anime"' body.json && grep -q '"success":true' body.json; then
+              echo "Anime Worker health check passed: $url"
+              cat body.json
+              exit 0
+            fi
+            echo "Health check returned HTTP $code (attempt $attempt); retrying in 10 seconds."
+            sleep 10
+          done
+          cat body.json || true
+          echo "::error::Anime Worker did not pass its health check."
+          exit 1

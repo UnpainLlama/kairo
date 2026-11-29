@@ -38,6 +38,7 @@
   "env": {
     // Staging
     "staging": {
+      "name": "kairo",
       "observability": {
         "logs": {
           "enabled": true,
@@ -71,7 +72,7 @@
       "vars": {
         "APP_ENV": "staging",
         "YOUTUBE_ENABLED": "false",
-        "APP_BASE_URL": "https://kairo-anime-platform-staging.unpainllama.workers.dev",
+        "APP_BASE_URL": "https://kairo.unpainllama.workers.dev",
         "CATALOG_SOURCE": "live",
         "EPISODE_PROVIDERS": "hianime,jikan",
         "GOOGLE_CLIENT_ID": "805356560035-p3ooq75mvr5cn02s0u98dv7k3vspt49k.apps.googleusercontent.com",

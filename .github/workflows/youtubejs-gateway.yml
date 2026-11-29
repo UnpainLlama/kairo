@@ -228,10 +228,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          KAIRO_STAGING_BASE_URL: https://kairo-anime-platform-staging.unpainllama.workers.dev
+          KAIRO_STAGING_BASE_URL: https://kairo.unpainllama.workers.dev
         run: |
-          gateway_url="$(node --input-type=module -e "const host = new URL(process.env.KAIRO_STAGING_BASE_URL).hostname; const prefix = 'kairo-anime-platform-staging.'; if (!host.startsWith(prefix)) throw new Error('Unexpected Kairo staging workers.dev hostname'); console.log('https://kairo-youtubejs-gateway-staging.' + host.slice(prefix.length))")"
-          printf '%s' "$YOUTUBE_JS_GATEWAY_SECRET" | npx wrangler secret put YOUTUBE_JS_GATEWAY_TOKEN --env staging
+          gateway_url="$(node --input-type=module -e "const host = new URL(process.env.KAIRO_STAGING_BASE_URL).hostname; const prefix = 'kairo.'; if (!host.startsWith(prefix)) throw new Error('Unexpected Kairo workers.dev hostname'); console.log('https://kairo-youtubejs-gateway-staging.' + host.slice(prefix.length))")"
+          printf '%s' "$YOUTUBE_JS_GATEWAY_SECRET" | npx wrangler secret put YOUTUBE_JS_GATEWAY_TOKEN --name kairo
           echo "GATEWAY_URL=$gateway_url" >> "$GITHUB_ENV"
 
       - name: Deploy Kairo Worker to staging
@@ -245,7 +245,7 @@ jobs:
         if: steps.cloudflare.outputs.ready == 'true'
         working-directory: services/youtubejs-gateway
         env:
-          KAIRO_BASE_URL: https://kairo-anime-platform-staging.unpainllama.workers.dev
+          KAIRO_BASE_URL: https://kairo.unpainllama.workers.dev
           SMOKE_QUERIES: astronomy
           SKIP_GATEWAY_SEARCH: 'true'
         run: |
