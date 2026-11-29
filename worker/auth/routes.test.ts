@@ -45,14 +45,14 @@ function mockDb(options: { existingEmail?: boolean } = {}) {
 function context(body: unknown, db: D1Database) {
   const headers = new Map<string, string>();
   const requestHeaders: Record<string, string> = {
-    origin: 'https://kairo-anime-platform-staging.unpainllama.workers.dev',
+    origin: 'https://kairo.unpainllama.workers.dev',
     'user-agent': 'Kairo auth tests',
     'cf-connecting-ip': '192.0.2.10',
   };
   return {
     env: { DB: db },
     req: {
-      url: 'https://kairo-anime-platform-staging.unpainllama.workers.dev/api/v1/auth/register',
+      url: 'https://kairo.unpainllama.workers.dev/api/v1/auth/register',
       json: async () => body,
       header: (name: string) => requestHeaders[name.toLowerCase()],
     },
