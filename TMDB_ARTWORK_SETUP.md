@@ -11,7 +11,7 @@ Create an API application in your TMDB account and copy its **API Read Access To
 From the Kairo repository root, run:
 
 ```bash
-npx wrangler secret put TMDB_ACCESS_TOKEN --env staging
+npx wrangler secret put TMDB_ACCESS_TOKEN --name kairo
 ```
 
 Paste the API Read Access Token when Wrangler prompts for it. Do not add it to `wrangler.jsonc`, `.env`, committed files, or GitHub source code. For production, only configure the secret after confirming the project's licence permits that use:
