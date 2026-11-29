@@ -92,7 +92,7 @@ function mockDb(options: { authenticated?: boolean; recentSession?: boolean; fai
   return db as unknown as D1Database;
 }
 
-const canonicalOrigin = 'https://kairo-anime-platform-staging.unpainllama.workers.dev';
+const canonicalOrigin = 'https://kairo.unpainllama.workers.dev';
 
 describe('Google OAuth canonical callback', () => {
   it('uses APP_BASE_URL, not the inbound Host, for the authorization redirect', async () => {
