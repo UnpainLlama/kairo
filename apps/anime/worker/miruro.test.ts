@@ -72,6 +72,29 @@ describe("Miruro Worker adapter", () => {
     });
   });
 
+  it("includes only a redacted upstream error message for diagnostics", async () => {
+    const serviceFetch = vi.fn(async () => new Response(JSON.stringify({
+      success: false,
+      message: "AniList failed at https://example.test/?token=secret-value",
+    }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    }));
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/search?query=naruto"),
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(502);
+    const body = await response?.json();
+    expect(body).toMatchObject({
+      error: {
+        upstreamStatus: 500,
+        upstreamMessage: "AniList failed at [url]",
+      },
+    });
+    expect(JSON.stringify(body)).not.toContain("secret-value");
+  });
+
   it("fails clearly when the Miruro Worker service binding is missing", async () => {
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/genres"),
