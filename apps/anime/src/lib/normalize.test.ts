@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { normalizeAnime, normalizeAnimeList, stripHtml } from "./normalize";
+
+describe("Miruro response normalization", () => {
+  it("normalizes AniList-style title fields and artwork", () => {
+    expect(normalizeAnime({
+      id: 20,
+      title: { english: "Naruto", romaji: "NARUTO", native: "ナルト" },
+      coverImage: { large: "https://images.example/poster.jpg" },
+      bannerImage: "https://images.example/banner.jpg",
+      averageScore: 80,
+      genres: ["Action", "Adventure"],
+      startDate: { year: 2002 },
+    })).toMatchObject({
+      id: "20",
+      title: "Naruto",
+      romajiTitle: "NARUTO",
+      coverImage: "https://images.example/poster.jpg",
+      bannerImage: "https://images.example/banner.jpg",
+      score: 80,
+      genres: ["Action", "Adventure"],
+      year: 2002,
+    });
+  });
+
+  it("preserves pagination fields from the standard Miruro results envelope", () => {
+    const list = normalizeAnimeList({
+      success: true,
+      data: {
+        page: 2,
+        perPage: 20,
+        total: 45,
+        hasNextPage: true,
+        results: [{ id: 1, title: { romaji: "Title 1" } }, { id: 2, title: { english: "Title 2" } }],
+      },
+    });
+    expect(list).toMatchObject({
+      page: 2,
+      perPage: 20,
+      total: 45,
+      hasNextPage: true,
+      items: [{ id: "1", title: "Title 1" }, { id: "2", title: "Title 2" }],
+    });
+  });
+
+  it("normalizes the unwrapped result object returned by the Anime Worker", () => {
+    const list = normalizeAnimeList({
+      page: 1,
+      perPage: 24,
+      total: 1,
+      hasNextPage: false,
+      results: [{ id: 20, title: { english: "Naruto" }, coverImage: { large: "https://images.example/naruto.jpg" } }],
+    });
+    expect(list).toMatchObject({
+      page: 1,
+      perPage: 24,
+      total: 1,
+      hasNextPage: false,
+      items: [{ id: "20", title: "Naruto" }],
+    });
+  });
+
+  it("strips markup from provider descriptions before rendering", () => {
+    expect(stripHtml("A story<br/>with <b>bold</b> &amp; special entities")).toBe("A story\nwith bold & special entities");
+  });
+});

@@ -34,6 +34,9 @@ jobs:
       - name: Install Anime dependencies
         working-directory: apps/anime
         run: npm install --no-audit --no-fund
+      - name: Test Anime adapter and data normalization
+        working-directory: apps/anime
+        run: npm test
       - name: Build Anime frontend
         working-directory: apps/anime
         run: npm run build
@@ -86,4 +89,23 @@ jobs:
           done
           cat body.json || true
           echo "::error::Anime Worker did not pass its health check."
+          exit 1
+
+      - name: Smoke-test live Miruro search
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://anime.unpainllama.workers.dev/api/anime/search?query=naruto&page=1&per_page=3"
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl --silent --show-error -o miruro-search.json -w '%{http_code}' "$url" || true)
+            if [ "$code" = "200" ] && grep -q '"success":true' miruro-search.json && grep -q '"results"' miruro-search.json; then
+              echo "Live Miruro search passed through the Anime Worker."
+              head -c 1200 miruro-search.json
+              exit 0
+            fi
+            echo "Miruro search returned HTTP $code (attempt $attempt); retrying in 10 seconds."
+            sleep 10
+          done
+          cat miruro-search.json || true
+          echo "::error::Live Miruro search did not return a valid result through the Anime Worker."
           exit 1

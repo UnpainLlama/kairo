@@ -1,0 +1,43 @@
+export type TitleText = string | {
+  english?: string | null;
+  romaji?: string | null;
+  native?: string | null;
+  userPreferred?: string | null;
+};
+
+export type AnimeTitle = {
+  id: string;
+  title: string;
+  romajiTitle?: string;
+  nativeTitle?: string;
+  coverImage?: string;
+  bannerImage?: string;
+  description?: string;
+  format?: string;
+  status?: string;
+  episodes?: number;
+  duration?: number;
+  score?: number;
+  popularity?: number;
+  genres: string[];
+  studios: string[];
+  season?: string;
+  seasonYear?: number;
+  year?: number;
+  siteUrl?: string;
+};
+
+export type AnimeList = {
+  items: AnimeTitle[];
+  page: number;
+  perPage: number;
+  total?: number;
+  hasNextPage: boolean;
+};
+
+export type ApiEnvelope<T> = {
+  success: boolean;
+  data?: T;
+  error?: { code?: string; message?: string };
+  meta?: { partial?: boolean };
+};

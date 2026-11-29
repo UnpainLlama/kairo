@@ -1,50 +1,40 @@
 # Kairo Anime
 
-This is the independently buildable Anime application and Cloudflare Worker planned for the Kairo Anime extraction.
+Independent React/Vite application and Cloudflare Worker for Kairo Anime.
 
-## Current scope
+## Implemented in the first Miruro slice
 
-- Separate React/Vite frontend and TypeScript Worker entry point.
-- Separate Wrangler configuration targeting the Worker name `anime`.
-- Static assets served by the Anime Worker with SPA fallback.
-- `GET /api/health` liveness endpoint.
-- Same-origin client API boundary at `/api/anime/*`.
-- Miruro API base configured as a non-secret Worker variable.
+- A server-side Miruro adapter behind the Anime Worker. The browser only calls same-origin `/api/anime/*` endpoints.
+- Search with pagination, browse collections and filters, seasonal lists, genres/tags, title details, relations, recommendations, schedule and episode-list discovery.
+- A common AniList-style Anime model used by cards, discovery rails and detail pages.
+- Input validation, fixed HTTPS upstream host, 12-second upstream timeout, safe provider error responses, and short public cache hints for catalogue responses.
+- Unit/contract tests for response normalization, URL routing and invalid request handling.
 
-The API adapter is intentionally not connected yet. Until the next integration step, unimplemented `/api/*` paths return HTTP 501. No Kairo production routes are changed by this app.
+## Deliberately not enabled yet
 
-## Local development
+- The watch page currently exposes episode listings/provider groups only. It does not play HLS/M3U8 streams or embed a provider until the Cloudflare-compatible Miruro embed contract has been tested end to end.
+- Character/staff detail pages, comparison UI, calendar UI and statistics UI are still follow-on work.
+- Shared Kairo account/session and watch-history synchronization have not yet been connected. This app does not create a separate account system.
+
+## Development
 
 From this directory:
 
 ```bash
 npm install
+npm test
+npm run build
 npm run dev
 ```
 
-Vite serves the frontend at `http://localhost:5174`. To run the built static application through the Worker runtime:
+Vite runs at `http://localhost:5174`. The Worker runtime can be tested after building:
 
 ```bash
 npm run dev:worker
 ```
 
-## Staging deployment
+## Deployment
 
-```bash
-npm install
-npm run deploy:staging
-```
+The repository workflow `.github/workflows/deploy-anime.yml` tests this app on pull requests that change `apps/anime/**`. On merge to `main`, it builds and deploys only this app to the Worker named `anime`, then verifies `https://anime.unpainllama.workers.dev/api/health`.
 
-This deploys only the Worker named `anime` to `https://anime.unpainllama.workers.dev`. Its runtime `APP_ENV` remains `staging` for now. It does not configure custom-domain routes or alter the existing Kairo Worker.
-
-## Automatic deployment
-
-The repository workflow `.github/workflows/deploy-anime.yml` verifies this app on pull requests that change `apps/anime/**`. After those changes are merged to `main`, it builds and deploys only this app to the Worker named `anime`, then checks `https://anime.unpainllama.workers.dev/api/health`. It uses the GitHub Actions `staging` environment and requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` there. The workflow can also be started manually from GitHub Actions. The main Kairo deploy workflow remains separate.
-
-## Planned routing
-
-The later domain-routing step will direct Anime page paths (including `/anime/*`, `/search`, `/browse/*` and `/watch/*`) to this Worker, while shared Kairo account endpoints continue to be served by the existing Kairo Worker. Do not configure these routes until the Anime API, frontend and account integration have passed staging checks.
-
-## Shared account boundary
-
-Kairo remains the owner of sign-in, session validation and user-owned watch history. This application must use the same-origin Kairo endpoints once routed on the shared Kairo hostname. It must not create a second account database or a second session-cookie system.
+No custom-domain route is configured yet. Kairo remains on its separate `kairo` Worker.
