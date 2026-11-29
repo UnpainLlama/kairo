@@ -54,7 +54,7 @@ export function normalizeAnime(value: unknown): AnimeTitle | null {
   const cover = image(item.coverImage) ?? image(item.poster) ?? image(item.image) ?? image(item.thumbnail);
   const banner = image(item.bannerImage) ?? image(item.banner) ?? image(item.backdrop);
   const studiosRecord = record(item.studios);
-  const studios = arrayOfNames(item.studios ?? studiosRecord?.nodes);
+  const studios = arrayOfNames(studiosRecord?.nodes ?? item.studios);
   const genres = arrayOfNames(item.genres);
   const startDate = record(item.startDate);
   const seasonYear = number(item.seasonYear) ?? number(startDate?.year);
@@ -129,6 +129,14 @@ export function normalizeAnimeList(payload: unknown): AnimeList {
       : total !== undefined ? page * perPage < total : items.length >= perPage;
 
   return { items, page, perPage, total, hasNextPage };
+}
+
+export function normalizeNameList(payload: unknown): string[] {
+  const outer = record(payload);
+  const root = outer?.data ?? outer?.results ?? payload;
+  if (Array.isArray(root)) return arrayOfNames(root);
+  const obj = record(root);
+  return arrayOfNames(obj?.genres ?? obj?.tags ?? obj?.items ?? obj?.results);
 }
 
 export function normalizeAnimeDetail(payload: unknown): AnimeTitle | null {
