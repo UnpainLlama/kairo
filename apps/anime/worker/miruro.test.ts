@@ -1,0 +1,75 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { handleMiruroRequest } from "./miruro";
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Miruro Worker adapter", () => {
+  it("proxies search through the fixed Miruro host and unwraps the results field", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      expect(url.origin).toBe("https://mirurotvapi.vercel.app");
+      expect(url.pathname).toBe("/api/search");
+      expect(url.searchParams.get("query")).toBe("naruto");
+      expect(url.searchParams.get("page")).toBe("1");
+      expect(url.searchParams.get("per_page")).toBe("24");
+      return new Response(JSON.stringify({
+        success: true,
+        results: { page: 1, perPage: 24, total: 3, hasNextPage: false, results: [{ id: 20, title: { english: "Naruto" } }] },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/search?query=naruto&page=1&per_page=24"),
+      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+    );
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toMatchObject({
+      success: true,
+      data: { page: 1, perPage: 24, total: 3, results: [{ id: 20 }] },
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects malformed IDs before making an upstream request", async () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/detail/not-a-number"),
+      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+    );
+    expect(response?.status).toBe(404);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid filter values", async () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/browse?season=MONSOON"),
+      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+    );
+    expect(response?.status).toBe(400);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("does not allow a configurable upstream host", async () => {
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/genres"),
+      { MIRURO_API_BASE: "https://attacker.example/api" },
+    );
+    expect(response?.status).toBe(503);
+    expect(await response?.json()).toMatchObject({
+      success: false,
+      error: { code: "MIRURO_CONFIG_INVALID" },
+    });
+  });
+
+  it("returns a consistent 404 for unknown Anime API routes", async () => {
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/not-a-route"),
+      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+    );
+    expect(response?.status).toBe(404);
+  });
+});
