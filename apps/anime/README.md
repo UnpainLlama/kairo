@@ -12,7 +12,7 @@ The upstream project documents this deployment command:
 wrangler deploy worker.js --name miruroapi
 ```
 
-The Kairo workflow uses the same upstream Worker entry point, deploys it as `miruro-api`, then deploys the Anime Worker. It pins the upstream `v2.3.2` release commit (`5b020e5`), the release that introduced `worker.js` and its `wrangler.toml`. The later `v2.3.3` release added direct-embed routes to the Node API but did not include an updated Cloudflare Worker implementation, so it is not used as the Worker source.
+The upstream Worker source is vendored in [`apps/miruro-api`](../miruro-api/README.md), including its MIT license. Its declared API version is `2.3.2`. The Kairo workflow deploys this committed source as `miruro-api` and then deploys the Anime Worker; no runtime Git clone or external API URL is required. The later `v2.3.3` release added direct-embed routes to the Node API but did not include an updated Cloudflare Worker implementation, so it is not used as the Worker source.
 
 ### Automatic deployment
 
