@@ -32,11 +32,11 @@ docker compose logs -f miruro-api
 
 Caddy terminates HTTPS on ports 80/443 and forwards requests to the API container on the private Compose network. Port 3000 is not published to the public internet.
 
-Verify the deployment:
+Verify the deployment (replace the hostname with the value of `MIRURO_DOMAIN` in `.env`):
 
 ```bash
-curl --fail https://${MIRURO_DOMAIN}/api/health
-curl --fail "https://${MIRURO_DOMAIN}/api/search?query=naruto&page=1&per_page=3"
+curl --fail https://anime-api.example.com/api/health
+curl --fail "https://anime-api.example.com/api/search?query=naruto&page=1&per_page=3"
 ```
 
 The first Docker build downloads the upstream source at the pinned tag and builds its supplied Dockerfile.
@@ -73,3 +73,25 @@ docker compose down
 ```
 
 The API uses in-memory caching, so cache contents reset when the container restarts. No database volume is required.
+
+
+## Optional FlareSolverr fallback
+
+The upstream API supports an optional FlareSolverr browser fallback. The Compose service does not start FlareSolverr by default. To run it separately on the VPS:
+
+```bash
+docker run -d --name flaresolverr --restart unless-stopped \
+  -p 127.0.0.1:8191:8191 ghcr.io/flaresolverr/flaresolverr:latest
+```
+
+Set the API container's `FLARESOLVERR_URL` in `.env` to `http://host.docker.internal:8191`, then recreate the API container:
+
+```bash
+docker compose up -d --force-recreate miruro-api
+```
+
+The Compose definition maps `host.docker.internal` to the Docker host gateway. The FlareSolverr port is bound to loopback and is not exposed publicly.
+
+## Upstream notice
+
+The upstream README says this API is not affiliated with Miruro, is intended for educational use, and does not host media files; it provides links to third-party services. Review the upstream project's licence, usage notice, and the rights applicable to the content and services in your jurisdiction before deploying it.
