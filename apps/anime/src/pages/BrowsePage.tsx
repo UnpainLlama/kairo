@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { AnimeSection } from "../components/AnimeSection";
 import { useAnimeData } from "../hooks/useAnimeData";
-import { normalizeAnimeList } from "../lib/normalize";
+import { normalizeAnimeList, normalizeNameList } from "../lib/normalize";
 import { PageHeading, RequestState } from "./StateViews";
 
 const categories: Record<string, string> = { trending: "Trending anime", popular: "Popular anime", top: "Top-rated anime", upcoming: "Upcoming anime", recent: "Recently airing" };
@@ -18,12 +18,14 @@ export function BrowsePage() {
   }, [category, params, page]);
   const request = useAnimeData<unknown>(path);
   const list = normalizeAnimeList(request.data);
+  const genresRequest = useAnimeData<unknown>("/genres");
+  const genres = normalizeNameList(genresRequest.data);
   function update(key: string, value: string) { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); if (key !== "page") next.delete("page"); setParams(next); }
 
   return <main className="anime-content-page">
     <PageHeading title={title} description="Explore the catalogue and narrow it down by season, format, status or genre." />
     <div className="anime-filters">
-      <label>Genre<select value={params.get("genre") ?? ""} onChange={(event) => update("genre", event.target.value)}><option value="">All genres</option>{["Action","Adventure","Comedy","Drama","Fantasy","Horror","Mystery","Romance","Sci-Fi","Slice of Life","Sports","Supernatural","Thriller"].map((v) => <option key={v}>{v}</option>)}</select></label>
+      <label>Genre<select value={params.get("genre") ?? ""} onChange={(event) => update("genre", event.target.value)}><option value="">All genres</option>{(genres.length ? genres : ["Action","Adventure","Comedy","Drama","Fantasy","Mystery","Romance","Sci-Fi"]).map((v) => <option key={v}>{v}</option>)}</select></label>
       <label>Year<select value={params.get("year") ?? ""} onChange={(event) => update("year", event.target.value)}><option value="">Any year</option>{Array.from({length:36},(_,i)=>String(new Date().getFullYear()-i)).map((v)=><option key={v}>{v}</option>)}</select></label>
       <label>Season<select value={params.get("season") ?? ""} onChange={(event) => update("season", event.target.value)}><option value="">Any season</option>{["WINTER","SPRING","SUMMER","FALL"].map((v)=><option key={v}>{v}</option>)}</select></label>
       <label>Format<select value={params.get("format") ?? ""} onChange={(event) => update("format", event.target.value)}><option value="">All formats</option>{["TV","MOVIE","OVA","ONA","SPECIAL"].map((v)=><option key={v}>{v}</option>)}</select></label>
