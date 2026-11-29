@@ -84,6 +84,27 @@ jobs:
           test -f "$RUNNER_TEMP/MiruroAPI/worker.js"
           test -f "$RUNNER_TEMP/MiruroAPI/wrangler.toml"
 
+      - name: Restrict Miruro Worker to Service Binding access
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/MiruroAPI/wrangler.toml" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          path = pathlib.Path(sys.argv[1])
+          config = path.read_text()
+          setting = re.compile(r"(?m)^\\s*workers_dev\\s*=.*$")
+          if setting.search(config):
+              config = setting.sub("workers_dev = false", config, count=1)
+          else:
+              section = re.search(r"(?m)^\\[", config)
+              insertion = section.start() if section else len(config)
+              config = config[:insertion] + "workers_dev = false\\n\\n" + config[insertion:]
+          path.write_text(config)
+          PY
+
       - name: Deploy self-hosted Miruro API Worker
         shell: bash
         run: |
