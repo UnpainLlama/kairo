@@ -53,6 +53,26 @@ describe("Miruro Worker adapter", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it("returns a sanitized upstream HTTP status for diagnostics", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("upstream unavailable", {
+      status: 503,
+      headers: { "Content-Type": "text/plain" },
+    })));
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/search?query=naruto"),
+      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+    );
+    expect(response?.status).toBe(502);
+    expect(await response?.json()).toMatchObject({
+      success: false,
+      error: {
+        code: "MIRURO_UPSTREAM_ERROR",
+        upstreamStatus: 503,
+        upstreamContentType: "text/plain",
+      },
+    });
+  });
+
   it("does not allow a configurable upstream host", async () => {
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/genres"),
