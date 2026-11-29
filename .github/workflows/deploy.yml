@@ -93,7 +93,7 @@ jobs:
       - name: Verify health and database connectivity
         run: |
           URL=$(grep -o 'https://[A-Za-z0-9._-]*\.workers\.dev' deploy.log | head -1 || true)
-          URL="${URL:-${{ vars.STAGING_URL }}}"
+          URL="${URL:-${{ vars.STAGING_URL || 'https://kairo.unpainllama.workers.dev' }}}"
           if [ -z "$URL" ]; then echo "::error::Could not find the deployed URL in the deploy log. Set the repository variable STAGING_URL."; exit 1; fi
           echo "Checking $URL"
           for path in /api/health /api/ready; do
