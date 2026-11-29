@@ -84,6 +84,35 @@ describe("Miruro Worker adapter", () => {
     });
   });
 
+  it("maps seasonal browsing to the supported filter endpoint", async () => {
+    const serviceFetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      expect(url.pathname).toBe("/api/filter");
+      expect(url.searchParams.get("year")).toBe("2026");
+      expect(url.searchParams.get("season")).toBe("SPRING");
+      return new Response(JSON.stringify({ success: true, results: { results: [] } }), { status: 200 });
+    });
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/seasonal?year=2026&season=SPRING"),
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(200);
+    expect(serviceFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns explicit not-implemented errors for unsupported upstream routes", async () => {
+    const serviceFetch = vi.fn(async () => new Response("unexpected"));
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/schedule"),
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(501);
+    expect(await response?.json()).toMatchObject({
+      error: { code: "MIRURO_WORKER_ENDPOINT_UNAVAILABLE" },
+    });
+    expect(serviceFetch).not.toHaveBeenCalled();
+  });
+
   it("proxies stream resolution to the upstream Miruro Worker", async () => {
     const serviceFetch = vi.fn(async (request: Request) => {
       const url = new URL(request.url);
