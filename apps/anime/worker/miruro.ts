@@ -212,9 +212,7 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     if (!SEASONS.has(season.toUpperCase())) return error(400, "INVALID_SEASON", "Season must be WINTER, SPRING, SUMMER or FALL.");
     const pagination = pageParams(source);
     if (pagination instanceof Response) return pagination;
-    pagination.set("year", year);
-    pagination.set("season", season.toUpperCase());
-    target = simpleEndpoint("filter", pagination, 300);
+    target = simpleEndpoint(`season/${year}/${season}`, pagination, 300);
   } else if (route === "genres" || route === "tags") {
     target = simpleEndpoint(route, new URLSearchParams(), 3600);
   } else if (route === "schedule" || route === "calendar" || route === "stats" || route === "stats/genre") {
