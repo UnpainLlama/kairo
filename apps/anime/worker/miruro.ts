@@ -102,7 +102,15 @@ async function requestMiruro(
     if (!response.ok || !isRecord(payload) || payload.success === false) {
       return {
         status: 502,
-        body: { success: false, error: { code: "MIRURO_UPSTREAM_ERROR", message: "The anime data provider could not complete this request." } },
+        body: {
+          success: false,
+          error: {
+            code: "MIRURO_UPSTREAM_ERROR",
+            message: "The anime data provider could not complete this request.",
+            upstreamStatus: response.status,
+            upstreamContentType: response.headers.get("content-type") ?? "unknown",
+          },
+        },
         cacheSeconds: 0,
       };
     }
