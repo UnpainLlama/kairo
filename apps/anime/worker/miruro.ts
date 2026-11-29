@@ -10,8 +10,6 @@ type ApiResult = {
   cacheSeconds: number;
 };
 
-const DEFAULT_BASE = "https://mirurotvapi.vercel.app/api";
-const ALLOWED_HOST = "mirurotvapi.vercel.app";
 const MAX_PAGE = 500;
 const MAX_PER_PAGE = 50;
 const SEASONS = new Set(["WINTER", "SPRING", "SUMMER", "FALL"]);
@@ -65,12 +63,13 @@ function pageParams(source: URLSearchParams): URLSearchParams | Response {
 }
 
 function resolveBase(value?: string): URL | null {
+  if (!value?.trim()) return null;
   try {
-    const base = new URL(value || DEFAULT_BASE);
-    if (base.protocol !== "https:" || base.hostname !== ALLOWED_HOST || base.username || base.password || base.search || base.hash) {
+    const base = new URL(value.trim());
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) {
       return null;
     }
-    base.pathname = base.pathname.replace(/\/$/, "");
+    base.pathname = base.pathname.replace(/\/+$/, "");
     if (!base.pathname.endsWith("/api")) base.pathname += "/api";
     return base;
   } catch {
@@ -84,9 +83,16 @@ async function requestMiruro(
   query?: URLSearchParams,
   cacheSeconds = 120,
 ): Promise<ApiResult> {
+  if (!env.MIRURO_API_BASE?.trim()) {
+    return {
+      status: 503,
+      body: { success: false, error: { code: "MIRURO_CONFIG_MISSING", message: "A self-hosted Miruro API URL has not been configured." } },
+      cacheSeconds: 0,
+    };
+  }
   const base = resolveBase(env.MIRURO_API_BASE);
   if (!base) {
-    return { status: 503, body: { success: false, error: { code: "MIRURO_CONFIG_INVALID", message: "Miruro API configuration is invalid." } }, cacheSeconds: 0 };
+    return { status: 503, body: { success: false, error: { code: "MIRURO_CONFIG_INVALID", message: "Miruro API configuration must be a valid HTTPS URL without credentials, query parameters or a fragment." } }, cacheSeconds: 0 };
   }
 
   const url = new URL(base.toString() + "/" + endpoint.replace(/^\/+/, ""));
