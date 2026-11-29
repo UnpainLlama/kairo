@@ -45,7 +45,7 @@ Development and staging Wrangler vars set `LIVE_PROVIDERS=mal`. The production W
 
 Required secrets:
 
-- `MAL_CLIENT_ID`: register an API client with MyAnimeList, then set locally in `.dev.vars` or with `npx wrangler secret put MAL_CLIENT_ID --env staging`. Configure production separately only after reviewing the MyAnimeList API License and Developer Agreement.
+- `MAL_CLIENT_ID`: register an API client with MyAnimeList, then set locally in `.dev.vars` or with `npx wrangler secret put MAL_CLIENT_ID --name kairo`. Configure production separately only after reviewing the MyAnimeList API License and Developer Agreement.
 - `TMDB_ACCESS_TOKEN`: required for Anime artwork and Movies features. Configure as a Worker secret, not a Wrangler `vars` value.
 
 Episode discovery/playback remains independent and is still controlled by `EPISODE_PROVIDERS`, HiAnime settings and the playback host allowlist. This catalogue change does not certify or replace those providers. In particular, MAL does not supply episode feeds, servers or streams. A working Anime detail page does not guarantee that the Watch page can obtain episodes or playback.
