@@ -4,7 +4,7 @@ Independent React/Vite application and Cloudflare Worker for Kairo Anime.
 
 ## Cloudflare-only Miruro architecture
 
-Kairo deploys the upstream Miruro API as its own Cloudflare Worker named `miruro-api`. The Anime Worker calls it through a Cloudflare **Service Binding** named `MIRURO_API`. Requests stay inside Cloudflare; no VPS, public API URL, or `mirurotvapi.vercel.app` dependency is used.
+Kairo deploys the upstream Miruro API as its own Cloudflare Worker named `miruro-api`. The Anime Worker calls it through a Cloudflare **Service Binding** named `MIRURO_API`. Requests stay inside Cloudflare; no VPS, public API URL, or `mirurotvapi.vercel.app` dependency is used. The deployment disables the Miruro Worker’s `workers.dev` route, so the API is only reachable through the Service Binding.
 
 The upstream project documents this deployment command:
 
