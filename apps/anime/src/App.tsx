@@ -1,81 +1,69 @@
-import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { HomePage } from "./pages/HomePage";
+import { SearchPage } from "./pages/SearchPage";
+import { BrowsePage } from "./pages/BrowsePage";
+import { SeasonalPage } from "./pages/SeasonalPage";
+import { DetailPage } from "./pages/DetailPage";
+import { SchedulePage } from "./pages/SchedulePage";
+import { WatchGuidePage } from "./pages/WatchGuidePage";
+import { PageHeading } from "./pages/StateViews";
 
-type PlaceholderProps = {
-  eyebrow?: string;
-  title: string;
-  description: string;
-  detail?: string;
-};
+function CalendarPage() {
+  return <main className="anime-content-page"><PageHeading title="Anime calendar" description="Calendar browsing will follow the first catalogue release." /></main>;
+}
+function CharacterPage() {
+  const { id = "" } = useParams();
+  return <main className="anime-content-page"><PageHeading title="Character profile" description={`Character identifier: ${id}. Character detail pages will follow the core title catalogue.`} /></main>;
+}
+function StaffPage() {
+  const { id = "" } = useParams();
+  return <main className="anime-content-page"><PageHeading title="Staff profile" description={`Staff identifier: ${id}. Staff pages will follow the core title catalogue.`} /></main>;
+}
+function ComparePage() {
+  const { first = "", second = "" } = useParams();
+  return <main className="anime-content-page"><PageHeading title="Compare anime" description={`Compare title ${first} with title ${second}. Comparison tables are part of the next catalogue pass.`} /></main>;
+}
+function StatsPage() {
+  return <main className="anime-content-page"><PageHeading title="Anime statistics" description="Genre statistics and catalogue insights will be added after the first catalogue release." /></main>;
+}
 
-function Placeholder({ eyebrow = 'KAIRO ANIME', title, description, detail }: PlaceholderProps) {
+function AppHeader() {
+  const location = useLocation();
   return (
-    <main className="anime-page">
-      <section className="anime-placeholder">
-        <p className="anime-eyebrow">{eyebrow}</p>
-        <h1>{title}</h1>
-        <p className="anime-description">{description}</p>
-        {detail && <p className="anime-detail">{detail}</p>}
-        <p className="anime-next">The page shell is in place. Miruro data and page functionality are added in the next implementation step.</p>
-      </section>
-    </main>
+    <header className="anime-header">
+      <Link className="anime-brand" to="/anime" aria-label="Kairo Anime home">KAIRO<span>ANIME</span></Link>
+      <nav className="anime-nav" aria-label="Anime navigation">
+        <Link className={location.pathname === "/anime" ? "is-active" : ""} to="/anime">Home</Link>
+        <Link className={location.pathname.startsWith("/browse") ? "is-active" : ""} to="/browse/trending">Browse</Link>
+        <Link className={location.pathname === "/browse/seasonal" ? "is-active" : ""} to="/browse/seasonal">Seasonal</Link>
+        <Link className={location.pathname === "/schedule" ? "is-active" : ""} to="/schedule">Schedule</Link>
+        <Link className={location.pathname === "/search" ? "is-active" : ""} to="/search">Search</Link>
+      </nav>
+      <Link className="anime-return" to="/">Kairo home</Link>
+    </header>
   );
-}
-
-function AnimeDetailRoute() {
-  const { id = '' } = useParams();
-  return <Placeholder title="Anime details" description="Anime synopsis, scores, genres, characters, staff and related titles." detail={`Requested anime identifier: ${id}`} />;
-}
-
-function WatchRoute() {
-  const { slug = '', episodeNumber = '1' } = useParams();
-  return <Placeholder eyebrow="KAIRO PLAYER" title="Watch anime" description="Episode selection, sub/dub, provider embeds and watch progress." detail={`Title: ${slug} · Episode: ${episodeNumber}`} />;
-}
-
-function CompareRoute() {
-  const { first = '', second = '' } = useParams();
-  return <Placeholder title="Compare anime" description="Compare two titles side by side." detail={`${first} vs ${second}`} />;
-}
-
-function CharacterRoute() {
-  const { id = '' } = useParams();
-  return <Placeholder title="Character" description="Character profile, voice actors and appearances." detail={`Character identifier: ${id}`} />;
-}
-
-function StaffRoute() {
-  const { id = '' } = useParams();
-  return <Placeholder title="Staff profile" description="Anime staff profile and credited works." detail={`Staff identifier: ${id}`} />;
 }
 
 export default function App() {
   return (
     <div className="anime-app">
-      <header className="anime-header">
-        <Link className="anime-brand" to="/anime" aria-label="Kairo Anime home">KAIRO<span>ANIME</span></Link>
-        <nav className="anime-nav" aria-label="Anime navigation">
-          <Link to="/anime">Home</Link>
-          <Link to="/browse/trending">Trending</Link>
-          <Link to="/browse">Browse</Link>
-          <Link to="/search">Search</Link>
-          <Link to="/schedule">Schedule</Link>
-        </nav>
-        <a className="anime-return" href="/">Kairo</a>
-      </header>
-
+      <AppHeader />
       <Routes>
         <Route path="/" element={<Navigate to="/anime" replace />} />
-        <Route path="/anime" element={<Placeholder title="Anime" description="A new Anime experience is being built here, powered by Miruro." />} />
-        <Route path="/anime/:id" element={<AnimeDetailRoute />} />
-        <Route path="/search" element={<Placeholder title="Search anime" description="Search titles and get fast autocomplete suggestions." />} />
-        <Route path="/browse" element={<Placeholder title="Browse anime" description="Filter anime by genre, tags, year, season, format, status and studio." />} />
-        <Route path="/browse/*" element={<Placeholder title="Browse anime" description="Explore trending, popular, genres, seasons and filtered collections." />} />
-        <Route path="/watch/:slug/:episodeNumber" element={<WatchRoute />} />
-        <Route path="/schedule" element={<Placeholder title="Airing schedule" description="Explore the weekly anime airing schedule." />} />
-        <Route path="/calendar" element={<Placeholder title="Anime calendar" description="Explore the monthly anime calendar." />} />
-        <Route path="/character/:id" element={<CharacterRoute />} />
-        <Route path="/staff/:id" element={<StaffRoute />} />
-        <Route path="/compare/:first/:second" element={<CompareRoute />} />
-        <Route path="/stats" element={<Placeholder title="Anime statistics" description="Explore genre statistics and title timelines." />} />
-        <Route path="*" element={<Placeholder title="Page not found" description="This Anime route does not exist." />} />
+        <Route path="/anime" element={<HomePage />} />
+        <Route path="/anime/:id" element={<DetailPage />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/browse/seasonal" element={<SeasonalPage />} />
+        <Route path="/browse" element={<BrowsePage />} />
+        <Route path="/browse/:category" element={<BrowsePage />} />
+        <Route path="/schedule" element={<SchedulePage />} />
+        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/watch/:id/:episode" element={<WatchGuidePage />} />
+        <Route path="/character/:id" element={<CharacterPage />} />
+        <Route path="/staff/:id" element={<StaffPage />} />
+        <Route path="/compare/:first/:second" element={<ComparePage />} />
+        <Route path="/stats" element={<StatsPage />} />
+        <Route path="*" element={<main className="anime-content-page"><PageHeading title="Page not found" description="This Anime route does not exist." /></main>} />
       </Routes>
     </div>
   );
