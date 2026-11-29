@@ -100,6 +100,7 @@ async function requestMiruro(
             message: "The Miruro API Worker could not complete this request.",
             upstreamStatus: response.status,
             upstreamContentType: response.headers.get("content-type") ?? "unknown",
+            upstreamMessage: safeUpstreamMessage(payload),
           },
         },
         cacheSeconds: 0,
@@ -124,6 +125,17 @@ async function requestMiruro(
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function safeUpstreamMessage(payload: unknown): string | undefined {
+  if (!isRecord(payload) || typeof payload.message !== "string") return undefined;
+  const message = payload.message
+    .replace(/https?:\\/\\/\\S+/gi, "[url]")
+    .replace(/(?:token|secret|api[_ -]?key)\\s*[=:]\\s*\\S+/gi, "[redacted]")
+    .replace(/[\\r\\n\\t]+/g, " ")
+    .trim()
+    .slice(0, 180);
+  return message || undefined;
 }
 
 function simpleEndpoint(path: string, query: URLSearchParams, cacheSeconds = 120): { endpoint: string; query: URLSearchParams; cacheSeconds: number } {
