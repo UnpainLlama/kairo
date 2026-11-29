@@ -98,26 +98,27 @@ function unwrap(value: unknown): unknown {
 }
 
 export function normalizeAnimeList(payload: unknown): AnimeList {
-  const root = unwrap(payload);
+  const outer = record(payload);
+  const root = outer?.data ?? outer?.results ?? payload;
   const obj = record(root);
-  const candidates: unknown[] = Array.isArray(root) ? root : [
-    obj?.results, obj?.items, obj?.media, obj?.anime, obj?.entries, obj?.data,
-  ];
   let rows: unknown[] = [];
-  for (const candidate of candidates) {
-    if (Array.isArray(candidate)) {
-      rows = candidate;
-      break;
-    }
-    const nested = record(candidate);
-    if (Array.isArray(nested?.results)) {
-      rows = nested.results;
-      break;
-    }
+
+  if (Array.isArray(root)) {
+    rows = root;
+  } else if (Array.isArray(obj?.results)) {
+    rows = obj.results;
+  } else if (Array.isArray(obj?.items)) {
+    rows = obj.items;
+  } else if (Array.isArray(obj?.media)) {
+    rows = obj.media;
+  } else if (Array.isArray(obj?.anime)) {
+    rows = obj.anime;
+  } else if (Array.isArray(obj?.entries)) {
+    rows = obj.entries;
   }
 
   const items = rows.map(normalizeAnime).filter((entry): entry is AnimeTitle => entry !== null);
-  const pagination = obj ?? record(candidates.find((candidate) => record(candidate))) ?? {};
+  const pagination = obj ?? {};
   const page = number(pagination.page) ?? 1;
   const perPage = number(pagination.perPage) ?? number(pagination.per_page) ?? 20;
   const total = number(pagination.total) ?? number(pagination.totalCount);
