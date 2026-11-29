@@ -7,7 +7,9 @@ interface AssetsBinding {
 interface Env {
   ASSETS: AssetsBinding;
   APP_ENV?: string;
-  MIRURO_API_BASE?: string;
+  MIRURO_API?: {
+    fetch(request: Request): Promise<Response>;
+  };
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -40,7 +42,7 @@ export default {
           service: "kairo-anime",
           status: "ok",
           environment: env.APP_ENV ?? "unknown",
-          miruroConfigured: Boolean(env.MIRURO_API_BASE),
+          miruroConfigured: Boolean(env.MIRURO_API),
         },
       });
     }

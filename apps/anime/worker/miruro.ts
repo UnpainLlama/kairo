@@ -1,7 +1,11 @@
 type JsonRecord = Record<string, unknown>;
 
+export interface MiruroService {
+  fetch(request: Request): Promise<Response>;
+}
+
 export interface MiruroEnv {
-  MIRURO_API_BASE?: string;
+  MIRURO_API?: MiruroService;
 }
 
 type ApiResult = {
@@ -10,8 +14,6 @@ type ApiResult = {
   cacheSeconds: number;
 };
 
-const DEFAULT_BASE = "https://mirurotvapi.vercel.app/api";
-const ALLOWED_HOST = "mirurotvapi.vercel.app";
 const MAX_PAGE = 500;
 const MAX_PER_PAGE = 50;
 const SEASONS = new Set(["WINTER", "SPRING", "SUMMER", "FALL"]);
@@ -64,40 +66,29 @@ function pageParams(source: URLSearchParams): URLSearchParams | Response {
   return new URLSearchParams({ page: String(page), per_page: String(perPage) });
 }
 
-function resolveBase(value?: string): URL | null {
-  try {
-    const base = new URL(value || DEFAULT_BASE);
-    if (base.protocol !== "https:" || base.hostname !== ALLOWED_HOST || base.username || base.password || base.search || base.hash) {
-      return null;
-    }
-    base.pathname = base.pathname.replace(/\/$/, "");
-    if (!base.pathname.endsWith("/api")) base.pathname += "/api";
-    return base;
-  } catch {
-    return null;
-  }
-}
-
 async function requestMiruro(
   env: MiruroEnv,
   endpoint: string,
   query?: URLSearchParams,
   cacheSeconds = 120,
 ): Promise<ApiResult> {
-  const base = resolveBase(env.MIRURO_API_BASE);
-  if (!base) {
-    return { status: 503, body: { success: false, error: { code: "MIRURO_CONFIG_INVALID", message: "Miruro API configuration is invalid." } }, cacheSeconds: 0 };
+  if (!env.MIRURO_API) {
+    return {
+      status: 503,
+      body: { success: false, error: { code: "MIRURO_SERVICE_UNBOUND", message: "The Miruro Cloudflare Worker service binding is not configured." } },
+      cacheSeconds: 0,
+    };
   }
 
-  const url = new URL(base.toString() + "/" + endpoint.replace(/^\/+/, ""));
+  const url = new URL(endpoint.replace(/^\/+/, ""), "https://miruro-api.internal/api/");
   if (query) url.search = query.toString();
 
   try {
-    const response = await fetch(url, {
+    const response = await env.MIRURO_API.fetch(new Request(url, {
       method: "GET",
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(12_000),
-    });
+    }));
     const payload = await response.json().catch(() => null) as unknown;
     if (!response.ok || !isRecord(payload) || payload.success === false) {
       return {
@@ -106,7 +97,7 @@ async function requestMiruro(
           success: false,
           error: {
             code: "MIRURO_UPSTREAM_ERROR",
-            message: "The anime data provider could not complete this request.",
+            message: "The Miruro API Worker could not complete this request.",
             upstreamStatus: response.status,
             upstreamContentType: response.headers.get("content-type") ?? "unknown",
           },
@@ -121,15 +112,11 @@ async function requestMiruro(
         ? payload.data
         : payload;
 
-    return {
-      status: 200,
-      body: { success: true, data },
-      cacheSeconds,
-    };
+    return { status: 200, body: { success: true, data }, cacheSeconds };
   } catch {
     return {
       status: 502,
-      body: { success: false, error: { code: "MIRURO_UNAVAILABLE", message: "The anime data provider is temporarily unavailable. Please try again." } },
+      body: { success: false, error: { code: "MIRURO_WORKER_UNAVAILABLE", message: "The Miruro API Worker is temporarily unavailable." } },
       cacheSeconds: 0,
     };
   }
@@ -154,7 +141,6 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
 
   if (route === "home") {
     const results = await Promise.all([
-      requestMiruro(env, "spotlight", undefined, 120),
       requestMiruro(env, "trending", new URLSearchParams({ page: "1", per_page: "20" }), 120),
       requestMiruro(env, "popular", new URLSearchParams({ page: "1", per_page: "20" }), 300),
     ]);
@@ -163,9 +149,9 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     return json({
       success: true,
       data: {
-        spotlight: results[0].status === 200 ? results[0].body.data : null,
-        trending: results[1].status === 200 ? results[1].body.data : null,
-        popular: results[2].status === 200 ? results[2].body.data : null,
+        spotlight: null,
+        trending: results[0].status === 200 ? results[0].body.data : null,
+        popular: results[1].status === 200 ? results[1].body.data : null,
       },
       meta: { partial: available.length !== results.length },
     }, 200, 90);
@@ -226,39 +212,30 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     if (!SEASONS.has(season.toUpperCase())) return error(400, "INVALID_SEASON", "Season must be WINTER, SPRING, SUMMER or FALL.");
     const pagination = pageParams(source);
     if (pagination instanceof Response) return pagination;
-    target = simpleEndpoint(`season/${year}/${season}`, pagination, 300);
+    pagination.set("year", year);
+    pagination.set("season", season.toUpperCase());
+    target = simpleEndpoint("filter", pagination, 300);
   } else if (route === "genres" || route === "tags") {
     target = simpleEndpoint(route, new URLSearchParams(), 3600);
-  } else if (route === "schedule") {
-    const pagination = pageParams(source);
-    if (pagination instanceof Response) return pagination;
-    target = simpleEndpoint("schedule", pagination, 60);
-  } else if (route === "calendar") {
-    const year = positiveInt(source.get("year"), new Date().getUTCFullYear(), 2100);
-    const month = positiveInt(source.get("month"), new Date().getUTCMonth() + 1, 12);
-    if (year === null || year < 1940 || month === null) return error(400, "INVALID_DATE", "Calendar year or month is invalid.");
-    target = simpleEndpoint("calendar", new URLSearchParams({ year: String(year), month: String(month) }), 60);
-  } else if (route === "stats" || route === "stats/genre") {
-    target = simpleEndpoint("stats/genre", new URLSearchParams(), 600);
+  } else if (route === "schedule" || route === "calendar" || route === "stats" || route === "stats/genre") {
+    return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "This endpoint is not included in upstream Miruro Worker v2.3.2.");
   } else if (route === "random") {
     target = simpleEndpoint("random", new URLSearchParams(), 30);
   } else if (route === "providers") {
     target = simpleEndpoint("providers", new URLSearchParams(), 600);
-  } else if (route === "download") {
+  } else if (route === "download" || route === "sources") {
+    return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "This endpoint is not included in upstream Miruro Worker v2.3.2.");
+  } else if (route === "stream") {
     const provider = source.get("provider") ?? "";
     const id = source.get("anilistId") ?? "";
     const category = source.get("category") ?? "sub";
     const slug = source.get("slug") ?? "";
-    if (!/^[a-z0-9_-]{1,32}$/i.test(provider) || !/^\\d+$/.test(id) || !["sub", "dub"].includes(category) || !/^[a-z0-9._-]{1,100}$/i.test(slug)) {
-      return error(400, "INVALID_DOWNLOAD_REQUEST", "Provider, anime ID, category or episode identifier is invalid.");
+    if (!/^[a-z0-9_-]{1,32}$/i.test(provider) || !/^\d+$/.test(id) || !["sub", "dub"].includes(category) || !/^[a-z0-9._-]{1,100}$/i.test(slug)) {
+      return error(400, "INVALID_STREAM_REQUEST", "Provider, anime ID, category or episode identifier is invalid.");
     }
-    target = simpleEndpoint("download", new URLSearchParams({ provider, anilistId: id, category, slug }), 0);
-  } else if (route === "stream" || route === "sources") {
-    return error(501, "STREAM_RESOLUTION_NOT_AVAILABLE_ON_WORKERS", "M3U8 stream resolution is not enabled on this Cloudflare Worker.");
-  } else if (route === "characters" || route === "staff/search") {
-    const query = (source.get("query") ?? "").trim();
-    if (query.length < 2 || query.length > 80) return error(400, "INVALID_QUERY", "Query must contain between 2 and 80 characters.");
-    target = simpleEndpoint(route === "characters" ? "characters" : "staff", new URLSearchParams({ query }), 120);
+    target = simpleEndpoint("stream", new URLSearchParams({ provider, anilistId: id, category, slug }), 0);
+  } else if (route === "characters" || route === "staff/search" || route.startsWith("character/") || route.startsWith("staff/") || route.startsWith("compare/")) {
+    return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "This endpoint is not included in upstream Miruro Worker v2.3.2.");
   } else {
     const detailMatch = route.match(/^detail\/(\d+)(?:\/(characters|relations|recommendations))?$/);
     const characterMatch = route.match(/^character\/(\d+)$/);
@@ -269,22 +246,14 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
 
     if (detailMatch) {
       const [, id, subroute] = detailMatch;
-      target = simpleEndpoint(
-        subroute ? `anime/${id}/${subroute}` : `info/${id}`,
-        subroute === "characters" || subroute === "recommendations" ? pageParamsAsQuery(source) : new URLSearchParams(),
-        180,
-      );
-    } else if (characterMatch) {
-      target = simpleEndpoint(`character/${characterMatch[1]}`, new URLSearchParams(), 3600);
-    } else if (staffMatch) {
-      target = simpleEndpoint(`staff/${staffMatch[1]}`, new URLSearchParams(), 3600);
-    } else if (compareMatch) {
-      target = simpleEndpoint(`compare/${compareMatch[1]}/${compareMatch[2]}`, new URLSearchParams(), 180);
+      if (subroute) return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "Relations, characters and recommendations are not included in upstream Miruro Worker v2.3.2.");
+      target = simpleEndpoint(`info/${id}`, new URLSearchParams(), 180);
+    } else if (characterMatch || staffMatch || compareMatch) {
+      return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "This endpoint is not included in upstream Miruro Worker v2.3.2.");
     } else if (episodesMatch) {
       target = simpleEndpoint(`episodes/${episodesMatch[1]}`, new URLSearchParams(), 30);
     } else if (embedMatch) {
-      const provider = embedMatch[3];
-      target = simpleEndpoint(`embed/${embedMatch[1]}/${embedMatch[2]}${provider ? `/${provider}` : ""}`, new URLSearchParams(), 0);
+      return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "Direct embed routes are not included in upstream Miruro Worker v2.3.2.");
     } else {
       return error(404, "ANIME_ROUTE_NOT_FOUND", "This Anime API endpoint does not exist.");
     }
@@ -296,8 +265,3 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
   return json(result.body, result.status, result.cacheSeconds);
 }
 
-function pageParamsAsQuery(source: URLSearchParams): URLSearchParams {
-  const page = positiveInt(source.get("page"), 1, MAX_PAGE) ?? 1;
-  const perPage = positiveInt(source.get("per_page"), 20, MAX_PER_PAGE) ?? 20;
-  return new URLSearchParams({ page: String(page), per_page: String(perPage) });
-}

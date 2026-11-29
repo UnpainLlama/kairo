@@ -13,9 +13,14 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": {
-    "APP_ENV": "staging",
-    "MIRURO_API_BASE": "https://mirurotvapi.vercel.app/api"
+    "APP_ENV": "staging"
   },
+  "services": [
+    {
+      "binding": "MIRURO_API",
+      "service": "miruro-api"
+    }
+  ],
   "observability": {
     "logs": {
       "enabled": true,

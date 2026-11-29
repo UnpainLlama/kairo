@@ -1,4 +1,4 @@
-name: Deploy KAIRO Anime
+name: Deploy KAIRO Anime and Miruro API Workers
 
 on:
   pull_request:
@@ -42,7 +42,7 @@ jobs:
         run: npm run build
 
   deploy:
-    name: Deploy anime Worker
+    name: Deploy Miruro API and Anime Workers
     needs: verify
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
@@ -60,18 +60,66 @@ jobs:
             echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are missing in the 'staging' GitHub environment."
             exit 1
           fi
-      - name: Checkout
+
+      - name: Checkout Kairo
         uses: actions/checkout@v6
+
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
           node-version: 22
+
+      # Miruro's upstream v2.3.2 release is the release that contains worker.js.
+      # v2.3.3 adds direct embeds to the Node API but does not ship an updated Worker implementation.
+      - name: Fetch pinned upstream Miruro Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v2.3.2 https://github.com/Shineii86/MiruroAPI.git "$RUNNER_TEMP/MiruroAPI"
+          actual="$(git -C "$RUNNER_TEMP/MiruroAPI" rev-parse --short=7 HEAD)"
+          if [ "$actual" != "5b020e5" ]; then
+            echo "::error::Expected Miruro Worker v2.3.2 at 5b020e5, received $actual."
+            exit 1
+          fi
+          test -f "$RUNNER_TEMP/MiruroAPI/worker.js"
+          test -f "$RUNNER_TEMP/MiruroAPI/wrangler.toml"
+
+      - name: Restrict Miruro Worker to Service Binding access
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/MiruroAPI/wrangler.toml" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          path = pathlib.Path(sys.argv[1])
+          config = path.read_text()
+          setting = re.compile(r"(?m)^\s*workers_dev\s*=.*$")
+          if setting.search(config):
+              config = setting.sub("workers_dev = false", config, count=1)
+          else:
+              section = re.search(r"(?m)^\[", config)
+              insertion = section.start() if section else len(config)
+              config = config[:insertion] + "workers_dev = false\n\n" + config[insertion:]
+          path.write_text(config)
+          PY
+
+      - name: Deploy self-hosted Miruro API Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/MiruroAPI"
+          npx --yes wrangler@4 deploy worker.js --name miruro-api
+
       - name: Install Anime dependencies
         working-directory: apps/anime
         run: npm install --no-audit --no-fund
+
       - name: Deploy separate Anime Worker
         working-directory: apps/anime
         run: npm run deploy:staging
+
       - name: Verify Anime Worker health
         shell: bash
         run: |
@@ -91,7 +139,7 @@ jobs:
           echo "::error::Anime Worker did not pass its health check."
           exit 1
 
-      - name: Smoke-test live Miruro search
+      - name: Smoke-test search through the Miruro Worker service binding
         shell: bash
         run: |
           set -euo pipefail
@@ -99,13 +147,13 @@ jobs:
           for attempt in 1 2 3 4 5 6; do
             code=$(curl --silent --show-error -o miruro-search.json -w '%{http_code}' "$url" || true)
             if [ "$code" = "200" ] && grep -q '"success":true' miruro-search.json && grep -q '"results"' miruro-search.json; then
-              echo "Live Miruro search passed through the Anime Worker."
+              echo "Live Miruro Worker search passed through the Anime service binding."
               head -c 1200 miruro-search.json
               exit 0
             fi
-            echo "Miruro search returned HTTP $code (attempt $attempt); retrying in 10 seconds."
+            echo "Miruro Worker search returned HTTP $code (attempt $attempt); retrying in 10 seconds."
             sleep 10
           done
           cat miruro-search.json || true
-          echo "::error::Live Miruro search did not return a valid result through the Anime Worker."
+          echo "::error::Live Miruro Worker search did not return a valid result through the Anime Worker."
           exit 1
