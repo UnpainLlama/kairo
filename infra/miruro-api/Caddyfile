@@ -1,4 +1,0 @@
-{$MIRURO_DOMAIN} {
-    encode zstd gzip
-    reverse_proxy miruro-api:3000
-}
