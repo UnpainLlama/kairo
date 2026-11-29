@@ -130,14 +130,13 @@ function isRecord(value: unknown): value is JsonRecord {
 function safeUpstreamMessage(payload: unknown): string | undefined {
   if (!isRecord(payload) || typeof payload.message !== "string") return undefined;
   const message = payload.message
-    .replace(/https?:\\/\\/\\S+/gi, "[url]")
-    .replace(/(?:token|secret|api[_ -]?key)\\s*[=:]\\s*\\S+/gi, "[redacted]")
-    .replace(/[\\r\\n\\t]+/g, " ")
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .replace(/(?:token|secret|api[_ -]?key)\s*[=:]\s*\S+/gi, "[redacted]")
+    .replace(/[\r\n\t]+/g, " ")
     .trim()
     .slice(0, 180);
   return message || undefined;
 }
-
 function simpleEndpoint(path: string, query: URLSearchParams, cacheSeconds = 120): { endpoint: string; query: URLSearchParams; cacheSeconds: number } {
   return { endpoint: path, query, cacheSeconds };
 }
