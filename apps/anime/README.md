@@ -5,7 +5,7 @@ This is the independently buildable Anime application and Cloudflare Worker plan
 ## Current scope
 
 - Separate React/Vite frontend and TypeScript Worker entry point.
-- Separate Wrangler configuration targeting a staging-only Worker name.
+- Separate Wrangler configuration targeting the Worker name `anime`.
 - Static assets served by the Anime Worker with SPA fallback.
 - `GET /api/health` liveness endpoint.
 - Same-origin client API boundary at `/api/anime/*`.
@@ -35,7 +35,7 @@ npm install
 npm run deploy:staging
 ```
 
-This deploys only the Worker named `kairo-anime-staging` to its `workers.dev` address. It does not configure custom-domain routes or alter the existing Kairo Worker.
+This deploys only the Worker named `anime` to `https://anime.unpainllama.workers.dev`. Its runtime `APP_ENV` remains `staging` for now. It does not configure custom-domain routes or alter the existing Kairo Worker.
 
 ## Planned routing
 
