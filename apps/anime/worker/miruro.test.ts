@@ -1,13 +1,15 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { handleMiruroRequest } from "./miruro";
+import { describe, expect, it, vi } from "vitest";
+import { handleMiruroRequest, type MiruroEnv } from "./miruro";
 
-afterEach(() => vi.unstubAllGlobals());
+function envFor(fetch: (request: Request) => Promise<Response>): MiruroEnv {
+  return { MIRURO_API: { fetch } };
+}
 
 describe("Miruro Worker adapter", () => {
-  it("proxies search through the configured self-hosted Miruro API and unwraps results", async () => {
-    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
-      const url = new URL(String(input));
-      expect(url.origin).toBe("https://miruro-api.example.test");
+  it("proxies search over the Cloudflare service binding and unwraps results", async () => {
+    const serviceFetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      expect(url.origin).toBe("https://miruro-api.internal");
       expect(url.pathname).toBe("/api/search");
       expect(url.searchParams.get("query")).toBe("naruto");
       expect(url.searchParams.get("page")).toBe("1");
@@ -17,50 +19,47 @@ describe("Miruro Worker adapter", () => {
         results: { page: 1, perPage: 24, total: 3, hasNextPage: false, results: [{ id: 20, title: { english: "Naruto" } }] },
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     });
-    vi.stubGlobal("fetch", mockFetch);
 
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/search?query=naruto&page=1&per_page=24"),
-      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
+      envFor(serviceFetch),
     );
     expect(response?.status).toBe(200);
     expect(await response?.json()).toMatchObject({
       success: true,
       data: { page: 1, perPage: 24, total: 3, results: [{ id: 20 }] },
     });
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(serviceFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects malformed IDs before making an upstream request", async () => {
-    const mockFetch = vi.fn();
-    vi.stubGlobal("fetch", mockFetch);
+  it("rejects malformed IDs before invoking the service binding", async () => {
+    const serviceFetch = vi.fn(async () => new Response("unexpected"));
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/detail/not-a-number"),
-      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
+      envFor(serviceFetch),
     );
     expect(response?.status).toBe(404);
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(serviceFetch).not.toHaveBeenCalled();
   });
 
-  it("rejects invalid filter values", async () => {
-    const mockFetch = vi.fn();
-    vi.stubGlobal("fetch", mockFetch);
+  it("rejects invalid filter values before invoking the service binding", async () => {
+    const serviceFetch = vi.fn(async () => new Response("unexpected"));
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/browse?season=MONSOON"),
-      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
+      envFor(serviceFetch),
     );
     expect(response?.status).toBe(400);
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(serviceFetch).not.toHaveBeenCalled();
   });
 
-  it("returns a sanitized upstream HTTP status for diagnostics", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("upstream unavailable", {
+  it("returns sanitized downstream status details", async () => {
+    const serviceFetch = vi.fn(async () => new Response("upstream unavailable", {
       status: 503,
       headers: { "Content-Type": "text/plain" },
-    })));
+    }));
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/search?query=naruto"),
-      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
+      envFor(serviceFetch),
     );
     expect(response?.status).toBe(502);
     expect(await response?.json()).toMatchObject({
@@ -73,59 +72,51 @@ describe("Miruro Worker adapter", () => {
     });
   });
 
-  it("requires an operator-configured HTTPS self-hosted API origin", async () => {
-    const missing = await handleMiruroRequest(
+  it("fails clearly when the Miruro Worker service binding is missing", async () => {
+    const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/genres"),
       {},
     );
-    expect(missing?.status).toBe(503);
-    expect(await missing?.json()).toMatchObject({
+    expect(response?.status).toBe(503);
+    expect(await response?.json()).toMatchObject({
       success: false,
-      error: { code: "MIRURO_CONFIG_MISSING" },
-    });
-
-    const insecure = await handleMiruroRequest(
-      new Request("https://anime.example/api/anime/genres"),
-      { MIRURO_API_BASE: "http://miruro-api.example.test/api" },
-    );
-    expect(insecure?.status).toBe(503);
-    expect(await insecure?.json()).toMatchObject({
-      success: false,
-      error: { code: "MIRURO_CONFIG_INVALID" },
+      error: { code: "MIRURO_SERVICE_UNBOUND" },
     });
   });
 
-  it("routes the documented embed endpoint through the Worker adapter", async () => {
-    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
-      const url = new URL(String(input));
-      expect(url.pathname).toBe("/api/embed/20/1/kiwi");
-      return new Response(JSON.stringify({ success: true, results: { embed: "https://player.example/embed/abc" } }), { status: 200 });
+  it("proxies stream resolution to the upstream Miruro Worker", async () => {
+    const serviceFetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      expect(url.pathname).toBe("/api/stream");
+      expect(url.searchParams.get("provider")).toBe("kiwi");
+      expect(url.searchParams.get("anilistId")).toBe("20");
+      return new Response(JSON.stringify({ success: true, results: { url: "https://cdn.example/video.m3u8" } }), { status: 200 });
     });
-    vi.stubGlobal("fetch", mockFetch);
-    const response = await handleMiruroRequest(
-      new Request("https://anime.example/api/anime/embed/20/1/kiwi"),
-      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
-    );
-    expect(response?.status).toBe(200);
-    expect(await response?.json()).toMatchObject({ success: true, data: { embed: "https://player.example/embed/abc" } });
-  });
-
-  it("blocks M3U8 stream resolution on Cloudflare Workers", async () => {
-    const mockFetch = vi.fn();
-    vi.stubGlobal("fetch", mockFetch);
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/stream?provider=kiwi&anilistId=20&category=sub&slug=example-1"),
-      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toMatchObject({ success: true, data: { url: "https://cdn.example/video.m3u8" } });
+  });
+
+  it("marks direct embed routes unavailable in the pinned Worker version", async () => {
+    const serviceFetch = vi.fn(async () => new Response("unexpected"));
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/embed/20/1/kiwi"),
+      envFor(serviceFetch),
     );
     expect(response?.status).toBe(501);
-    expect(await response?.json()).toMatchObject({ error: { code: "STREAM_RESOLUTION_NOT_AVAILABLE_ON_WORKERS" } });
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(await response?.json()).toMatchObject({
+      error: { code: "MIRURO_WORKER_ENDPOINT_UNAVAILABLE" },
+    });
+    expect(serviceFetch).not.toHaveBeenCalled();
   });
 
   it("returns a consistent 404 for unknown Anime API routes", async () => {
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/not-a-route"),
-      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
+      envFor(async () => new Response("unexpected")),
     );
     expect(response?.status).toBe(404);
   });
