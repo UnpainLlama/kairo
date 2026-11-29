@@ -417,7 +417,7 @@ const anilistQuery = async (query, variables = {}) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, variables }),
   });
-  if (!res.ok) throw new Error("AniList query failed");
+  if (!res.ok) throw new Error(`AniList query failed (HTTP ${res.status})`);
   const json = await res.json();
   if (json.errors) throw new Error(json.errors[0]?.message || "AniList query failed");
   return json.data;
