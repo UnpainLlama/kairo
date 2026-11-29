@@ -417,6 +417,7 @@ const anilistQuery = async (query, variables = {}) => {
     headers: {
       "Content-Type": "application/json",
       "Accept": "application/json",
+      "User-Agent": "KairoAnime/0.1 (+https://github.com/UnpainLlama/kairo)",
     },
     body: JSON.stringify({ query, variables }),
   });
