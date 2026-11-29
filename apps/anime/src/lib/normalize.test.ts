@@ -43,6 +43,23 @@ describe("Miruro response normalization", () => {
     });
   });
 
+  it("normalizes the unwrapped result object returned by the Anime Worker", () => {
+    const list = normalizeAnimeList({
+      page: 1,
+      perPage: 24,
+      total: 1,
+      hasNextPage: false,
+      results: [{ id: 20, title: { english: "Naruto" }, coverImage: { large: "https://images.example/naruto.jpg" } }],
+    });
+    expect(list).toMatchObject({
+      page: 1,
+      perPage: 24,
+      total: 1,
+      hasNextPage: false,
+      items: [{ id: "20", title: "Naruto" }],
+    });
+  });
+
   it("strips markup from provider descriptions before rendering", () => {
     expect(stripHtml("A story<br/>with <b>bold</b> &amp; special entities")).toBe("A story\nwith bold & special entities");
   });
