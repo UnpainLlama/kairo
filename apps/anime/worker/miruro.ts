@@ -282,6 +282,8 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     }
   }
 
+  if (!target) return error(404, "ANIME_ROUTE_NOT_FOUND", "This Anime API endpoint does not exist.");
+
   const result = await requestMiruro(env, target.endpoint, target.query, target.cacheSeconds);
   return json(result.body, result.status, result.cacheSeconds);
 }
