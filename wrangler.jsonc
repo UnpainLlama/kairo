@@ -38,6 +38,7 @@
   "env": {
     // Staging
     "staging": {
+      "name": "kairo",
       "observability": {
         "logs": {
           "enabled": true,
