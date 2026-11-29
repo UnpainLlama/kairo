@@ -87,9 +87,7 @@ describe("Miruro Worker adapter", () => {
   it("maps seasonal browsing to the supported filter endpoint", async () => {
     const serviceFetch = vi.fn(async (request: Request) => {
       const url = new URL(request.url);
-      expect(url.pathname).toBe("/api/filter");
-      expect(url.searchParams.get("year")).toBe("2026");
-      expect(url.searchParams.get("season")).toBe("SPRING");
+      expect(url.pathname).toBe("/api/season/2026/SPRING");
       return new Response(JSON.stringify({ success: true, results: { results: [] } }), { status: 200 });
     });
     const response = await handleMiruroRequest(
