@@ -6,12 +6,12 @@ This is the authoritative deployment guide. It replaces the older steps in `READ
 
 | | Local development | Staging | Production |
 |---|---|---|---|
-| Worker name | `kairo-anime-platform` | `kairo-anime-platform-staging` | `kairo-anime-platform` (env `production`) |
+| Worker name | `kairo-anime-platform` | `kairo` (staging deploy uses explicit `--name kairo`) | `kairo-anime-platform-production` (env `production`) |
 | D1 database | local file, no Cloudflare account | `kairo-db-staging` | `kairo-db` |
 | KV cache | none (memory) | `METADATA_CACHE` (staging namespace) | `METADATA_CACHE` (separate namespace) |
 | Deployed by | nobody | GitHub Actions, on request | **Blocked until you approve** (section 8) |
 
-Each environment has its own database and cache, so staging can never touch production data. The environment is chosen at build time with `CLOUDFLARE_ENV` (the Cloudflare Vite plugin's mechanism) and Wrangler's `--env` for migrations. Bindings and variables are not inherited between environments, so `wrangler.jsonc` declares them per environment.
+The Kairo staging site is published at `https://kairo.unpainllama.workers.dev`. The staging deployment selects the existing `staging` bindings and variables, then uses Wrangler `--name kairo` to publish the Worker under the requested short name. This does not automatically delete the previous `kairo-anime-platform-staging` script; keep it available until the new URL passes verification, then disable the old Worker’s `workers.dev` route in Cloudflare.\n\nEach environment has its own database and cache, so staging can never touch production data. The environment is chosen at build time with `CLOUDFLARE_ENV` (the Cloudflare Vite plugin's mechanism) and Wrangler's `--env` for migrations. Bindings and variables are not inherited between environments, so `wrangler.jsonc` declares them per environment.
 
 The deploy workflow (`.github/workflows/deploy.yml`) runs: typecheck, tests and build, then (only when requested) the guards, D1 migrations, build, deploy, and a health check that fails the run if `/api/health` or `/api/ready` is unhealthy.
 
@@ -54,7 +54,7 @@ Dashboard labels change occasionally; if one differs slightly, look for the near
 2. Choose your branch, set **target** to `staging`, run.
 3. When it finishes, open the run's **Summary**. It shows the staging URL and the `/api/ready` response.
 
-If the deploy log says the account needs a **workers.dev subdomain**, register one: dashboard > **Workers & Pages** > the subdomain setting. Then re-run.
+If the deploy log says the account needs a **workers.dev subdomain**, register one: dashboard > **Workers & Pages** > the subdomain setting. Then re-run. Update the GitHub Actions repository variable `STAGING_URL`, if it is set, to `https://kairo.unpainllama.workers.dev`.
 
 ## 3. What "staging works" means
 Open these in a browser (replace the host with your staging URL):
