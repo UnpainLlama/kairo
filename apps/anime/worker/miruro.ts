@@ -80,7 +80,7 @@ async function requestMiruro(
     };
   }
 
-  const url = new URL(endpoint.replace(/^\\/+/, ""), "https://miruro-api.internal/api/");
+  const url = new URL(endpoint.replace(/^\/+/, ""), "https://miruro-api.internal/api/");
   if (query) url.search = query.toString();
 
   try {
@@ -230,7 +230,7 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     const id = source.get("anilistId") ?? "";
     const category = source.get("category") ?? "sub";
     const slug = source.get("slug") ?? "";
-    if (!/^[a-z0-9_-]{1,32}$/i.test(provider) || !/^\\d+$/.test(id) || !["sub", "dub"].includes(category) || !/^[a-z0-9._-]{1,100}$/i.test(slug)) {
+    if (!/^[a-z0-9_-]{1,32}$/i.test(provider) || !/^\d+$/.test(id) || !["sub", "dub"].includes(category) || !/^[a-z0-9._-]{1,100}$/i.test(slug)) {
       return error(400, "INVALID_STREAM_REQUEST", "Provider, anime ID, category or episode identifier is invalid.");
     }
     target = simpleEndpoint("stream", new URLSearchParams({ provider, anilistId: id, category, slug }), 0);
