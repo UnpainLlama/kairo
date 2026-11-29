@@ -414,11 +414,20 @@ const cacheSet = async (cache, key, data, ttlSeconds = 60) => {
 const anilistQuery = async (query, variables = {}) => {
   const res = await fetch(ANILIST_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+    },
     body: JSON.stringify({ query, variables }),
   });
-  if (!res.ok) throw new Error(`AniList query failed (HTTP ${res.status})`);
-  const json = await res.json();
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message = Array.isArray(json?.errors) && typeof json.errors[0]?.message === "string"
+      ? json.errors[0].message
+      : "AniList HTTP " + res.status;
+    throw new Error("AniList query failed (HTTP " + res.status + "): " + message);
+  }
+  if (!json) throw new Error("AniList returned an invalid JSON response");
   if (json.errors) throw new Error(json.errors[0]?.message || "AniList query failed");
   return json.data;
 };
