@@ -41,7 +41,7 @@ The implementation uses official API v2 read endpoints for anime search, ranking
 **The MyAnimeList API License and Developer Agreement still require owner review for KAIRO's intended use before public release.** The API Client ID must be registered by the owner and configured as a Worker secret:
 
 ```bash
-npx wrangler secret put MAL_CLIENT_ID --env staging
+npx wrangler secret put MAL_CLIENT_ID --name kairo
 ```
 
 Set it separately for production only after the agreement has been reviewed and production rollout has been approved. Do not add the Client ID to `wrangler.jsonc`, Vite variables or source code.
