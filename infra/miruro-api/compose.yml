@@ -6,8 +6,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
-      ALLOWED_ORIGINS: ${MIRURO_ALLOWED_ORIGINS:-https://anime.unpainllama.workers.dev}
-      FLARESOLVERR_URL: ${FLARESOLVERR_URL:-}
+      ALLOWED_ORIGINS: "${MIRURO_ALLOWED_ORIGINS:-https://anime.unpainllama.workers.dev}"
+      FLARESOLVERR_URL: "${FLARESOLVERR_URL:-}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     expose:
       - "3000"
     healthcheck:
