@@ -4,10 +4,10 @@ import { handleMiruroRequest } from "./miruro";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Miruro Worker adapter", () => {
-  it("proxies search through the fixed Miruro host and unwraps the results field", async () => {
+  it("proxies search through the configured self-hosted Miruro API and unwraps results", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
-      expect(url.origin).toBe("https://mirurotvapi.vercel.app");
+      expect(url.origin).toBe("https://miruro-api.example.test");
       expect(url.pathname).toBe("/api/search");
       expect(url.searchParams.get("query")).toBe("naruto");
       expect(url.searchParams.get("page")).toBe("1");
@@ -21,7 +21,7 @@ describe("Miruro Worker adapter", () => {
 
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/search?query=naruto&page=1&per_page=24"),
-      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
     );
     expect(response?.status).toBe(200);
     expect(await response?.json()).toMatchObject({
@@ -36,7 +36,7 @@ describe("Miruro Worker adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/detail/not-a-number"),
-      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
     );
     expect(response?.status).toBe(404);
     expect(mockFetch).not.toHaveBeenCalled();
@@ -47,7 +47,7 @@ describe("Miruro Worker adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/browse?season=MONSOON"),
-      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
     );
     expect(response?.status).toBe(400);
     expect(mockFetch).not.toHaveBeenCalled();
@@ -60,7 +60,7 @@ describe("Miruro Worker adapter", () => {
     })));
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/search?query=naruto"),
-      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
     );
     expect(response?.status).toBe(502);
     expect(await response?.json()).toMatchObject({
@@ -73,13 +73,23 @@ describe("Miruro Worker adapter", () => {
     });
   });
 
-  it("does not allow a configurable upstream host", async () => {
-    const response = await handleMiruroRequest(
+  it("requires an operator-configured HTTPS self-hosted API origin", async () => {
+    const missing = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/genres"),
-      { MIRURO_API_BASE: "https://attacker.example/api" },
+      {},
     );
-    expect(response?.status).toBe(503);
-    expect(await response?.json()).toMatchObject({
+    expect(missing?.status).toBe(503);
+    expect(await missing?.json()).toMatchObject({
+      success: false,
+      error: { code: "MIRURO_CONFIG_MISSING" },
+    });
+
+    const insecure = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/genres"),
+      { MIRURO_API_BASE: "http://miruro-api.example.test/api" },
+    );
+    expect(insecure?.status).toBe(503);
+    expect(await insecure?.json()).toMatchObject({
       success: false,
       error: { code: "MIRURO_CONFIG_INVALID" },
     });
@@ -94,7 +104,7 @@ describe("Miruro Worker adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/embed/20/1/kiwi"),
-      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
     );
     expect(response?.status).toBe(200);
     expect(await response?.json()).toMatchObject({ success: true, data: { embed: "https://player.example/embed/abc" } });
@@ -105,7 +115,7 @@ describe("Miruro Worker adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/stream?provider=kiwi&anilistId=20&category=sub&slug=example-1"),
-      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
     );
     expect(response?.status).toBe(501);
     expect(await response?.json()).toMatchObject({ error: { code: "STREAM_RESOLUTION_NOT_AVAILABLE_ON_WORKERS" } });
@@ -115,7 +125,7 @@ describe("Miruro Worker adapter", () => {
   it("returns a consistent 404 for unknown Anime API routes", async () => {
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/not-a-route"),
-      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+      { MIRURO_API_BASE: "https://miruro-api.example.test/api" },
     );
     expect(response?.status).toBe(404);
   });
