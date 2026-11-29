@@ -84,7 +84,12 @@ jobs:
       - name: Build for the target environment
         run: CLOUDFLARE_ENV="$TARGET" npm run build
       - name: Deploy Worker and static assets
-        run: CLOUDFLARE_ENV="$TARGET" npx wrangler deploy 2>&1 | tee deploy.log
+        run: |
+          if [ "$TARGET" = "staging" ]; then
+            CLOUDFLARE_ENV="$TARGET" npx wrangler deploy --name kairo 2>&1 | tee deploy.log
+          else
+            CLOUDFLARE_ENV="$TARGET" npx wrangler deploy 2>&1 | tee deploy.log
+          fi
       - name: Verify health and database connectivity
         run: |
           URL=$(grep -o 'https://[A-Za-z0-9._-]*\.workers\.dev' deploy.log | head -1 || true)
