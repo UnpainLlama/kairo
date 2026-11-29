@@ -65,6 +65,33 @@ describe("Miruro Worker adapter", () => {
     });
   });
 
+  it("routes the documented embed endpoint through the Worker adapter", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      expect(url.pathname).toBe("/api/embed/20/1/kiwi");
+      return new Response(JSON.stringify({ success: true, results: { embed: "https://player.example/embed/abc" } }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/embed/20/1/kiwi"),
+      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+    );
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toMatchObject({ success: true, data: { embed: "https://player.example/embed/abc" } });
+  });
+
+  it("blocks M3U8 stream resolution on Cloudflare Workers", async () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/stream?provider=kiwi&anilistId=20&category=sub&slug=example-1"),
+      { MIRURO_API_BASE: "https://mirurotvapi.vercel.app/api" },
+    );
+    expect(response?.status).toBe(501);
+    expect(await response?.json()).toMatchObject({ error: { code: "STREAM_RESOLUTION_NOT_AVAILABLE_ON_WORKERS" } });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it("returns a consistent 404 for unknown Anime API routes", async () => {
     const response = await handleMiruroRequest(
       new Request("https://anime.example/api/anime/not-a-route"),
