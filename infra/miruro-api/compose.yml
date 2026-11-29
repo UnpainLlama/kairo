@@ -1,0 +1,43 @@
+services:
+  miruro-api:
+    build:
+      context: https://github.com/Shineii86/MiruroAPI.git#v2.3.3
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      ALLOWED_ORIGINS: ${MIRURO_ALLOWED_ORIGINS:-https://anime.unpainllama.workers.dev}
+      FLARESOLVERR_URL: ${FLARESOLVERR_URL:-}
+    expose:
+      - "3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      MIRURO_DOMAIN: ${MIRURO_DOMAIN:?Set MIRURO_DOMAIN in the .env file}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      miruro-api:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
