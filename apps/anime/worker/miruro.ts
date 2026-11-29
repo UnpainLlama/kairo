@@ -265,8 +265,3 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
   return json(result.body, result.status, result.cacheSeconds);
 }
 
-function pageParamsAsQuery(source: URLSearchParams): URLSearchParams {
-  const page = positiveInt(source.get("page"), 1, MAX_PAGE) ?? 1;
-  const perPage = positiveInt(source.get("per_page"), 20, MAX_PER_PAGE) ?? 20;
-  return new URLSearchParams({ page: String(page), per_page: String(perPage) });
-}
