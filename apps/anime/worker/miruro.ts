@@ -216,7 +216,9 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     const season = (source.get("season") ?? "WINTER").toLowerCase();
     if (!/^\d{4}$/.test(year) || Number(year) < 1940 || Number(year) > 2100) return error(400, "INVALID_YEAR", "Year must be between 1940 and 2100.");
     if (!SEASONS.has(season.toUpperCase())) return error(400, "INVALID_SEASON", "Season must be WINTER, SPRING, SUMMER or FALL.");
-    target = simpleEndpoint(`season/${year}/${season}`, pageParamsAsQuery(source), 300);
+    const pagination = pageParams(source);
+    if (pagination instanceof Response) return pagination;
+    target = simpleEndpoint(`season/${year}/${season}`, pagination, 300);
   } else if (route === "genres" || route === "tags") {
     target = simpleEndpoint(route, new URLSearchParams(), 3600);
   } else if (route === "schedule") {
@@ -232,6 +234,19 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     target = simpleEndpoint("stats/genre", new URLSearchParams(), 600);
   } else if (route === "random") {
     target = simpleEndpoint("random", new URLSearchParams(), 30);
+  } else if (route === "providers") {
+    target = simpleEndpoint("providers", new URLSearchParams(), 600);
+  } else if (route === "download") {
+    const provider = source.get("provider") ?? "";
+    const id = source.get("anilistId") ?? "";
+    const category = source.get("category") ?? "sub";
+    const slug = source.get("slug") ?? "";
+    if (!/^[a-z0-9_-]{1,32}$/i.test(provider) || !/^\\d+$/.test(id) || !["sub", "dub"].includes(category) || !/^[a-z0-9._-]{1,100}$/i.test(slug)) {
+      return error(400, "INVALID_DOWNLOAD_REQUEST", "Provider, anime ID, category or episode identifier is invalid.");
+    }
+    target = simpleEndpoint("download", new URLSearchParams({ provider, anilistId: id, category, slug }), 0);
+  } else if (route === "stream" || route === "sources") {
+    return error(501, "STREAM_RESOLUTION_NOT_AVAILABLE_ON_WORKERS", "M3U8 stream resolution is not enabled on this Cloudflare Worker.");
   } else if (route === "characters" || route === "staff/search") {
     const query = (source.get("query") ?? "").trim();
     if (query.length < 2 || query.length > 80) return error(400, "INVALID_QUERY", "Query must contain between 2 and 80 characters.");
@@ -242,7 +257,7 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     const staffMatch = route.match(/^staff\/(\d+)$/);
     const compareMatch = route.match(/^compare\/(\d+)\/(\d+)$/);
     const episodesMatch = route.match(/^episodes\/(\d+)$/);
-    const watchMatch = route.match(/^watch\/([a-z0-9_-]+)\/(\d+)\/(sub|dub)\/([a-z0-9._-]+)$/i);
+    const embedMatch = route.match(/^embed\/(\d+)\/(\d+)(?:\/([a-z0-9_-]+))?$/i);
 
     if (detailMatch) {
       const [, id, subroute] = detailMatch;
@@ -259,8 +274,9 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
       target = simpleEndpoint(`compare/${compareMatch[1]}/${compareMatch[2]}`, new URLSearchParams(), 180);
     } else if (episodesMatch) {
       target = simpleEndpoint(`episodes/${episodesMatch[1]}`, new URLSearchParams(), 30);
-    } else if (watchMatch) {
-      target = simpleEndpoint(`watch/${watchMatch[1]}/${watchMatch[2]}/${watchMatch[3]}/${watchMatch[4]}`, new URLSearchParams(), 0);
+    } else if (embedMatch) {
+      const provider = embedMatch[3];
+      target = simpleEndpoint(`embed/${embedMatch[1]}/${embedMatch[2]}${provider ? `/${provider}` : ""}`, new URLSearchParams(), 0);
     } else {
       return error(404, "ANIME_ROUTE_NOT_FOUND", "This Anime API endpoint does not exist.");
     }
