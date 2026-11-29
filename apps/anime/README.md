@@ -2,47 +2,52 @@
 
 Independent React/Vite application and Cloudflare Worker for Kairo Anime.
 
-## Miruro API architecture
+## Cloudflare-only Miruro architecture
 
-Kairo Anime does **not** use the public `mirurotvapi.vercel.app` demo. Run your own Miruro API instance and configure the Anime Worker to call that instance.
+Kairo deploys the upstream Miruro API as its own Cloudflare Worker named `miruro-api`. The Anime Worker calls it through a Cloudflare **Service Binding** named `MIRURO_API`. Requests stay inside Cloudflare; no VPS, public API URL, or `mirurotvapi.vercel.app` dependency is used.
 
-The upstream project documents a standalone Node.js/Express server and Docker deployment. Its Cloudflare Worker variant is experimental; the upstream README says streaming through it is not guaranteed. Kairo's self-host instructions therefore use Docker on a VPS, with Caddy providing HTTPS in front of the API.
-
-Deployment files are in [`infra/miruro-api`](../../infra/miruro-api/README.md). They build the upstream [`Shineii86/MiruroAPI`](https://github.com/Shineii86/MiruroAPI) source at the pinned `v2.3.3` release tag.
-
-### Connect the Anime Worker
-
-Set the `MIRURO_API_BASE` **secret** in the GitHub `staging` environment to your self-hosted HTTPS API base, including `/api`, for example:
-
-```text
-https://anime-api.example.com/api
-```
-
-The Anime deployment workflow writes this secret into the `anime` Cloudflare Worker, then runs a live search smoke test. The Worker accepts only HTTPS origins and no longer contains a default provider hostname.
-
-For a manual Worker configuration:
+The upstream project documents this deployment command:
 
 ```bash
-cd apps/anime
-npx wrangler secret put MIRURO_API_BASE --config wrangler.jsonc
+wrangler deploy worker.js --name miruroapi
 ```
 
-Enter the full self-hosted base URL when prompted.
+The Kairo workflow uses the same upstream Worker entry point, deploys it as `miruro-api`, then deploys the Anime Worker. It pins the upstream `v2.3.2` release commit (`5b020e5`), the release that introduced `worker.js` and its `wrangler.toml`. The later `v2.3.3` release added direct-embed routes to the Node API but did not include an updated Cloudflare Worker implementation, so it is not used as the Worker source.
 
-## Implemented in the catalogue slice
+### Automatic deployment
 
-- A server-side Miruro adapter behind the Anime Worker. The browser only calls same-origin `/api/anime/*` endpoints.
-- Search with pagination, browse collections and filters, seasonal lists, genres/tags, title details, relations, recommendations, schedule and episode-list discovery.
-- A common AniList-style Anime model used by cards, discovery rails and detail pages.
-- Input validation, operator-configured HTTPS upstream origin, 12-second timeout, safe provider error responses, and short public cache hints for catalogue responses.
-- Unit/contract tests for response normalization, URL routing and invalid request handling.
+On merge to `main`, `.github/workflows/deploy-anime.yml`:
 
-## Current playback and account boundaries
+1. Clones the pinned Miruro API release and verifies its commit.
+2. Deploys `worker.js` to Cloudflare as `miruro-api`.
+3. Deploys the Kairo Anime Worker.
+4. Verifies Anime health and smoke-tests search through the service binding.
 
-- The watch page currently exposes episode listings/provider groups only. It does not yet play HLS/M3U8 streams or embed a provider. The API deployment supports upstream stream/embed routes, but the end-to-end player and provider-origin validation still need to be implemented and tested.
-- M3U8 resolution should remain on the VPS-hosted API; the Cloudflare Worker should proxy catalogue data and compatible embed metadata only.
-- Character/staff detail pages, comparison UI, calendar UI and statistics UI are still follow-on work.
-- Shared Kairo account/session and watch-history synchronization have not yet been connected. This app does not create a separate account system.
+Only the existing Cloudflare credentials are required in the GitHub `staging` environment:
+
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+No `MIRURO_API_BASE` secret or provider hostname is required.
+
+### Upstream Cloudflare Worker limitations
+
+The upstream Cloudflare Worker implementation is explicitly marked **experimental**. Its release notes list search, suggestions, filter, collections, info, episodes, watch/stream, genres, tags, providers and health endpoints. The release notes say streaming requests may still be blocked and that edge-to-edge access overcoming Miruro's Cloudflare protection is not verified.
+
+The Kairo adapter uses the endpoints available in that Worker release. Routes not included in that release (such as direct embeds, schedule, calendar, detailed characters/staff, relations and recommendations) return a clear not-available response rather than silently calling the public demo. The watch UI remains an episode guide until playback has been verified against the deployed Worker.
+
+## Implemented catalogue
+
+- Server-side API access through the Anime Worker; the browser calls only same-origin `/api/anime/*` endpoints.
+- Search with pagination, trending/popular/top/upcoming/recent collections, filter and seasonal views.
+- Genres/tags, anime detail lookup, random title, providers and episode lists where supported by upstream Worker v2.3.2.
+- Common Anime model used by cards, discovery rails and details.
+- Input validation, 12-second timeout, sanitized downstream errors and catalogue cache hints.
+- Unit/contract tests for response normalization, service binding and invalid requests.
+
+## Current account boundary
+
+Shared Kairo account/session and watch-history synchronization have not yet been connected. This app does not create a separate account system.
 
 ## Development
 
@@ -55,16 +60,8 @@ npm run build
 npm run dev
 ```
 
-Vite runs at `http://localhost:5174`. The Worker runtime can be tested after building:
-
-```bash
-npm run dev:worker
-```
-
-For local Worker testing, provide `MIRURO_API_BASE` through a local `.dev.vars` file. Do not commit that file.
+Vite runs at `http://localhost:5174`. To test the Anime Worker locally, run the Miruro Worker in a separate Wrangler process as the upstream docs describe, then use Wrangler's local service-binding configuration or test the deployed binding.
 
 ## Deployment
 
-The repository workflow `.github/workflows/deploy-anime.yml` tests this app on pull requests that change `apps/anime/**`. On merge to `main`, it requires the `staging` GitHub environment's Cloudflare credentials and `MIRURO_API_BASE`, deploys only the Worker named `anime`, injects the self-hosted API URL as a Worker secret, and checks health plus live search.
-
-No custom-domain route is configured for the Anime app yet. Kairo remains on its separate `kairo` Worker.
+The GitHub workflow tests Anime changes on pull requests. On merge to `main`, it deploys the upstream Miruro Worker and then the separate Anime Worker. Kairo remains on its own `kairo` Worker.
