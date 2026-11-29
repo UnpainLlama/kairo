@@ -37,6 +37,10 @@ npm run deploy:staging
 
 This deploys only the Worker named `anime` to `https://anime.unpainllama.workers.dev`. Its runtime `APP_ENV` remains `staging` for now. It does not configure custom-domain routes or alter the existing Kairo Worker.
 
+## Automatic deployment
+
+The repository workflow `.github/workflows/deploy-anime.yml` verifies this app on pull requests that change `apps/anime/**`. After those changes are merged to `main`, it builds and deploys only this app to the Worker named `anime`, then checks `https://anime.unpainllama.workers.dev/api/health`. It uses the GitHub Actions `staging` environment and requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` there. The workflow can also be started manually from GitHub Actions. The main Kairo deploy workflow remains separate.
+
 ## Planned routing
 
 The later domain-routing step will direct Anime page paths (including `/anime/*`, `/search`, `/browse/*` and `/watch/*`) to this Worker, while shared Kairo account endpoints continue to be served by the existing Kairo Worker. Do not configure these routes until the Anime API, frontend and account integration have passed staging checks.
