@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
-  CalendarDays, Compass, History, Home, Search, MessageCircle, UserRound,
+  CalendarDays, Compass, Flame, History, Home, Search, MessageCircle, UserRound,
   Settings, LogOut, ArrowUpRight, Bookmark, Clock3,
 } from "lucide-react";
 import { HomePage } from "./pages/HomePage";
@@ -63,7 +63,8 @@ function MyListPage() {
 
 const primaryNavigation = [
   { to: "/", label: "Home", Icon: Home, matches: (path: string) => path === "/" },
-  { to: "/browse/trending", label: "Discover", Icon: Compass, matches: (path: string) => path.startsWith("/browse") },
+  { to: "/browse/trending", label: "Trending", Icon: Flame, matches: (path: string) => path === "/browse/trending" },
+  { to: "/browse/popular", label: "Discover", Icon: Compass, matches: (path: string) => path.startsWith("/browse") && path !== "/browse/trending" },
   { to: "/search", label: "Search", Icon: Search, matches: (path: string) => path === "/search" },
   { to: "/schedule", label: "Schedule", Icon: CalendarDays, matches: (path: string) => path === "/schedule" },
   { to: "/history", label: "History", Icon: History, matches: (path: string) => path === "/history" },
@@ -130,6 +131,9 @@ export default function App() {
         <Route path="/watch/:id/:episode" element={<WatchGuidePage />} />
         <Route path="*" element={<main className="anime-content-page"><PageHeading title="Page not found" description="This Anime route does not exist." /></main>} />
       </Routes>
+      <footer className="miruro-footer" aria-label="Site links">
+        <span>What’s new</span><span>Domains</span><span>Status</span><span>Reddit</span>
+      </footer>
     </div>
   );
 }
