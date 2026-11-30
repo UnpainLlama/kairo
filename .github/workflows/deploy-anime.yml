@@ -212,6 +212,18 @@ jobs:
           if [ "$independent_code" = "200" ] && jq -e '.success == true and (.data.providers | has("AnimeParadise"))' "$independent_file" >/dev/null 2>&1; then
             echo "Independent AnimeParadise episode lookup succeeded for Kitsu ID $kitsu_id."
             jq '{catalogue, playback, episodeCount:(.data.providers.AnimeParadise.episodes.sub|length)}' "$independent_file"
+            episode_uid="$(jq -r '.data.providers.AnimeParadise.episodes.sub[0].id // ""' "$independent_file")"
+            if [ -n "$episode_uid" ]; then
+              stream_file="animeparadise-stream.json"
+              stream_code=$(curl --silent --show-error -o "$stream_file" -w '%{http_code}' "$base/stream?provider=animeparadise&kitsuId=$kitsu_id&slug=$episode_uid" || true)
+              if [ "$stream_code" = "200" ] && jq -e '.success == true and .data.type == "hls" and (.data.url | type == "string" and length > 0)' "$stream_file" >/dev/null 2>&1; then
+                echo "AnimeParadise HLS source resolution succeeded for Kitsu ID $kitsu_id."
+                jq '{provider:.data.provider,type:.data.type,hasSubtitles:((.data.subtitles|length)>0),urlHost:(.data.url|capture("^https?://(?<host>[^/]+)").host)}' "$stream_file"
+              else
+                echo "::warning::AnimeParadise source resolution returned HTTP $stream_code for the first episode. Episode listing remains available."
+                cat "$stream_file" || true
+              fi
+            fi
           else
             echo "::warning::Independent AnimeParadise lookup did not produce an episode list for Kitsu ID $kitsu_id (HTTP $independent_code). Miruro fallback will be checked separately."
             cat "$independent_file" || true
