@@ -56,7 +56,7 @@ Miruro is retained as a compatibility fallback only. Its episode interface accep
 
 The provider adapter uses Workers-native `fetch` and does not import the Node server layer from anime-sdk. The SDK's other providers (AllManga, AniNeko/Gogoanime and Anikoto) remain candidates for subsequent adapters after Cloudflare and live-service checks. MegaPlay is excluded because it relies on AniList. The deployment workflow probes AnimeParadise's live search/episode endpoints and tests the Kitsu-title episode route without making those external dependencies deployment blockers.
 
-Direct embed and M3U8 playback are still not enabled in the UI. This first playback migration replaces the episode-discovery dependency; an end-to-end player still needs a separate pass.
+The Worker also exposes a provider-native HLS resolver at `/api/anime/stream?provider=animeparadise&kitsuId=<kitsu-id>&slug=<episode-uid>`, returning the HLS URL and subtitle tracks. Direct embed and M3U8 playback are still not enabled in the UI. This migration removes the episode-discovery dependency on AniList/Miruro where AnimeParadise has a confident match; an end-to-end player and HLS proxy still need a separate pass.
 
 ## Implemented catalogue
 
