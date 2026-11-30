@@ -386,10 +386,10 @@ export async function handleAnimeScheduleRequest(
   env: AnimeScheduleEnv,
 ): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!url.pathname.startsWith("/api/animeschedule/")) return null;
+  if (!url.pathname.startsWith("/api/anime/animeschedule/")) return null;
   if (request.method !== "GET") return error(405, "METHOD_NOT_ALLOWED", "AnimeSchedule API routes only accept GET requests.");
 
-  const route = url.pathname.slice("/api/animeschedule/".length).replace(/\/+$/, "");
+  const route = url.pathname.slice("/api/anime/animeschedule/".length).replace(/\/+$/, "");
   const enabled = env.ANIMESCHEDULE_CATALOGUE_ENABLED === "true";
   if (route === "status") {
     return json({
