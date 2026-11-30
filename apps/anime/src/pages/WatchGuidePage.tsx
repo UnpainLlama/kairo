@@ -37,10 +37,20 @@ function HlsPlayer({ src, title, onProgress }: { src: string; title: string; onP
 export function WatchGuidePage() {
   const { id = "", episode = "1" } = useParams();
   const navigate = useNavigate();
-  const validKitsuId = /^\d+$/.test(id);
-  const request = useAnimeData<unknown>(validKitsuId ? `/episodes/${encodeURIComponent(id)}` : null);
-  const titleRequest = useAnimeData<unknown>(validKitsuId ? `/detail/${encodeURIComponent(id)}` : null);
+  const legacyKitsuId = /^\d+$/.test(id);
+  const titlePath = !id
+    ? null
+    : legacyKitsuId
+      ? `/detail/${encodeURIComponent(id)}`
+      : `/animeschedule/detail/${encodeURIComponent(id)}`;
+  const titleRequest = useAnimeData<unknown>(titlePath);
   const anime = normalizeAnimeDetail(titleRequest.data);
+  const episodePath = !anime
+    ? null
+    : legacyKitsuId
+      ? `/episodes/${encodeURIComponent(id)}`
+      : `/episodes/animeschedule/${encodeURIComponent(id)}`;
+  const request = useAnimeData<unknown>(episodePath);
   const providerData = row(request.data);
   const episodes = Array.isArray(providerData?.episodes) ? providerData.episodes.map(row).filter((item): item is Row => item !== null) : [];
   const mediaId = str(providerData?.mediaId);
@@ -124,7 +134,7 @@ export function WatchGuidePage() {
         <div><span>ABOUT THIS SERIES</span><h2>{anime.title}</h2><p>{anime.description ? stripHtml(anime.description).slice(0, 380) : "Synopsis not available."}</p><div>{[anime.format, anime.seasonYear, anime.status].filter(Boolean).map((value) => <small key={String(value)}>{value}</small>)}</div></div>
         <Link className="anime-button anime-button--secondary" to={`/${id}`}>Details</Link>
       </section>}
-      <p className="anime-watch-footnote">Playback is provided by AnimeParadise. Stream URLs are requested on demand and proxied through the Anime Worker. Kitsu remains the catalogue source.</p>
+      <p className="anime-watch-footnote">Catalogue details are provided by AnimeSchedule. Episode discovery and playback are provided by AnimeParadise; stream URLs are requested on demand and proxied through the Anime Worker.</p>
     </main>
   );
 }

@@ -1,91 +1,85 @@
 # Kairo Anime
 
-The canonical browser entry point is `https://kairo.unpainllama.workers.dev/anime`. The frontend and API are served on the main Kairo origin through a Cloudflare Service Binding to this independently deployed Worker. The former `anime.unpainllama.workers.dev` UI hostname redirects to the integrated route; its health and API endpoints remain available for deployment diagnostics.
+The canonical browser entry point is https://kairo.unpainllama.workers.dev/anime. The frontend and API are served on the main Kairo origin through a Cloudflare Service Binding to the independently deployed anime Worker. The former anime.unpainllama.workers.dev UI hostname redirects to the integrated route; its health and API endpoints remain available for deployment diagnostics.
 
-The Anime Worker remains an independently deployed React/Vite application and playback service. Its frontend is built with the `/anime/` asset base and React Router basename so deep links, assets and playback all stay under the Kairo domain.
+The Anime Worker is a React/Vite application and playback service. Its frontend is built with the /anime/ asset base and React Router basename so deep links, assets and playback stay under the Kairo domain.
 
-## Catalogue and ID architecture
+## Catalogue architecture
 
-Kitsu is the catalogue authority. Search, discovery, seasonal browsing and title details use the Kitsu JSON:API from the Anime Worker. The browser calls only same-origin `/api/anime/*` routes.
+AnimeSchedule is the primary catalogue provider for homepage discovery, search, browse, seasonal pages, title details and the weekly airing schedule. All provider requests are made by the Anime Worker; the browser only calls same-origin /api/anime/* routes.
 
-- Kitsu IDs remain the canonical record and route identifiers.
-- Kitsu relationship mappings are preferred. ARM (`arm.haglund.dev`) fills missing AniList, MyAnimeList and AniDB IDs using the Kitsu ID; it is not an AniList API client.
-- AniList IDs are optional compatibility metadata, not catalogue IDs and not required for the default playback path.
-- ARM failures are non-fatal. A Kitsu title can still be browsed and played through a provider that supports title matching.
-- Positive ARM mappings are cached in the Worker isolate for 24 hours; empty results are cached for 6 hours. Successful ARM subrequests use Cloudflare's fetch cache for 6 hours, and non-success responses are not cached.
+- AnimeSchedule route slugs are the canonical catalogue IDs and frontend detail/watch route IDs.
+- AnimeSchedule website values are parsed into optional AniList, MyAnimeList, AniDB and Kitsu cross-reference IDs. They are metadata, not the canonical KAIRO route identity.
+- Kitsu endpoints remain available for legacy numeric routes and fallback compatibility. The current frontend does not depend on Kitsu numeric IDs for AnimeSchedule title detail or playback.
+- The AnimeSchedule API adapter supports paginated catalogue queries, slug-based detail, category discovery and weekly timetable queries.
+- The AnimeSchedule timetable defaults to Africa/Johannesburg. The UI renders the returned dates/times in South African time and allows All, Sub and Dub views.
+- The app includes visible AnimeSchedule attribution linking to https://animeschedule.net.
 
-No AniList GraphQL or AniList catalogue request is made by the Kitsu + ARM path.
+AnimeSchedule v3 documentation: https://animeschedule.net/api/v3/documentation  
+Anime endpoints and data objects: https://animeschedule.net/api/v3/documentation/anime
 
-ARM documentation: https://arm.haglund.dev/docs  
-ARM source: https://github.com/BeeeQueue/arm-server
+## Artwork
+
+AnimeSchedule imageVersionRoute is the preferred poster source. KAIRO appends that route to the documented AnimeSchedule image CDN base:
+https://img.animeschedule.net/production/assets/public/img/
+
+When an AnimeSchedule image is missing, the Anime Worker uses the existing KAIRO TMDB title-matching artwork provider as a fallback for poster and banner/backdrop images. It matches title variants and release year, rejects weak matches, and keeps catalogue responses available when TMDB is not configured or unavailable. Catalogue artwork misses are cached briefly; successful lookup results are cached for six hours in the Worker isolate.
+
+Configure TMDB directly as a Cloudflare Worker secret on the anime Worker:
+
+    cd apps/anime
+    npx wrangler secret put TMDB_ACCESS_TOKEN --config wrangler.jsonc
+
+Paste the TMDB API Read Access Token when Wrangler prompts for it. Do not add this secret to wrangler.jsonc vars, the React app, GitHub source files or a commit. The Anime Worker health response reports only whether TMDB_ACCESS_TOKEN is configured; it never returns the secret. A missing TMDB token does not block AnimeSchedule catalogue requests.
 
 ## Playback architecture
 
 ### Default provider: AnimeParadise
 
-The default playback adapter is `AnimeParadise` (`api.animeparadise.moe`), a separate content provider from the Kitsu catalogue. It does not require an AniList ID.
+AnimeParadise (api.animeparadise.moe) is the independent episode and playback provider.
 
-1. The Worker loads the Kitsu record using its canonical Kitsu ID.
-2. It searches AnimeParadise using available English/preferred/romaji title variants.
-3. It ranks candidates by normalized title similarity and uses release year and episode count as additional checks. Ambiguous low-confidence matches are rejected rather than silently selecting a different title.
-4. AnimeParadise's native media ID and episode IDs are retained for episode and stream requests.
-5. Stream URLs are resolved on demand. HLS manifests and media segments are requested through a same-origin Worker proxy restricted to HTTPS AnimeParadise hosts; this avoids exposing provider requests directly from the browser and prevents the proxy from becoming an arbitrary URL fetcher.
+1. The Worker fetches the AnimeSchedule anime record by its route slug.
+2. It searches AnimeParadise using the available English, Romaji and native title variants, then checks release year and episode count where known.
+3. Ambiguous low-confidence matches are rejected instead of silently selecting a sequel, recap or similarly named special.
+4. AnimeParadise native media ID and episode IDs are retained for episode and stream requests. The browser does not need a Kitsu ID.
+5. Stream URLs are resolved on demand. HLS manifests and media segments are requested through a same-origin Worker proxy restricted to HTTPS AnimeParadise hosts.
 
-The watch page uses `hls.js` for browsers without native HLS support. Some provider streams may be short-lived or subject to upstream restrictions. CI has mocked adapter tests; the post-deployment diagnostic checks live episode lookup, stream resolution and retrieval of an HLS manifest for Naruto (Kitsu ID `11`) and Naruto: Shippuden (Kitsu ID `1555`). A successful manifest response is a useful availability check, not a guarantee that every segment will play on every network/device.
+Legacy numeric Kitsu playback routes remain supported for compatibility. The watch page uses hls.js for browsers without native HLS support. Signed streams may be short-lived or subject to upstream restrictions; a successful manifest check cannot guarantee every segment will play on every network/device.
 
 AnimeParadise SDK reference: https://github.com/hexxt-git/anime-sdk  
-The upstream SDK documents the REST endpoints and notes that its signed stream links may be requester-IP-bound.
+The SDK documents its REST endpoints and notes that signed stream links may be requester-IP-bound.
 
 ### Legacy Miruro deployment
 
-The vendored Miruro Cloudflare Worker remains deployed behind a Cloudflare Service Binding named `MIRURO_API` for legacy compatibility. It is no longer the default playback provider.
+The vendored Miruro Worker remains deployed behind the MIRURO_API Service Binding for legacy compatibility. It is not the default catalogue or playback provider.
 
-The production diagnostic on 2026-11-30 showed both known AniList compatibility IDs (`20` and `1735`) failing through Miruro with HTTP 502; Miruro reported `All pipe methods failed: direct(Pipe request failed: 404)`. That is why the default path now uses AnimeParadise and provider-native IDs instead of depending on Miruro's AniList-ID lookup.
+The Miruro source is vendored in apps/miruro-api, including its MIT license.
 
-The Miruro Worker source is vendored in [`apps/miruro-api`](../miruro-api/README.md), including its MIT license. Its declared API version is `2.3.2`. It is still deployed by the Anime workflow, but not used for the default episode/stream routes.
+## Worker secrets and deployment
 
-## Deployment
+The GitHub staging environment requires:
 
-`.github/workflows/deploy-anime.yml`:
+- CLOUDFLARE_API_TOKEN
+- CLOUDFLARE_ACCOUNT_ID
+- ANIMESCHEDULE_API_TOKEN
 
-1. Runs Anime Worker tests, typechecking and frontend build on pull requests.
-2. On merge to `main`, deploys the vendored legacy Miruro Worker and the separate Anime Worker.
-3. Verifies Anime Worker health and smoke-tests live Kitsu search, detail and seasonal routes.
-4. Performs a non-blocking live AnimeParadise diagnostic for episode lookup, stream resolution and HLS manifest retrieval for Naruto and Naruto: Shippuden.
+The Anime deployment workflow uploads ANIMESCHEDULE_API_TOKEN to the anime Worker as an encrypted Cloudflare secret. The Wrangler variable ANIMESCHEDULE_CATALOGUE_ENABLED=true enables the AnimeSchedule-backed frontend routes in this branch.
 
-Only the existing Cloudflare credentials are required in the GitHub `staging` environment:
+TMDB_ACCESS_TOKEN is configured separately on the Cloudflare anime Worker using the Wrangler command above. It is intentionally not required by GitHub Actions; TMDB fallback is optional and fails open when the secret is absent.
 
-- `CLOUDFLARE_API_TOKEN`
-- `CLOUDFLARE_ACCOUNT_ID`
+The Anime Worker workflow runs adapter tests, typechecking and build checks, then on deployment verifies health, AnimeSchedule catalogue/detail/timetable routes and the independent AnimeParadise playback path. The main KAIRO Worker continues to proxy /anime/* and /api/anime/* to the anime Worker.
 
-No `MIRURO_API_BASE` secret or provider hostname is required.
+## API terms and data handling
 
-## Implemented catalogue
-
-- Kitsu-backed search, discovery, seasonal browsing and title details through the Anime Worker.
-- Pagination (Kitsu maximum page size 20), popularity/rating-ranked collections, upcoming/recent collections, genre/category filters and seasonal views.
-- Optional AniList, MAL and AniDB compatibility IDs from Kitsu mappings and ARM fallback.
-- AnimeParadise playback adapter with native provider IDs, episode listing, on-demand stream resolution and a restricted same-origin HLS proxy.
-- Input validation, request timeouts, sanitized downstream errors and catalogue cache hints.
-- Unit/contract tests for response normalization, Kitsu/ARM mapping, AnimeParadise title matching, episode lookup, stream resolution, HLS proxy rewriting and invalid requests.
-
-## Current account boundary
-
-Shared Kairo account/session and watch-history synchronization have not yet been connected. This app does not create a separate account system.
+KAIRO requests normal catalogue pages and timetable data as users browse; it does not run a bulk ingestion or mirror job and does not expose an API-wide scraping route. Responses are cached briefly in the Worker for routine operation. Keep AnimeSchedule's application token private, respect documented rate limits and review AnimeSchedule's current API Terms of Use before commercial use or any systematic catalogue replication.
 
 ## Development
 
 From this directory:
 
-```bash
-npm install
-npm test
-npm run build
-npm run dev
-```
+    npm install
+    npm test
+    npm run build
+    npm run dev
 
-Vite runs at `http://localhost:5174`. Provider calls are made by the Anime Worker. Run `npm run dev:worker` to test the Worker locally with Wrangler.
-
-## Deployment
-
-The GitHub workflow tests Anime changes on pull requests. On merge to `main`, it deploys the Anime Worker and legacy Miruro Worker, then runs catalogue and non-blocking playback smoke tests. Kairo remains on its own `kairo` Worker.
+Vite runs at http://localhost:5174. Provider calls are made by the Anime Worker. Run npm run dev:worker to test the Worker locally with Wrangler.

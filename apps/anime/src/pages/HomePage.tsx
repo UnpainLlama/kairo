@@ -4,13 +4,9 @@ import { ArrowRight, CalendarDays, Check, Flame, Info, Play, Plus, TrendingUp } 
 import { useAnimeData } from "../hooks/useAnimeData";
 import { AnimeCard } from "../components/AnimeCard";
 import { RequestState } from "./StateViews";
-import { normalizeAnimeList, stripHtml } from "../lib/normalize";
+import { normalizeAnimeDetail, normalizeAnimeList, stripHtml } from "../lib/normalize";
 import type { AnimeTitle } from "../lib/types";
-import {
-  isAnimeSaved, toggleSavedAnime,
-} from "../lib/watchHistory";
-
-type HomePayload = { spotlight?: unknown; trending?: unknown; popular?: unknown };
+import { isAnimeSaved, toggleSavedAnime } from "../lib/watchHistory";
 
 function SidePanel({ title, eyebrow, items, to, icon: Icon }: {
   title: string; eyebrow: string; items: AnimeTitle[]; to: string; icon: typeof Flame;
@@ -32,27 +28,32 @@ function SidePanel({ title, eyebrow, items, to, icon: Icon }: {
 }
 
 export function HomePage() {
-  const request = useAnimeData<HomePayload>("/home");
-  const airingRequest = useAnimeData<unknown>("/browse?status=RELEASING&sort=TRENDING_DESC&page=1&per_page=6");
-  const upcomingRequest = useAnimeData<unknown>("/browse/upcoming?page=1&per_page=6");
-  const recentRequest = useAnimeData<unknown>("/browse/recent?page=1&per_page=12");
-  const spotlight = useMemo(() => normalizeAnimeList(request.data?.spotlight).items, [request.data]);
-  const trending = useMemo(() => normalizeAnimeList(request.data?.trending).items, [request.data]);
-  const popular = useMemo(() => normalizeAnimeList(request.data?.popular).items, [request.data]);
+  const featuredRequest = useAnimeData<unknown>("/animeschedule/catalogue?page=1&sort=POPULARITY_DESC");
+  const airingRequest = useAnimeData<unknown>("/animeschedule/catalogue?status=RELEASING&sort=POPULARITY_DESC&page=1");
+  const upcomingRequest = useAnimeData<unknown>("/animeschedule/catalogue?status=NOT_YET_RELEASED&sort=START_DATE_DESC&page=1");
+  const recentRequest = useAnimeData<unknown>("/animeschedule/catalogue?sort=START_DATE_DESC&page=1");
+
+  const featured = useMemo(() => normalizeAnimeList(featuredRequest.data).items, [featuredRequest.data]);
   const airing = useMemo(() => normalizeAnimeList(airingRequest.data).items, [airingRequest.data]);
   const upcoming = useMemo(() => normalizeAnimeList(upcomingRequest.data).items, [upcomingRequest.data]);
   const recent = useMemo(() => normalizeAnimeList(recentRequest.data).items, [recentRequest.data]);
+
   const heroItems = useMemo(() => {
-    const source = spotlight.length ? spotlight : trending.length ? trending : popular;
     const seen = new Set<string>();
-    return source.filter((item) => {
+    return featured.filter((item) => {
       if (seen.has(item.id)) return false;
       seen.add(item.id);
       return true;
     }).slice(0, 9);
-  }, [spotlight, trending, popular]);
+  }, [featured]);
+
   const [activeSlide, setActiveSlide] = useState(0);
-  const hero = heroItems.length ? heroItems[activeSlide % heroItems.length] : undefined;
+  const heroCandidate = heroItems.length ? heroItems[activeSlide % heroItems.length] : undefined;
+  const heroDetailRequest = useAnimeData<unknown>(
+    heroCandidate ? "/animeschedule/detail/" + encodeURIComponent(heroCandidate.id) : null,
+  );
+  const detailedHero = normalizeAnimeDetail(heroDetailRequest.data);
+  const hero = detailedHero?.id === heroCandidate?.id ? detailedHero : heroCandidate;
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -61,10 +62,11 @@ export function HomePage() {
   useEffect(() => {
     setSaved(hero ? isAnimeSaved(hero.id) : false);
   }, [hero?.id]);
+
   const heroBackground = hero?.bannerImage ?? hero?.coverImage;
   const heroDescription = hero?.description ? stripHtml(hero.description).replace(/\s+/g, " ").slice(0, 260) : "";
   const heroFacts = hero ? [
-    hero.episodes ? hero.episodes.toLocaleString() + " Episodes" : null,
+    hero.episodes && hero.episodes > 0 ? hero.episodes.toLocaleString() + " Episodes" : null,
     hero.year ?? hero.seasonYear,
     ...hero.genres.slice(0, 3),
   ].filter(Boolean) : [];
@@ -90,7 +92,7 @@ export function HomePage() {
             <div className="anime-hero__facts anime-hero__facts--miruro">
               {heroFacts.map((fact) => <span key={String(fact)}>{fact}</span>)}
             </div>
-            <p>{heroDescription || "Find your next series and continue exploring the anime catalogue."}</p>
+            <p>{heroDescription || "Discover your next series from the AnimeSchedule catalogue."}</p>
             <div className="anime-hero__actions anime-hero__actions--miruro">
               <Link className="anime-button anime-button--primary" to={"/watch/" + encodeURIComponent(hero.id) + "/1"}><Play size={15} fill="currentColor" /> Watch Now</Link>
               <Link className="anime-button anime-button--secondary" to={"/" + encodeURIComponent(hero.id)}><Info size={15} /> Details</Link>
@@ -98,7 +100,7 @@ export function HomePage() {
                 {saved ? <Check size={18} /> : <Plus size={20} />}
               </button>
             </div>
-          </> : <RequestState loading={request.loading} error={request.error} empty={!request.loading && !request.error} emptyText="Featured anime will appear here." />}
+          </> : <RequestState loading={featuredRequest.loading} error={featuredRequest.error} empty={!featuredRequest.loading && !featuredRequest.error} emptyText="Featured anime will appear here." />}
         </div>
         {heroItems.length > 1 && <div className="anime-hero-dots" aria-label="Featured anime">
           {heroItems.map((item, index) => <button key={item.id} type="button" className={index === activeSlide % heroItems.length ? "is-active" : ""} onClick={() => setActiveSlide(index)} aria-label={"Show featured title " + (index + 1)} aria-current={index === activeSlide % heroItems.length ? "true" : undefined} />)}
@@ -108,19 +110,18 @@ export function HomePage() {
       <div className="anime-home__below anime-home__below--miruro">
         <section className="anime-home__main">
           <div className="anime-home-latest-heading">
-            <h2>Latest updates</h2>
+            <h2>Latest releases</h2>
             <Link to="/browse/recent">View all <ArrowRight size={13} /></Link>
           </div>
-          <RequestState loading={recentRequest.loading} error={recentRequest.error} empty={!recentRequest.loading && !recentRequest.error && recent.length === 0} emptyText="Recently updated titles will appear here." />
+          <RequestState loading={recentRequest.loading} error={recentRequest.error} empty={!recentRequest.loading && !recentRequest.error && recent.length === 0} emptyText="Recently released titles will appear here." />
           {recent.length > 0 && <div className="anime-home-latest-grid">
             {recent.slice(0, 12).map((anime) => <AnimeCard key={anime.id} anime={anime} />)}
           </div>}
         </section>
         <aside className="anime-home__aside">
-          <SidePanel title="Top Airing" eyebrow="POPULAR THIS WEEK" items={airing} to="/browse?status=RELEASING&sort=TRENDING_DESC" icon={TrendingUp} />
+          <SidePanel title="Top Airing" eyebrow="POPULAR THIS WEEK" items={airing} to="/browse?status=RELEASING&sort=POPULARITY_DESC" icon={TrendingUp} />
           <SidePanel title="Upcoming" eyebrow="COMING SOON" items={upcoming} to="/browse/upcoming" icon={CalendarDays} />
         </aside>
-
       </div>
     </main>
   );

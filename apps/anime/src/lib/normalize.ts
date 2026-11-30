@@ -78,7 +78,8 @@ export function normalizeAnime(value: unknown): AnimeTitle | null {
     anilistId: text(item.anilistId),
     malId: text(item.malId),
     anidbId: text(item.anidbId),
-    mappingSource: ["kitsu", "arm", "kitsu+arm", "unmapped"].includes(String(item.mappingSource))
+    kitsuId: text(item.kitsuId),
+    mappingSource: ["animeschedule", "kitsu", "arm", "kitsu+arm", "unmapped"].includes(String(item.mappingSource))
       ? item.mappingSource as AnimeTitle["mappingSource"]
       : undefined,
     title: titleInfo.title,
@@ -153,7 +154,7 @@ export function normalizeNameList(payload: unknown): string[] {
   const root = outer?.data ?? (outer?.success !== undefined ? outer.results : payload);
   if (Array.isArray(root)) return arrayOfNames(root);
   const obj = record(root);
-  return arrayOfNames(obj?.genres ?? obj?.tags ?? obj?.items ?? obj?.results);
+  return arrayOfNames(obj?.genres ?? obj?.categories ?? obj?.tags ?? obj?.items ?? obj?.results);
 }
 
 export function normalizeAnimeDetail(payload: unknown): AnimeTitle | null {

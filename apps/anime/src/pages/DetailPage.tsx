@@ -13,36 +13,52 @@ const str = (value: unknown) => typeof value === "string" ? value : "";
 
 export function DetailPage() {
   const { id = "" } = useParams();
-  const validId = /^\d+$/.test(id);
-  const request = useAnimeData<unknown>(validId ? `/detail/${id}` : null);
-  const anime = normalizeAnimeDetail(request.data);
-  const episodeRequest = useAnimeData<unknown>(validId ? `/episodes/${id}` : null);
-  const episodeData = row(episodeRequest.data);
-  const episodes = Array.isArray(episodeData?.episodes) ? episodeData.episodes.map(row).filter((item): item is Row => item !== null) : [];
-  const genre = anime?.genres[0];
-  const relatedRequest = useAnimeData<unknown>(genre && anime ? `/browse?genre=${encodeURIComponent(genre)}&page=1&per_page=8` : null);
-  const related = normalizeAnimeList(relatedRequest.data).items.filter((item) => item.id !== id).slice(0, 6);
+  const legacyKitsuId = /^\d+$/.test(id);
+  const detailPath = !id
+    ? null
+    : legacyKitsuId
+      ? "/detail/" + encodeURIComponent(id)
+      : "/animeschedule/detail/" + encodeURIComponent(id);
 
-  if (!validId) return <main className="anime-content-page"><PageHeading title="Anime not found" description="Kitsu anime pages use numeric Kitsu identifiers." /></main>;
+  const request = useAnimeData<unknown>(detailPath);
+  const anime = normalizeAnimeDetail(request.data);
+  const episodePath = anime
+    ? legacyKitsuId
+      ? "/episodes/" + encodeURIComponent(id)
+      : "/episodes/animeschedule/" + encodeURIComponent(id)
+    : null;
+  const episodeRequest = useAnimeData<unknown>(episodePath);
+  const episodeData = row(episodeRequest.data);
+  const episodes = Array.isArray(episodeData?.episodes)
+    ? episodeData.episodes.map(row).filter((item): item is Row => item !== null)
+    : [];
+  const genre = anime?.genres[0];
+  const relatedRequest = useAnimeData<unknown>(
+    genre && anime
+      ? "/animeschedule/catalogue?" + new URLSearchParams({ genre, page: "1" }).toString()
+      : null,
+  );
+  const related = normalizeAnimeList(relatedRequest.data).items.filter((item) => item.id !== id).slice(0, 6);
 
   const facts: [string, string][] = [];
   if (anime?.format) facts.push(["Format", anime.format]);
   if (anime?.status) facts.push(["Status", anime.status.replaceAll("_", " ")]);
   if (anime?.season || anime?.seasonYear) facts.push(["Season", [anime.season, anime.seasonYear].filter(Boolean).join(" ")]);
-  if (anime?.episodes) facts.push(["Episodes", String(anime.episodes)]);
-  if (anime?.duration) facts.push(["Duration", `${anime.duration} min`]);
-  if (anime?.score !== undefined) facts.push(["Kitsu score", `${Math.round(anime.score)}%`]);
-  if (anime?.popularity) facts.push(["Popularity", anime.popularity.toLocaleString()]);
+  if (anime?.episodes !== undefined && anime.episodes > 0) facts.push(["Episodes", String(anime.episodes)]);
+  if (anime?.duration) facts.push(["Duration", anime.duration + " min"]);
+  if (anime?.score !== undefined) facts.push([legacyKitsuId ? "Kitsu score" : "AnimeSchedule score", Math.round(anime.score) + "%"]);
+  if (anime?.popularity) facts.push(["Tracked by", anime.popularity.toLocaleString() + " users"]);
 
   return (
     <main className="anime-detail-page">
       <div className="anime-detail-back"><Link to="/browse/trending"><ArrowLeft size={14} /> Back to discovery</Link></div>
       <RequestState loading={request.loading} error={request.error} />
+      {!request.loading && !request.error && !anime && <PageHeading title="Anime not found" description="This title could not be loaded from the catalogue." />}
       {anime && <>
-        <section className="anime-detail-hero" style={anime.bannerImage ? { backgroundImage: `linear-gradient(90deg, rgba(7,9,13,.98) 0%, rgba(7,9,13,.9) 48%, rgba(7,9,13,.34) 100%), url(\"${anime.bannerImage}\")` } : undefined}>
-          <div className="anime-detail-hero__poster">{anime.coverImage ? <img src={anime.coverImage} alt={`${anime.title} poster`} fetchPriority="high" decoding="async" /> : <span>No artwork</span>}</div>
+        <section className="anime-detail-hero" style={anime.bannerImage ? { backgroundImage: "linear-gradient(90deg, rgba(7,9,13,.98) 0%, rgba(7,9,13,.9) 48%, rgba(7,9,13,.34) 100%), url(\"" + anime.bannerImage + "\")" } : undefined}>
+          <div className="anime-detail-hero__poster">{anime.coverImage ? <img src={anime.coverImage} alt={anime.title + " poster"} fetchPriority="high" decoding="async" /> : <span>No artwork</span>}</div>
           <div className="anime-detail-hero__info">
-            <span className="anime-eyebrow">KAIRO ANIME · KITSU CATALOGUE</span>
+            <span className="anime-eyebrow">KAIRO ANIME · {legacyKitsuId ? "LEGACY KITSU RECORD" : "ANIMESCHEDULE CATALOGUE"}</span>
             <h1>{anime.title}</h1>
             {(anime.romajiTitle || anime.nativeTitle) && <p className="anime-detail-romanji">{[anime.romajiTitle, anime.nativeTitle].filter((value) => value && value !== anime.title).join(" · ")}</p>}
             <div className="anime-detail-facts">
@@ -52,13 +68,13 @@ export function DetailPage() {
               {anime.duration && <span>{anime.duration} min / ep</span>}
               {anime.score !== undefined && <span><Star size={12} fill="currentColor" /> {Math.round(anime.score)}%</span>}
             </div>
-            <p className="anime-detail-description">{anime.description ? stripHtml(anime.description) : "Synopsis not available from Kitsu."}</p>
+            <p className="anime-detail-description">{anime.description ? stripHtml(anime.description) : "Synopsis not available from the catalogue."}</p>
             <div className="anime-genre-list">{anime.genres.map((value) => <span key={value}>{value}</span>)}</div>
             <div className="anime-hero__actions">
-              <Link className="anime-button anime-button--primary" to={`/watch/${anime.id}/${episodes[0]?.number ?? 1}`}><Play size={15} fill="currentColor" /> Watch now</Link>
-              {anime.siteUrl && <a className="anime-button anime-button--secondary" href={anime.siteUrl} target="_blank" rel="noreferrer">Kitsu details <ExternalLink size={13} /></a>}
+              <Link className="anime-button anime-button--primary" to={"/watch/" + encodeURIComponent(anime.id) + "/" + (episodes[0]?.number ?? 1)}><Play size={15} fill="currentColor" /> Watch now</Link>
+              {anime.siteUrl && <a className="anime-button anime-button--secondary" href={anime.siteUrl} target="_blank" rel="noreferrer">{legacyKitsuId ? "Kitsu details" : "AnimeSchedule details"} <ExternalLink size={13} /></a>}
             </div>
-            {anime.mappingSource && <p className="anime-note">Cross-catalogue ID mapping: {anime.mappingSource === "kitsu+arm" ? "Kitsu + ARM" : anime.mappingSource.toUpperCase()}</p>}
+            {anime.mappingSource && <p className="anime-note">Catalogue identity: {anime.mappingSource === "animeschedule" ? "AnimeSchedule route" : anime.mappingSource === "kitsu+arm" ? "Kitsu + ARM" : anime.mappingSource.toUpperCase()}</p>}
           </div>
         </section>
 
@@ -69,18 +85,18 @@ export function DetailPage() {
               <p>{anime.description ? stripHtml(anime.description) : "No synopsis is available for this title."}</p>
             </section>
             <section className="anime-detail-block anime-episodes-block">
-              <div className="anime-block-heading"><div><span>WATCH THE SERIES</span><h2>Episodes</h2></div><span className="anime-block-count">{episodes.length ? `${episodes.length} available` : "Provider list"}</span></div>
+              <div className="anime-block-heading"><div><span>WATCH THE SERIES</span><h2>Episodes</h2></div><span className="anime-block-count">{episodes.length ? episodes.length + " available" : "Provider list"}</span></div>
               <div className="anime-provider-label"><Clapperboard size={14} /> AnimeParadise <span>SUB</span></div>
-              <RequestState loading={episodeRequest.loading} error={episodeRequest.error} empty={!episodeRequest.loading && !episodeRequest.error && episodes.length === 0} emptyText="No AnimeParadise episodes were found for this Kitsu title." />
+              <RequestState loading={episodeRequest.loading} error={episodeRequest.error} empty={!episodeRequest.loading && !episodeRequest.error && episodes.length === 0} emptyText="No AnimeParadise episodes were matched for this title." />
               {episodes.length > 0 && <div className="anime-episode-grid">{episodes.map((episode) => {
                 const number = Number(episode.number);
-                return <Link className="anime-detail-episode" key={str(episode.id) || number} to={`/watch/${anime.id}/${number}`}>
+                return <Link className="anime-detail-episode" key={str(episode.id) || number} to={"/watch/" + encodeURIComponent(anime.id) + "/" + number}>
                   <span className="anime-detail-episode__number">{String(number).padStart(2, "0")}</span>
-                  <span className="anime-detail-episode__copy"><strong>{str(episode.title) || `Episode ${number}`}</strong><small>Episode {number}</small></span>
+                  <span className="anime-detail-episode__copy"><strong>{str(episode.title) || "Episode " + number}</strong><small>Episode {number}</small></span>
                   <Play size={15} />
                 </Link>;
               })}</div>}
-              <p className="anime-note">Episode availability is supplied by AnimeParadise. Catalogue details and canonical IDs remain sourced from Kitsu.</p>
+              <p className="anime-note">Catalogue details and poster artwork come from AnimeSchedule, with TMDB artwork used when AnimeSchedule imagery is unavailable. Episodes and streams are supplied by AnimeParadise.</p>
             </section>
             {related.length > 0 && <section className="anime-detail-block"><div className="anime-block-heading"><div><span>YOU MAY ALSO LIKE</span><h2>Related titles</h2></div></div><div className="anime-poster-grid anime-poster-grid--related">{related.map((item) => <AnimeCard key={item.id} anime={item} />)}</div></section>}
           </div>
@@ -88,11 +104,11 @@ export function DetailPage() {
             <section className="anime-about-card">
               <div className="anime-block-heading"><div><span>CATALOGUE INFORMATION</span><h2>About this anime</h2></div></div>
               <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-              {anime.siteUrl && <a className="anime-about-external" href={anime.siteUrl} target="_blank" rel="noreferrer">Open Kitsu page <ExternalLink size={13} /></a>}
+              {anime.siteUrl && <a className="anime-about-external" href={anime.siteUrl} target="_blank" rel="noreferrer">Open catalogue page <ExternalLink size={13} /></a>}
               <div className="anime-about-mappings"><span>External IDs</span>
-                {anime.anilistId && <a href={`https://anilist.co/anime/${anime.anilistId}`} target="_blank" rel="noreferrer">AniList <ExternalLink size={11} /></a>}
-                {anime.malId && <a href={`https://myanimelist.net/anime/${anime.malId}`} target="_blank" rel="noreferrer">MyAnimeList <ExternalLink size={11} /></a>}
-                {anime.anidbId && <a href={`https://anidb.net/anime/${anime.anidbId}`} target="_blank" rel="noreferrer">AniDB <ExternalLink size={11} /></a>}
+                {anime.anilistId && <a href={"https://anilist.co/anime/" + anime.anilistId} target="_blank" rel="noreferrer">AniList <ExternalLink size={11} /></a>}
+                {anime.malId && <a href={"https://myanimelist.net/anime/" + anime.malId} target="_blank" rel="noreferrer">MyAnimeList <ExternalLink size={11} /></a>}
+                {anime.anidbId && <a href={"https://anidb.net/anime/" + anime.anidbId} target="_blank" rel="noreferrer">AniDB <ExternalLink size={11} /></a>}
                 {!anime.anilistId && !anime.malId && !anime.anidbId && <small>No mapped external IDs</small>}
               </div>
             </section>

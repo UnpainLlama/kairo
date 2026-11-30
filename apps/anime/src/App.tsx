@@ -133,6 +133,7 @@ export default function App() {
       </Routes>
       <footer className="miruro-footer" aria-label="Site links">
         <span>What’s new</span><span>Domains</span><span>Status</span><span>Reddit</span>
+        <a className="miruro-footer__credit" href="https://animeschedule.net" target="_blank" rel="noreferrer">Anime data by AnimeSchedule.net</a>
       </footer>
     </div>
   );

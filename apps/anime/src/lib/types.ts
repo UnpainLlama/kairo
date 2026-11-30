@@ -13,7 +13,9 @@ export type AnimeTitle = {
   malId?: string;
   /** AniDB ID, resolved for other independent metadata/playback providers. */
   anidbId?: string;
-  mappingSource?: "kitsu" | "arm" | "kitsu+arm" | "unmapped";
+  /** Kitsu identifier exposed by AnimeSchedule for compatibility with legacy playback routes. */
+  kitsuId?: string;
+  mappingSource?: "animeschedule" | "kitsu" | "arm" | "kitsu+arm" | "unmapped";
   title: string;
   romajiTitle?: string;
   nativeTitle?: string;

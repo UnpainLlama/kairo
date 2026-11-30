@@ -1,6 +1,7 @@
 import { handleMiruroRequest } from "./miruro";
 import { handleKitsuRequest } from "./kitsu";
 import { handleAnimeParadiseRequest } from "./animeparadise";
+import { handleAnimeScheduleRequest } from "./animeschedule";
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>;
@@ -9,6 +10,9 @@ interface AssetsBinding {
 interface Env {
   ASSETS: AssetsBinding;
   APP_ENV?: string;
+  ANIMESCHEDULE_API_TOKEN?: string;
+  ANIMESCHEDULE_CATALOGUE_ENABLED?: string;
+  TMDB_ACCESS_TOKEN?: string;
   MIRURO_API?: {
     fetch(request: Request): Promise<Response>;
   };
@@ -57,20 +61,27 @@ export default {
           service: "kairo-anime",
           status: "ok",
           environment: env.APP_ENV ?? "unknown",
-          catalogueProvider: "kitsu",
-          idMappingProvider: "kitsu+arm-fallback",
+          catalogueProvider: env.ANIMESCHEDULE_CATALOGUE_ENABLED === "true" ? "animeschedule" : "kitsu",
+          animeScheduleConfigured: Boolean(env.ANIMESCHEDULE_API_TOKEN?.trim()),
+          animeScheduleEnabled: env.ANIMESCHEDULE_CATALOGUE_ENABLED === "true",
+          tmdbConfigured: Boolean(env.TMDB_ACCESS_TOKEN?.trim()),
+          idMappingProvider: "animeschedule-websites",
           playbackProvider: "animeparadise",
-          playbackIdNamespace: "kitsu-canonical",
+          playbackIdNamespace: "animeschedule-route",
+          legacyCatalogueProvider: "kitsu",
           legacyPlaybackProvider: "miruro",
           miruroConfigured: Boolean(env.MIRURO_API),
         },
       });
     }
 
+    const animeScheduleResponse = await handleAnimeScheduleRequest(request, env);
+    if (animeScheduleResponse) return animeScheduleResponse;
+
     const kitsuResponse = await handleKitsuRequest(request);
     if (kitsuResponse) return kitsuResponse;
 
-    const providerResponse = await handleAnimeParadiseRequest(request);
+    const providerResponse = await handleAnimeParadiseRequest(request, env);
     if (providerResponse) return providerResponse;
 
     const animeResponse = await handleMiruroRequest(request, env);
