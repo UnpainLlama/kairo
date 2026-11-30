@@ -29,11 +29,33 @@ describe("Anime Worker canonical-host redirect", () => {
   it("keeps the direct Worker health endpoint available for deployment checks", async () => {
     const response = await worker.fetch(
       new Request("https://anime.unpainllama.workers.dev/api/health"),
-      {} as never,
+      {
+        ANIMESCHEDULE_API_TOKEN: "schedule-test-token",
+        ANIMESCHEDULE_CATALOGUE_ENABLED: "true",
+        TMDB_ACCESS_TOKEN: "tmdb-test-token",
+      } as never,
     );
 
     expect(response.status).toBe(200);
-    const payload = await response.json() as { data?: { playbackProvider?: string } };
-    expect(payload.data?.playbackProvider).toBe("animeparadise");
+    const payload = await response.json() as { data?: {
+      catalogueProvider?: string;
+      animeScheduleConfigured?: boolean;
+      animeScheduleEnabled?: boolean;
+      tmdbConfigured?: boolean;
+      idMappingProvider?: string;
+      playbackProvider?: string;
+      playbackIdNamespace?: string;
+    } };
+    expect(payload.data).toMatchObject({
+      catalogueProvider: "animeschedule",
+      animeScheduleConfigured: true,
+      animeScheduleEnabled: true,
+      tmdbConfigured: true,
+      idMappingProvider: "animeschedule-websites",
+      playbackProvider: "animeparadise",
+      playbackIdNamespace: "animeschedule-route",
+    });
+    expect(JSON.stringify(payload)).not.toContain("schedule-test-token");
+    expect(JSON.stringify(payload)).not.toContain("tmdb-test-token");
   });
 });
