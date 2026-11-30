@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
-  CalendarDays, Flame, Home, Search, Sparkles, ArrowUpRight,
+  CalendarDays, Compass, History, Home, Search, MessageCircle, UserRound,
+  Settings, LogOut, ArrowUpRight, Bookmark, Clock3, Play,
 } from "lucide-react";
 import { HomePage } from "./pages/HomePage";
 import { SearchPage } from "./pages/SearchPage";
@@ -10,83 +11,108 @@ import { SeasonalPage } from "./pages/SeasonalPage";
 import { DetailPage } from "./pages/DetailPage";
 import { SchedulePage } from "./pages/SchedulePage";
 import { WatchGuidePage } from "./pages/WatchGuidePage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { PageHeading } from "./pages/StateViews";
+import { getSavedAnime, type SavedAnime } from "./lib/watchHistory";
 
-function CalendarPage() {
-  return <main className="anime-content-page"><PageHeading title="Anime calendar" description="Calendar browsing will follow the weekly schedule." /></main>;
-}
-function CharacterPage() {
-  const { id = "" } = useParams();
-  return <main className="anime-content-page"><PageHeading title="Character profile" description={`Character identifier: ${id}. Character details are not part of the current catalogue provider.`} /></main>;
-}
-function StaffPage() {
-  const { id = "" } = useParams();
-  return <main className="anime-content-page"><PageHeading title="Staff profile" description={`Staff identifier: ${id}. Staff details are not part of the current catalogue provider.`} /></main>;
-}
-function ComparePage() {
-  const { first = "", second = "" } = useParams();
-  return <main className="anime-content-page"><PageHeading title="Compare anime" description={`Compare title ${first} with title ${second}. Comparison data is not available yet.`} /></main>;
-}
-function StatsPage() {
-  return <main className="anime-content-page"><PageHeading title="Anime statistics" description="Genre statistics and catalogue insights will be added in a later pass." /></main>;
+function UtilityPage({ eyebrow, title, description, children }: {
+  eyebrow: string; title: string; description: string; children?: React.ReactNode;
+}) {
+  return <main className="anime-content-page anime-utility-page"><PageHeading eyebrow={eyebrow} title={title} description={description} />{children}</main>;
 }
 
-const navigation = [
+function CommunityPage() {
+  return <UtilityPage eyebrow="KAIRO COMMUNITY" title="Community" description="Community features are not connected in this Anime app yet." />;
+}
+function ProfilePage() {
+  return (
+    <UtilityPage eyebrow="YOUR KAIRO" title="Profile" description="Account sign-in and synced profiles are not connected here. Your watch history and list are stored on this device.">
+      <div className="anime-profile-links">
+        <Link to="/my-list"><Bookmark size={17} /> My List <ArrowUpRight size={14} /></Link>
+        <Link to="/history"><Clock3 size={17} /> Watch history <ArrowUpRight size={14} /></Link>
+      </div>
+    </UtilityPage>
+  );
+}
+function SettingsPage() {
+  return <UtilityPage eyebrow="PREFERENCES" title="Settings" description="Settings controls will be added when the matching Miruro settings reference is available." />;
+}
+function MyListPage() {
+  const [items, setItems] = useState<SavedAnime[]>(() => getSavedAnime());
+  useEffect(() => {
+    const refresh = () => setItems(getSavedAnime());
+    window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  return (
+    <main className="anime-content-page anime-my-list-page">
+      <PageHeading eyebrow="YOUR ANIME" title="My List" description="Titles you save from the featured screen stay on this device." />
+      {items.length ? <div className="anime-poster-grid">{items.map((item) => (
+        <Link className="anime-card" key={item.id} to={"/" + encodeURIComponent(item.id)}>
+          <div className="anime-card__poster">{item.coverImage ? <img src={item.coverImage} alt={item.title} loading="lazy" /> : <span className="anime-card__empty">No artwork</span>}</div>
+          <div className="anime-card__meta"><strong>{item.title}</strong><span>{[item.format, item.year].filter(Boolean).join(" · ") || "Anime"}</span></div>
+        </Link>
+      ))}</div> : <div className="anime-history-empty"><Bookmark size={28} /><h2>Your list is empty</h2><p>Use the plus button on a featured title to save it here.</p><Link className="anime-button anime-button--primary" to="/browse/trending">Explore anime</Link></div>}
+    </main>
+  );
+}
+
+const primaryNavigation = [
   { to: "/", label: "Home", Icon: Home, matches: (path: string) => path === "/" },
-  { to: "/browse/trending", label: "Trending", Icon: Flame, matches: (path: string) => path.startsWith("/browse") && !path.includes("seasonal") },
-  { to: "/browse/seasonal", label: "Seasonal", Icon: Sparkles, matches: (path: string) => path === "/browse/seasonal" },
-  { to: "/schedule", label: "Schedule", Icon: CalendarDays, matches: (path: string) => path === "/schedule" },
+  { to: "/browse/trending", label: "Discover", Icon: Compass, matches: (path: string) => path.startsWith("/browse") },
   { to: "/search", label: "Search", Icon: Search, matches: (path: string) => path === "/search" },
+  { to: "/schedule", label: "Schedule", Icon: CalendarDays, matches: (path: string) => path === "/schedule" },
+  { to: "/history", label: "History", Icon: History, matches: (path: string) => path === "/history" },
+  { to: "/community", label: "Community", Icon: MessageCircle, matches: (path: string) => path === "/community" },
+  { to: "/profile", label: "Profile", Icon: UserRound, matches: (path: string) => path === "/profile" || path === "/my-list" },
 ];
 
 function AppHeader() {
   const location = useLocation();
   const navigate = useNavigate();
   const [query, setQuery] = useState(new URLSearchParams(location.search).get("q") ?? "");
+  useEffect(() => {
+    setQuery(new URLSearchParams(location.search).get("q") ?? "");
+  }, [location.search]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = query.trim();
-    navigate(value ? `/search?q=${encodeURIComponent(value)}` : "/search");
+    navigate(value ? "/search?q=" + encodeURIComponent(value) : "/search");
   }
+
   return (
     <>
-      <header className="anime-topbar">
-        <Link className="anime-brand" to="/" aria-label="Kairo Anime home">
-          <span className="anime-brand__mark">K</span><span className="anime-brand__word">KAIRO</span><span className="anime-brand__label">ANIME</span>
-        </Link>
-        <form className="anime-top-search" onSubmit={submit}>
-          <Search size={16} aria-hidden="true" />
+      <header className="miruro-searchbar">
+        <form className="miruro-searchbar__form" onSubmit={submit}>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anime..." aria-label="Search anime" />
-          <kbd>ENTER</kbd>
+          <button type="submit" aria-label="Search"><Search size={17} /></button>
         </form>
-        <a className="anime-return" href="https://kairo.unpainllama.workers.dev/">
-          <span>Back to Kairo</span><ArrowUpRight size={14} aria-hidden="true" />
-        </a>
       </header>
-      <aside className="anime-sidebar" aria-label="Anime navigation">
-        <nav>
-          {navigation.map(({ to, label, Icon, matches }) => (
-            <Link key={to} className={matches(location.pathname) ? "is-active" : ""} to={to} aria-label={label} title={label}>
-              <Icon size={19} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span>
+      <aside className="miruro-rail" aria-label="Anime navigation">
+        <nav className="miruro-rail__primary">
+          {primaryNavigation.map(({ to, label, Icon, matches }) => (
+            <Link key={to} className={"miruro-rail__item" + (matches(location.pathname) ? " is-active" : "")} to={to} aria-label={label} title={label}>
+              <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
             </Link>
           ))}
         </nav>
-        <div className="anime-sidebar__bottom"><span className="anime-status-dot" /><small>CATALOGUE ONLINE</small></div>
+        <nav className="miruro-rail__secondary" aria-label="Preferences">
+          <Link className={"miruro-rail__item" + (location.pathname === "/settings" ? " is-active" : "")} to="/settings" aria-label="Settings" title="Settings"><Settings size={19} /></Link>
+          <a className="miruro-rail__item" href="https://kairo.unpainllama.workers.dev/" aria-label="Back to Kairo" title="Back to Kairo"><LogOut size={19} /></a>
+        </nav>
       </aside>
-      <nav className="anime-mobile-nav" aria-label="Anime navigation">
-        {navigation.map(({ to, label, Icon, matches }) => (
-          <Link key={to} className={matches(location.pathname) ? "is-active" : ""} to={to}>
-            <Icon size={17} aria-hidden="true" /><span>{label}</span>
-          </Link>
-        ))}
-      </nav>
     </>
   );
 }
 
 export default function App() {
   return (
-    <div className="anime-app">
+    <div className="anime-app anime-app--miruro">
       <AppHeader />
       <Routes>
         <Route path="/" element={<HomePage />} />
@@ -96,12 +122,12 @@ export default function App() {
         <Route path="/browse" element={<BrowsePage />} />
         <Route path="/browse/:category" element={<BrowsePage />} />
         <Route path="/schedule" element={<SchedulePage />} />
-        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/history" element={<HistoryPage />} />
+        <Route path="/my-list" element={<MyListPage />} />
+        <Route path="/community" element={<CommunityPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/watch/:id/:episode" element={<WatchGuidePage />} />
-        <Route path="/character/:id" element={<CharacterPage />} />
-        <Route path="/staff/:id" element={<StaffPage />} />
-        <Route path="/compare/:first/:second" element={<ComparePage />} />
-        <Route path="/stats" element={<StatsPage />} />
         <Route path="*" element={<main className="anime-content-page"><PageHeading title="Page not found" description="This Anime route does not exist." /></main>} />
       </Routes>
     </div>
