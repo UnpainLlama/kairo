@@ -44,8 +44,8 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const normalize = (value) => String(value ?? "").normalize("NFKD")
-            .replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
-            .replace(/[^\\p{L}\\p{N}]+/gu, " ").trim().replace(/\\s+/g, " ");
+            .replace(/[\u0300-\u036f]/g, "").toLowerCase()
+            .replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
           try {
             const kitsu = await fetch("https://kitsu.io/api/edge/anime/1555", {
               headers: { Accept: "application/vnd.api+json" },
