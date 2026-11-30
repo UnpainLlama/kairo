@@ -120,8 +120,7 @@ describe("AnimeSchedule API adapter", () => {
   });
 
   it("fills missing catalogue posters with confident TMDB artwork when configured", async () => {
-    const anime = sampleAnime();
-    delete (anime as Record<string, unknown>).imageVersionRoute;
+    const anime = { ...sampleAnime(), imageVersionRoute: undefined };
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
       if (url.hostname === "animeschedule.net") {
