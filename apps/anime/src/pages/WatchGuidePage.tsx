@@ -34,7 +34,7 @@ export function WatchGuidePage() {
             const episode = record(item);
             const slug = typeof episode?.id === "string" ? episode.id.split("/").filter(Boolean).at(-1) ?? "" : "";
             const number = String(episode?.number ?? episode?.episodeNumber ?? index + 1);
-            return <div className="anime-episode-item" key={slug || number}><span>Episode {number}</span><span>{String(episode?.title ?? "")}</span><Link to={`/watch/${id}/${number}?anilistId=${encodeURIComponent(anilistId)}&provider=${encodeURIComponent(name)}&category=${group.label.toLowerCase()}&slug=${encodeURIComponent(slug)}`}>Select</Link></div>;
+            return <div className="anime-episode-item" key={slug || number}><span>Episode {number}</span><span>{String(episode?.title ?? "")}</span><Link to={`/watch/${id}/${number}?anilistId=${encodeURIComponent(anilistId)}&provider=${encodeURIComponent(name)}&category=${group.label.toLowerCase()}&slug=${encodeURIComponent(slug)}&kitsuId=${encodeURIComponent(id)}`}>Select</Link></div>;
           })}
         </div></div>)}
       </section>;
