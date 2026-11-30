@@ -7,6 +7,8 @@ export type TitleText = string | {
 
 export type AnimeTitle = {
   id: string;
+  /** AniList ID used only when resolving Miruro episodes and streams. */
+  anilistId?: string;
   title: string;
   romajiTitle?: string;
   nativeTitle?: string;
