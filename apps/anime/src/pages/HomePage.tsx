@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, Check, Clock3, Flame, Info, Play, Plus, TrendingUp } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Flame, Info, Play, Plus, TrendingUp } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { AnimeCard } from "../components/AnimeCard";
 import { RequestState } from "./StateViews";
