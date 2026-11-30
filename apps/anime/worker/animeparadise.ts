@@ -319,7 +319,7 @@ function rewriteManifest(body: string, sourceUrl: URL, requestUrl: string): stri
     } catch {
       return line;
     }
-  }).join("\\n");
+  }).join("\n");
 }
 
 async function handleStreamProxy(request: Request): Promise<Response> {
