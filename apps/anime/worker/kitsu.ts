@@ -502,7 +502,7 @@ export async function handleKitsuRequest(request: Request): Promise<Response | n
       anilistId: text(anime.anilistId),
       malId: text(anime.malId),
       anidbId: text(anime.anidbId),
-    });
+    }, url.origin);
     return json({ success: true, data: { ...anime, ...resolvedIds } }, 200, 180);
   }
 
