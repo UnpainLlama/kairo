@@ -118,7 +118,7 @@ describe("AnimeParadise independent playback adapter", () => {
       const url = new URL(String(input));
       expect(url.hostname).toBe("stream.animeparadise.moe");
       expect(url.pathname).toBe("/m3u8");
-      return new Response("#EXTM3U\\n#EXTINF:4.0,\\nsegment-001.ts?sig=abc\\n", {
+      return new Response("#EXTM3U\n#EXTINF:4.0,\nsegment-001.ts?sig=abc\n", {
         status: 200,
         headers: { "Content-Type": "application/vnd.apple.mpegurl" },
       });
