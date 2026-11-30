@@ -404,7 +404,7 @@ export async function handleAnimeScheduleRequest(
     const rows = collectionRows(result.payload);
     const items = rows.map(normalizeAnime).filter((item): item is JsonRecord => item !== null);
     const meta = collectionMeta(result.payload);
-    const page = number(meta.page) ?? Number(query.get("page")) || 1;
+    const page = number(meta.page) ?? (Number(query.get("page")) || 1);
     const total = number(meta.total) ?? number(meta.count) ?? number(meta.amount) ?? number(meta.totalCount);
     const hasNextPage = typeof meta.hasNextPage === "boolean"
       ? meta.hasNextPage
