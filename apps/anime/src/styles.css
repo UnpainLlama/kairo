@@ -462,3 +462,27 @@ body { background: #080808; }
   .anime-continue-card__poster img,.anime-hero-dots button { transition: none; }
 }
 
+
+
+/* Keep the reference lavender accent consistent on the existing inner views. */
+.anime-season-tabs button.is-active,.anime-search-tabs button.is-active {
+  border-color: rgba(182,167,255,.25); background: var(--anime-accent-soft); color: var(--anime-accent);
+}
+.anime-schedule-week>.anime-schedule-today { border-color: rgba(182,167,255,.28); color: var(--anime-accent); }
+.anime-segmented button.is-active { background: var(--anime-accent); color: #090909; }
+.anime-schedule-days button.is-active { border-color: rgba(182,167,255,.48); background: var(--anime-accent-soft); }
+.anime-schedule-days button.is-active>span,.anime-schedule-days button.is-active>strong { color: var(--anime-accent); }
+.anime-schedule-empty__icon { border-color: rgba(182,167,255,.24); background: var(--anime-accent-soft); color: var(--anime-accent); }
+.anime-detail-facts .anime-status-pill { border-color: rgba(182,167,255,.32); color: var(--anime-accent); }
+.anime-status-pill i { background: var(--anime-accent); }
+.anime-provider-label>span { background: var(--anime-accent-soft); color: var(--anime-accent); }
+.anime-detail-episode:hover { border-color: rgba(182,167,255,.36); }
+.anime-about-external,.anime-about-mappings>span { color: var(--anime-accent); }
+.anime-watch-provider { border-color: rgba(182,167,255,.22); background: var(--anime-accent-soft); color: var(--anime-accent); }
+.anime-watch-placeholder__play { border-color: rgba(182,167,255,.28); background: var(--anime-accent-soft); color: var(--anime-accent); }
+.anime-watch-placeholder button { background: var(--anime-accent); color: #090909; }
+.anime-watch-episode.is-active { border-color: rgba(182,167,255,.27); background: var(--anime-accent-soft); }
+.anime-watch-episode.is-active .anime-watch-episode__number { background: var(--anime-accent); color: #090909; }
+.anime-episode-play { border-color: rgba(182,167,255,.35); background: var(--anime-accent-soft); color: var(--anime-accent); }
+.anime-episode-play:hover,.anime-episode-play[aria-current="true"] { background: var(--anime-accent); color: #090909; }
+
