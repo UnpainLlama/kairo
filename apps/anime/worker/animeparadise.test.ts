@@ -170,7 +170,7 @@ describe("AnimeParadise independent playback adapter", () => {
       expect(url.pathname).toBe("/m3u8");
       return new Response("#EXTM3U\n#EXTINF:4.0,\nsegment-001.ts?sig=abc\n", {
         status: 200,
-        headers: { "Content-Type": "application/vnd.apple.mpegurl" },
+        headers: { "Content-Type": "application/vnd.apple.mpegurl", "Content-Length": "999" },
       });
     });
     vi.stubGlobal("fetch", mockFetch);
@@ -182,6 +182,7 @@ describe("AnimeParadise independent playback adapter", () => {
     const body = await response?.text();
 
     expect(response?.status).toBe(200);
+    expect(response?.headers.get("content-length")).toBeNull();
     expect(body).toContain("#EXTM3U");
     expect(body).toContain("https://anime.example/api/anime/stream-proxy?url=");
     expect(body).toContain(encodeURIComponent("https://stream.animeparadise.moe/segment-001.ts?sig=abc"));
