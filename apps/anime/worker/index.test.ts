@@ -12,6 +12,20 @@ describe("Anime Worker canonical-host redirect", () => {
     expect(response.headers.get("Location")).toBe("https://kairo.unpainllama.workers.dev/anime");
   });
 
+  it("routes the same-origin AnimeSchedule status endpoint through the Anime Worker", async () => {
+    const response = await worker.fetch(
+      new Request("https://kairo.unpainllama.workers.dev/api/anime/animeschedule/status"),
+      {
+        ANIMESCHEDULE_API_TOKEN: "test-application-token",
+        ANIMESCHEDULE_CATALOGUE_ENABLED: "false",
+      } as never,
+    );
+
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { data?: { enabled?: boolean; configured?: boolean } };
+    expect(payload.data).toEqual({ enabled: false, configured: true });
+  });
+
   it("keeps the direct Worker health endpoint available for deployment checks", async () => {
     const response = await worker.fetch(
       new Request("https://anime.unpainllama.workers.dev/api/health"),
