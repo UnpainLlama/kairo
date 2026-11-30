@@ -16,7 +16,7 @@ export function SearchPage() {
   function changePage(nextPage: number) { const next = new URLSearchParams(params); next.set("page", String(nextPage)); setParams(next); }
 
   return <main className="anime-content-page">
-    <PageHeading title="Search anime" description="Find series, films and specials across the Miruro catalogue." />
+    <PageHeading title="Search anime" description="Find series, films and specials across the Kitsu catalogue." />
     <form className="anime-search-form" onSubmit={(event) => { event.preventDefault(); setQuery(query); }}>
       <label className="sr-only" htmlFor="anime-search">Search anime titles</label><input id="anime-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anime titles…" autoComplete="off" /><button type="submit">Search</button>
     </form>

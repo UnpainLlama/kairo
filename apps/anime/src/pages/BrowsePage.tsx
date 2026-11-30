@@ -23,7 +23,7 @@ export function BrowsePage() {
   function update(key: string, value: string) { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); if (key !== "page") next.delete("page"); setParams(next); }
 
   return <main className="anime-content-page">
-    <PageHeading title={title} description="Explore the catalogue and narrow it down by season, format, status or genre." />
+    <PageHeading title={title} description="Explore Kitsu titles and narrow the catalogue by season, format, status or genre." />
     <div className="anime-filters">
       <label>Genre<select value={params.get("genre") ?? ""} onChange={(event) => update("genre", event.target.value)}><option value="">All genres</option>{(genres.length ? genres : ["Action","Adventure","Comedy","Drama","Fantasy","Mystery","Romance","Sci-Fi"]).map((v) => <option key={v}>{v}</option>)}</select></label>
       <label>Year<select value={params.get("year") ?? ""} onChange={(event) => update("year", event.target.value)}><option value="">Any year</option>{Array.from({length:36},(_,i)=>String(new Date().getFullYear()-i)).map((v)=><option key={v}>{v}</option>)}</select></label>

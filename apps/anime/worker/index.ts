@@ -1,4 +1,5 @@
 import { handleMiruroRequest } from "./miruro";
+import { handleKitsuRequest } from "./kitsu";
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>;
@@ -42,10 +43,15 @@ export default {
           service: "kairo-anime",
           status: "ok",
           environment: env.APP_ENV ?? "unknown",
+          catalogueProvider: "kitsu",
+          playbackProvider: "miruro",
           miruroConfigured: Boolean(env.MIRURO_API),
         },
       });
     }
+
+    const kitsuResponse = await handleKitsuRequest(request);
+    if (kitsuResponse) return kitsuResponse;
 
     const animeResponse = await handleMiruroRequest(request, env);
     if (animeResponse) return animeResponse;
