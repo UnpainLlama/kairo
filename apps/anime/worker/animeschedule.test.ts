@@ -289,9 +289,9 @@ describe("AnimeSchedule API adapter", () => {
       new Request("https://anime.example/api/anime/animeschedule/status"),
       env,
     );
-    const body = await response?.json() as { data: { enabled: boolean; configured: boolean } };
+    const body = await response?.json() as { data: { enabled: boolean; configured: boolean; tmdbConfigured: boolean } };
 
     expect(response?.status).toBe(200);
-    expect(body.data).toEqual({ enabled: true, configured: true });
+    expect(body.data).toEqual({ enabled: true, configured: true, tmdbConfigured: false });
   });
 });
