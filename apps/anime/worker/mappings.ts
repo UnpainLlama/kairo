@@ -40,8 +40,11 @@ function positiveId(value: unknown): string | undefined {
   return undefined;
 }
 
-function cacheKey(kitsuId: string): Request {
-  return new Request(`https://kairo-anime-cache.invalid/arm/v2/ids?source=kitsu&id=${encodeURIComponent(kitsuId)}`);
+function cacheKey(kitsuId: string, cacheOrigin: string): Request {
+  const url = new URL("/__kairo_cache/arm/v2/ids", cacheOrigin);
+  url.searchParams.set("source", "kitsu");
+  url.searchParams.set("id", kitsuId);
+  return new Request(url);
 }
 
 function edgeCache(): Cache | undefined {
@@ -64,13 +67,13 @@ function hasAnyId(ids: ArmIds): boolean {
   return Boolean(ids.anilistId || ids.malId || ids.anidbId);
 }
 
-async function lookupArm(kitsuId: string): Promise<ArmIds | null> {
+async function lookupArm(kitsuId: string, cacheOrigin: string): Promise<ArmIds | null> {
   const cachedInMemory = memoryCache.get(kitsuId);
   if (cachedInMemory && cachedInMemory.expiresAt > Date.now()) return cachedInMemory.ids;
   if (cachedInMemory) memoryCache.delete(kitsuId);
 
   const cache = edgeCache();
-  const key = cacheKey(kitsuId);
+  const key = cacheKey(kitsuId, cacheOrigin);
   if (cache) {
     try {
       const cached = await cache.match(key);
@@ -155,7 +158,7 @@ export async function resolveKitsuExternalIds(
   }
 
   const needsFallback = !kitsuIds.anilistId || !kitsuIds.malId || !kitsuIds.anidbId;
-  const armIds = needsFallback ? await lookupArm(kitsuId) : null;
+  const armIds = needsFallback ? await lookupArm(kitsuId, cacheOrigin) : null;
 
   const resolved: KitsuExternalIds = {
     anilistId: kitsuIds.anilistId ?? armIds?.anilistId,
