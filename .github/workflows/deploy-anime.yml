@@ -105,23 +105,6 @@ jobs:
           echo "::error::Anime Worker did not pass its health check."
           exit 1
 
-      - name: Remove temporary Kitsu probe secret
-        working-directory: apps/anime
-        shell: bash
-        run: |
-          set -euo pipefail
-          wrangler="npx --yes wrangler@4.97.0"
-          secrets="$($wrangler secret list --config wrangler.jsonc)"
-          if echo "$secrets" | jq -e 'any(.[]; .name == "KITSU_PROBE_KEY")' >/dev/null; then
-            printf '{"KITSU_PROBE_KEY":null}' | $wrangler secret bulk --config wrangler.jsonc
-          fi
-          remaining="$($wrangler secret list --config wrangler.jsonc)"
-          if echo "$remaining" | jq -e 'any(.[]; .name == "KITSU_PROBE_KEY")' >/dev/null; then
-            echo "::error::Temporary Kitsu probe secret was not removed."
-            exit 1
-          fi
-          echo "Temporary Kitsu probe secret is absent."
-
       - name: Smoke-test Kitsu catalogue search through the Anime Worker
         shell: bash
         run: |
