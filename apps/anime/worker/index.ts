@@ -1,4 +1,5 @@
 import { handleMiruroRequest } from "./miruro";
+import { handleKitsuRequest } from "./kitsu";
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>;
@@ -46,6 +47,9 @@ export default {
         },
       });
     }
+
+    const kitsuResponse = await handleKitsuRequest(request);
+    if (kitsuResponse) return kitsuResponse;
 
     const animeResponse = await handleMiruroRequest(request, env);
     if (animeResponse) return animeResponse;
