@@ -122,21 +122,21 @@ jobs:
           fi
           echo "Temporary Kitsu probe secret is absent."
 
-      - name: Smoke-test search through the Miruro Worker service binding
+      - name: Smoke-test Kitsu catalogue search through the Anime Worker
         shell: bash
         run: |
           set -euo pipefail
           url="https://anime.unpainllama.workers.dev/api/anime/search?query=naruto&page=1&per_page=3"
           for attempt in 1 2 3 4 5 6; do
             code=$(curl --silent --show-error -o miruro-search.json -w '%{http_code}' "$url" || true)
-            if [ "$code" = "200" ] && grep -q '"success":true' miruro-search.json && grep -q '"results"' miruro-search.json; then
-              echo "Live Miruro Worker search passed through the Anime service binding."
+            if [ "$code" = "200" ] && jq -e '.success == true and (.data.results | length > 0) and (.data.results[0].id != null)' miruro-search.json >/dev/null; then
+              echo "Live Kitsu catalogue search passed through the Anime Worker."
               head -c 1200 miruro-search.json
               exit 0
             fi
-            echo "Miruro Worker search returned HTTP $code (attempt $attempt); retrying in 10 seconds."
+            echo "Kitsu catalogue search returned HTTP $code (attempt $attempt); retrying in 10 seconds."
             sleep 10
           done
           cat miruro-search.json || true
-          echo "::error::Live Miruro Worker search did not return a valid result through the Anime Worker."
+          echo "::error::Live Kitsu catalogue search did not return valid results through the Anime Worker."
           exit 1
