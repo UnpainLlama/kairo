@@ -39,40 +39,59 @@ jobs:
       - name: Test Anime adapter and data normalization
         working-directory: apps/anime
         run: npm test
-      - name: Probe independent AnimeParadise upstream API (non-blocking)
+      - name: Probe Kitsu-to-AnimeParadise match and episode API (non-blocking)
         shell: bash
         run: |
           node --input-type=module <<'NODE'
+          const normalize = (value) => String(value ?? "").normalize("NFKD")
+            .replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
+            .replace(/[^\\p{L}\\p{N}]+/gu, " ").trim().replace(/\\s+/g, " ");
           try {
-            const search = await fetch("https://api.animeparadise.moe/search?q=Naruto&limit=3", {
-              headers: { Accept: "application/json" },
+            const kitsu = await fetch("https://kitsu.io/api/edge/anime/1555", {
+              headers: { Accept: "application/vnd.api+json" },
               signal: AbortSignal.timeout(8000),
             });
-            const payload = await search.json().catch(() => null);
-            const items = Array.isArray(payload?.data) ? payload.data : [];
+            const kitsuPayload = await kitsu.json();
+            const attrs = kitsuPayload?.data?.attributes ?? {};
+            const titles = [...new Set([
+              attrs.canonicalTitle, attrs.titles?.en, attrs.titles?.en_jp,
+            ].filter((value) => typeof value === "string" && value.trim()))];
+            const candidates = new Map();
+            for (const term of titles) {
+              const searchUrl = new URL("https://api.animeparadise.moe/search");
+              searchUrl.searchParams.set("q", term);
+              searchUrl.searchParams.set("limit", "20");
+              const search = await fetch(searchUrl, { signal: AbortSignal.timeout(8000) });
+              const payload = await search.json().catch(() => null);
+              for (const item of Array.isArray(payload?.data) ? payload.data : []) {
+                const title = item.alternativeTitle?.english ?? item.title;
+                if (item._id && title) candidates.set(item._id, { id: item._id, title, year: item.year ?? item.released });
+              }
+            }
+            const ranked = [...candidates.values()].map((item) => ({
+              ...item,
+              exact: titles.some((title) => normalize(title) === normalize(item.title)),
+            })).sort((a, b) => Number(b.exact) - Number(a.exact));
+            const match = ranked.find((item) => item.exact);
             console.log(JSON.stringify({
-              searchStatus: search.status,
-              resultCount: items.length,
-              firstResult: items[0] ? {
-                id: items[0]._id,
-                title: items[0].alternativeTitle?.english ?? items[0].title,
-                year: items[0].year ?? items[0].released,
-              } : null,
+              kitsuStatus: kitsu.status,
+              kitsuTitles: titles,
+              animeParadiseCandidates: ranked.slice(0, 12),
+              exactMatch: match ?? null,
             }, null, 2));
-            if (search.ok && items[0]?._id) {
-              const episodes = await fetch(`https://api.animeparadise.moe/anime/${encodeURIComponent(items[0]._id)}/episode`, {
-                headers: { Accept: "application/json" },
+            if (match) {
+              const episodes = await fetch(`https://api.animeparadise.moe/anime/${encodeURIComponent(match.id)}/episode`, {
                 signal: AbortSignal.timeout(8000),
               });
-              const episodePayload = await episodes.json().catch(() => null);
+              const payload = await episodes.json().catch(() => null);
               console.log(JSON.stringify({
                 episodeStatus: episodes.status,
-                episodeCount: Array.isArray(episodePayload?.data) ? episodePayload.data.length : 0,
-                firstEpisode: episodePayload?.data?.[0] ?? null,
+                episodeCount: Array.isArray(payload?.data) ? payload.data.length : 0,
+                firstEpisode: payload?.data?.[0] ?? null,
               }, null, 2));
             }
           } catch (error) {
-            console.warn("AnimeParadise live probe failed:", error instanceof Error ? error.message : String(error));
+            console.warn("Kitsu-to-AnimeParadise live probe failed:", error instanceof Error ? error.message : String(error));
           }
           NODE
       - name: Build Anime frontend
