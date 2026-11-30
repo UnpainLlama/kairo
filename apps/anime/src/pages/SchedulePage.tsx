@@ -102,13 +102,13 @@ export function SchedulePage() {
   const activeDay = days.find((day) => day.key === selectedDay) ?? days[0]!;
   const week = isoWeek(days[0]!.date);
   const path = useMemo(() => {
+    const airType = filter === "All" ? "all" : filter.toLowerCase();
     const query = new URLSearchParams({
-      airType: filter === "All" ? "all" : filter.toLowerCase(),
       year: String(week.year),
       week: String(week.week),
       tz: TIME_ZONE,
     });
-    return "/animeschedule/timetable?" + query.toString();
+    return "/animeschedule/timetables/" + airType + "?" + query.toString();
   }, [filter, week.year, week.week]);
   const request = useAnimeData<TimetablePayload>(path);
   const events = request.data?.events ?? [];

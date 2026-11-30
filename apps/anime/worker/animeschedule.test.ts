@@ -225,7 +225,7 @@ describe("AnimeSchedule API adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
 
     const response = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/anime/animeschedule/timetable?airType=sub&year=2026&week=49&tz=Africa%2FJohannesburg"),
+      new Request("https://anime.example/api/anime/animeschedule/timetables/sub?year=2026&week=49&tz=Africa%2FJohannesburg"),
       env,
     );
     const body = await response?.json() as { data: { airType: string; timezone: string; events: Array<Record<string, unknown>> } };
