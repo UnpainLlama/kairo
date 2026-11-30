@@ -122,8 +122,10 @@ function titleVariants(anime: JsonRecord): string[] {
     title.english,
     title.userPreferred,
     title.romaji,
+    title.native,
     anime.englishTitle,
     anime.romajiTitle,
+    anime.nativeTitle,
   ].map(string).filter((value): value is string => Boolean(value));
   const out: string[] = [];
   const seen = new Set<string>();
