@@ -31,22 +31,6 @@ function SidePanel({ title, eyebrow, items, to, icon: Icon }: {
   );
 }
 
-function ContinueCard({ entry }: { entry: WatchHistoryEntry }) {
-  return (
-    <Link className="anime-continue-card" to={"/watch/" + encodeURIComponent(entry.animeId) + "/" + entry.episodeNumber}>
-      <span className="anime-continue-card__poster">
-        {(entry.bannerImage || entry.coverImage) ? <img src={entry.bannerImage || entry.coverImage} alt="" loading="lazy" decoding="async" /> : <span>NO ARTWORK</span>}
-        <span className="anime-continue-card__play"><Play size={19} fill="currentColor" /></span>
-        <i><b style={{ width: entry.progressPercent + "%" }} /></i>
-      </span>
-      <span className="anime-continue-card__copy">
-        <strong>{entry.animeTitle}</strong>
-        <small>Episode {entry.episodeNumber}{entry.episodeTitle && entry.episodeTitle !== "Episode " + entry.episodeNumber ? " · " + entry.episodeTitle : ""}</small>
-      </span>
-    </Link>
-  );
-}
-
 export function HomePage() {
   const request = useAnimeData<HomePayload>("/home");
   const airingRequest = useAnimeData<unknown>("/browse?status=RELEASING&sort=TRENDING_DESC&page=1&per_page=6");
