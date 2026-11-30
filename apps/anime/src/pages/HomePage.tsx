@@ -37,7 +37,7 @@ function ContinueCard({ entry }: { entry: WatchHistoryEntry }) {
   return (
     <Link className="anime-continue-card" to={"/watch/" + encodeURIComponent(entry.animeId) + "/" + entry.episodeNumber}>
       <span className="anime-continue-card__poster">
-        {entry.coverImage ? <img src={entry.coverImage} alt="" loading="lazy" decoding="async" /> : <span>NO ARTWORK</span>}
+        {(entry.bannerImage || entry.coverImage) ? <img src={entry.bannerImage || entry.coverImage} alt="" loading="lazy" decoding="async" /> : <span>NO ARTWORK</span>}
         <span className="anime-continue-card__play"><Play size={19} fill="currentColor" /></span>
         <i><b style={{ width: entry.progressPercent + "%" }} /></i>
       </span>
