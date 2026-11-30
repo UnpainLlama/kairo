@@ -12,6 +12,16 @@ describe("Anime Worker canonical-host redirect", () => {
     expect(response.headers.get("Location")).toBe("https://kairo.unpainllama.workers.dev/anime");
   });
 
+  it("preserves old watch deep links in the original Kairo UI", async () => {
+    const response = await worker.fetch(
+      new Request("https://anime.unpainllama.workers.dev/watch/11/1?autoplay=1"),
+      {} as never,
+    );
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("Location")).toBe("https://kairo.unpainllama.workers.dev/watch/11/1?autoplay=1");
+  });
+
   it("keeps the direct Worker health endpoint available for deployment checks", async () => {
     const response = await worker.fetch(
       new Request("https://anime.unpainllama.workers.dev/api/health"),
