@@ -239,6 +239,7 @@ function buildAnimeQuery(source: URLSearchParams): URLSearchParams | Response {
   if (sort) {
     if (!sortValues[sort]) return error(400, "INVALID_SORT", "The requested sort order is not supported.");
     query.set("st", sortValues[sort]!);
+    if (sort === "START_DATE_DESC") query.set("reverse", "1");
   }
 
   const addMany = (target: string, values: string[]) => {
