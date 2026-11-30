@@ -100,6 +100,51 @@ describe("AnimeParadise independent playback adapter", () => {
     expect(response).toBeNull();
   });
 
+  it("resolves AnimeParadise HLS using provider-native episode IDs and keeps subtitles", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.hostname === "kitsu.io") return kitsuDetail();
+      if (url.pathname === "/search") {
+        return paradiseSearch([{ _id: "paradise-naruto", title: "Naruto", year: 2002 }]);
+      }
+      if (url.pathname === "/ep/episode-uid") {
+        expect(url.searchParams.get("origin")).toBe("paradise-naruto");
+        return Response.json({
+          data: {
+            episode: {
+              streamLink: "https://api.animeparadise.moe/signed/opaque-token",
+              subData: [{ url: "https://subtitles.example/naruto-1.vtt", label: "English", language: "en" }],
+            },
+          },
+        });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeParadiseRequest(
+      new Request("https://anime.example/api/anime/stream?provider=animeparadise&kitsuId=11&slug=episode-uid"),
+    );
+    const body = await response?.json() as { data: Record<string, unknown> };
+    const playbackUrl = new URL(String(body.data.url));
+
+    expect(response?.status).toBe(200);
+    expect(body.data).toMatchObject({
+      provider: "animeparadise",
+      type: "hls",
+      headers: { Referer: "https://animeparadise.moe/" },
+      subtitles: [{
+        url: "https://subtitles.example/naruto-1.vtt",
+        label: "English",
+        language: "en",
+      }],
+    });
+    expect(playbackUrl.origin).toBe("https://stream.animeparadise.moe");
+    expect(playbackUrl.pathname).toBe("/m3u8");
+    expect(playbackUrl.searchParams.get("url")).toBe("https://api.animeparadise.moe/signed/opaque-token");
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
   it("does not handle unrelated routes", async () => {
     const mockFetch = vi.fn();
     vi.stubGlobal("fetch", mockFetch);
