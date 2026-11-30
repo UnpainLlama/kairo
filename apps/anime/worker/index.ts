@@ -1,5 +1,6 @@
 import { handleMiruroRequest } from "./miruro";
 import { handleKitsuRequest } from "./kitsu";
+import { handleAnimeParadiseRequest } from "./animeparadise";
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>;
@@ -45,8 +46,9 @@ export default {
           environment: env.APP_ENV ?? "unknown",
           catalogueProvider: "kitsu",
           idMappingProvider: "kitsu+arm-fallback",
-          playbackProvider: "miruro",
-          playbackIdNamespace: "anilist-compatibility",
+          playbackProvider: "animeparadise",
+          playbackIdNamespace: "kitsu-canonical",
+          legacyPlaybackProvider: "miruro",
           miruroConfigured: Boolean(env.MIRURO_API),
         },
       });
@@ -54,6 +56,9 @@ export default {
 
     const kitsuResponse = await handleKitsuRequest(request);
     if (kitsuResponse) return kitsuResponse;
+
+    const providerResponse = await handleAnimeParadiseRequest(request);
+    if (providerResponse) return providerResponse;
 
     const animeResponse = await handleMiruroRequest(request, env);
     if (animeResponse) return animeResponse;

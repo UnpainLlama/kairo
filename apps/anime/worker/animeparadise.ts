@@ -1,0 +1,405 @@
+import { getKitsuAnimeForPlayback } from "./kitsu";
+
+type JsonRecord = Record<string, unknown>;
+
+const API_BASE = "https://api.animeparadise.moe";
+const STREAM_BASE = "https://stream.animeparadise.moe";
+const REQUEST_TIMEOUT_MS = 12_000;
+const USER_AGENT = "Mozilla/5.0 (compatible; KairoAnime/0.1; +https://github.com/UnpainLlama/kairo)";
+const MEDIA_CACHE_TTL_MS = 30 * 60 * 1000;
+const mediaCache = new Map<string, { value: ProviderMedia; expiresAt: number }>();
+const pendingMedia = new Map<string, Promise<ProviderMedia | null>>();
+
+type ProviderMedia = {
+  id: string;
+  title: string;
+  similarity: number;
+};
+
+type ApiResult = {
+  status: number;
+  payload: JsonRecord;
+};
+
+function record(value: unknown): JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value as JsonRecord
+    : {};
+}
+
+function string(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function positiveNumber(value: unknown): number | undefined {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function json(body: unknown, status = 200, cacheSeconds = 0): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": cacheSeconds > 0 ? `public, max-age=${cacheSeconds}, s-maxage=${cacheSeconds}` : "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+    },
+  });
+}
+
+function error(status: number, code: string, message: string): Response {
+  return json({ success: false, error: { code, message } }, status);
+}
+
+async function requestJson(url: URL): Promise<ApiResult> {
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "User-Agent": USER_AGENT,
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    const payload = await response.json().catch(() => null) as unknown;
+    return { status: response.status, payload: record(payload) };
+  } catch {
+    return { status: 0, payload: {} };
+  }
+}
+
+function animeParadiseRows(payload: JsonRecord): JsonRecord[] {
+  const data = payload.data;
+  if (Array.isArray(data)) return data.map(record);
+  const nested = record(data);
+  if (Array.isArray(nested.results)) return nested.results.map(record);
+  if (Array.isArray(nested.items)) return nested.items.map(record);
+  if (Array.isArray(payload.results)) return (payload.results as unknown[]).map(record);
+  return [];
+}
+
+function yearOf(value: unknown): number | undefined {
+  const direct = positiveNumber(value);
+  if (direct && direct >= 1900 && direct <= 2100) return Math.trunc(direct);
+  const date = string(value);
+  const match = date?.match(/(?:^|\D)(\d{4})(?:\D|$)/);
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  return year >= 1900 && year <= 2100 ? year : undefined;
+}
+
+function normalizeTitle(value: string): string {
+  return value.normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function titleSimilarity(left: string, right: string): number {
+  const a = normalizeTitle(left);
+  const b = normalizeTitle(right);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.includes(b) || b.includes(a)) return 0.9;
+  const wordsA = new Set(a.split(" "));
+  const wordsB = new Set(b.split(" "));
+  let intersection = 0;
+  for (const word of wordsA) if (wordsB.has(word)) intersection += 1;
+  const dice = (2 * intersection) / (wordsA.size + wordsB.size);
+  const union = new Set([...wordsA, ...wordsB]).size;
+  const jaccard = union > 0 ? intersection / union : 0;
+  return dice * 0.65 + jaccard * 0.35;
+}
+
+function titleVariants(anime: JsonRecord): string[] {
+  const title = record(anime.title);
+  const values = [
+    title.english,
+    title.userPreferred,
+    title.romaji,
+    anime.englishTitle,
+    anime.romajiTitle,
+  ].map(string).filter((value): value is string => Boolean(value));
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const normalized = normalizeTitle(value);
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    out.push(value);
+  }
+  return out.slice(0, 3);
+}
+
+async function findAnimeParadiseMedia(kitsuId: string, anime: JsonRecord): Promise<ProviderMedia | null> {
+  const cached = mediaCache.get(kitsuId);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  if (cached) mediaCache.delete(kitsuId);
+
+  const pending = pendingMedia.get(kitsuId);
+  if (pending) return pending;
+
+  const lookup = (async (): Promise<ProviderMedia | null> => {
+    const variants = titleVariants(anime);
+    if (variants.length === 0) return null;
+
+    const results = await Promise.allSettled(variants.slice(0, 3).map(async (query) => {
+      const url = new URL("/search", API_BASE);
+      url.searchParams.set("q", query);
+      url.searchParams.set("limit", "20");
+      const response = await requestJson(url);
+      if (response.status < 200 || response.status >= 300) return [];
+      return animeParadiseRows(response.payload);
+    }));
+
+    const expectedYear = yearOf(anime.year) ?? yearOf(anime.seasonYear);
+    const expectedEpisodes = positiveNumber(anime.episodes);
+    const candidates = new Map<string, { id: string; title: string; year?: number; similarity: number; episodes?: number }>();
+
+    for (const result of results) {
+      if (result.status !== "fulfilled") continue;
+      for (const item of result.value) {
+        const id = string(item._id) ?? string(item.id);
+        const alternativeTitle = record(item.alternativeTitle);
+        const title = string(alternativeTitle.english) ?? string(item.title) ?? string(item.name);
+        if (!id || !title || !/^[a-z0-9_-]{1,120}$/i.test(id)) continue;
+
+        const candidateYear = yearOf(item.year) ?? yearOf(item.released);
+        if (expectedYear && candidateYear && Math.abs(expectedYear - candidateYear) > 2) continue;
+
+        const similarity = Math.max(...variants.map((variant) => titleSimilarity(variant, title)));
+        const candidateEpisodes = positiveNumber(item.episodeCount) ?? positiveNumber(item.episodes);
+        if (expectedEpisodes && candidateEpisodes
+          && Math.abs(expectedEpisodes - candidateEpisodes) > Math.max(8, expectedEpisodes * 0.2)) continue;
+
+        const previous = candidates.get(id);
+        if (!previous || similarity > previous.similarity) {
+          candidates.set(id, { id, title, year: candidateYear, similarity, episodes: candidateEpisodes });
+        }
+      }
+    }
+
+    const best = [...candidates.values()].sort((a, b) => b.similarity - a.similarity)[0];
+    // Avoid silently resolving a sequel, recap or similarly named special.
+    if (!best || best.similarity < 0.67) return null;
+
+    const resolved = { id: best.id, title: best.title, similarity: best.similarity };
+    mediaCache.set(kitsuId, { value: resolved, expiresAt: Date.now() + MEDIA_CACHE_TTL_MS });
+    return resolved;
+  })();
+
+  pendingMedia.set(kitsuId, lookup);
+  try {
+    return await lookup;
+  } finally {
+    pendingMedia.delete(kitsuId);
+  }
+}
+
+async function handleEpisodes(kitsuId: string): Promise<Response> {
+  const anime = await getKitsuAnimeForPlayback(kitsuId);
+  if (!anime) return error(404, "KITSU_NOT_FOUND", "This Kitsu anime could not be loaded for playback.");
+
+  const media = await findAnimeParadiseMedia(kitsuId, anime);
+  if (!media) {
+    return error(404, "ANIMEPARADISE_NO_MATCH", "No sufficiently close AnimeParadise title match was found.");
+  }
+
+  const url = new URL(`/anime/${encodeURIComponent(media.id)}/episode`, API_BASE);
+  const response = await requestJson(url);
+  if (response.status < 200 || response.status >= 300) {
+    return error(502, "ANIMEPARADISE_EPISODES_UNAVAILABLE", "AnimeParadise could not return an episode list.");
+  }
+
+  const episodes = animeParadiseRows(response.payload).map((item) => {
+    const id = string(item.uid) ?? string(item._id) ?? string(item.id);
+    const number = positiveNumber(item.number) ?? positiveNumber(item.episodeNumber);
+    if (!id || !number || !/^[a-z0-9._:-]{1,180}$/i.test(id)) return null;
+    return {
+      id,
+      number,
+      title: string(item.title) ?? `Episode ${number}`,
+      availableLanguages: ["sub"],
+    };
+  }).filter((item): item is NonNullable<typeof item> => item !== null)
+    .sort((a, b) => a.number - b.number);
+
+  if (episodes.length === 0) {
+    return error(404, "ANIMEPARADISE_NO_EPISODES", "AnimeParadise did not return episodes for the matched title.");
+  }
+
+  return json({
+    success: true,
+    data: {
+      provider: "animeparadise",
+      providerTitle: media.title,
+      mediaId: media.id,
+      matchedTitleScore: Math.round(media.similarity * 100),
+      kitsuId,
+      mappingSource: anime.mappingSource ?? "unmapped",
+      episodes,
+    },
+  }, 200, 30);
+}
+
+async function handleStream(request: Request): Promise<Response> {
+  const source = new URL(request.url).searchParams;
+  const mediaId = source.get("mediaId") ?? "";
+  const episodeId = source.get("episodeId") ?? "";
+  if (!/^[a-z0-9_-]{1,120}$/i.test(mediaId) || !/^[a-z0-9._:-]{1,180}$/i.test(episodeId)) {
+    return error(400, "INVALID_PLAYBACK_REQUEST", "AnimeParadise media or episode identifier is invalid.");
+  }
+
+  const url = new URL(`/ep/${encodeURIComponent(episodeId)}`, API_BASE);
+  url.searchParams.set("origin", mediaId);
+  const response = await requestJson(url);
+  if (response.status < 200 || response.status >= 300) {
+    return error(502, "ANIMEPARADISE_STREAM_UNAVAILABLE", "AnimeParadise could not resolve this episode.");
+  }
+
+  const episode = record(record(response.payload.data).episode);
+  const streamLink = string(episode.streamLink);
+  if (!streamLink || streamLink.length > 4096) {
+    return error(404, "ANIMEPARADISE_STREAM_MISSING", "No playable stream is available for this episode.");
+  }
+
+  const manifestUrl = new URL("/m3u8", STREAM_BASE);
+  manifestUrl.searchParams.set("url", streamLink);
+  const proxyUrl = new URL("/api/anime/stream-proxy", request.url);
+  proxyUrl.searchParams.set("url", manifestUrl.toString());
+
+  return json({
+    success: true,
+    data: {
+      provider: "animeparadise",
+      type: "hls",
+      url: proxyUrl.toString(),
+    },
+  }, 200, 0);
+}
+
+function allowedStreamUrl(value: string): URL | null {
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase();
+    if (url.protocol !== "https:" || url.username || url.password
+      || !(hostname === "animeparadise.moe" || hostname.endsWith(".animeparadise.moe"))) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function proxyUrlFor(target: URL, requestUrl: string): string {
+  const proxy = new URL("/api/anime/stream-proxy", requestUrl);
+  proxy.searchParams.set("url", target.toString());
+  return proxy.toString();
+}
+
+function rewriteManifest(body: string, sourceUrl: URL, requestUrl: string): string {
+  return body.split(/\r?\n/).map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return line;
+
+    if (trimmed.startsWith("#")) {
+      return line.replace(/URI="([^"]+)"/g, (_match, uri: string) => {
+        try {
+          const target = allowedStreamUrl(new URL(uri, sourceUrl).toString());
+          return target ? `URI="${proxyUrlFor(target, requestUrl)}"` : `URI="${uri}"`;
+        } catch {
+          return `URI="${uri}"`;
+        }
+      });
+    }
+
+    try {
+      const target = allowedStreamUrl(new URL(trimmed, sourceUrl).toString());
+      return target ? proxyUrlFor(target, requestUrl) : line;
+    } catch {
+      return line;
+    }
+  }).join("\n");
+}
+
+async function handleStreamProxy(request: Request): Promise<Response> {
+  const requestUrl = new URL(request.url);
+  const target = allowedStreamUrl(requestUrl.searchParams.get("url") ?? "");
+  if (!target) return error(400, "STREAM_PROXY_URL_REJECTED", "Only HTTPS AnimeParadise stream URLs can be proxied.");
+
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return error(405, "METHOD_NOT_ALLOWED", "The stream proxy only accepts GET or HEAD.");
+  }
+
+  try {
+    const headers = new Headers({
+      Accept: "*/*",
+      Referer: "https://animeparadise.moe/",
+      "User-Agent": USER_AGENT,
+    });
+    const range = request.headers.get("Range");
+    if (range) headers.set("Range", range);
+
+    const upstream = await fetch(target, {
+      method: request.method,
+      headers,
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!upstream.ok) {
+      return new Response("AnimeParadise stream upstream failed.", {
+        status: upstream.status,
+        headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+      });
+    }
+
+    const contentType = upstream.headers.get("content-type") ?? "";
+    const isManifest = target.pathname.toLowerCase().includes("m3u8")
+      || contentType.toLowerCase().includes("mpegurl");
+
+    const responseHeaders = new Headers({
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Access-Control-Allow-Origin": requestUrl.origin,
+      "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+      "Access-Control-Allow-Headers": "Range",
+    });
+
+    for (const name of ["content-length", "content-range", "accept-ranges"]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders.set(name, value);
+    }
+
+    if (isManifest) {
+      const body = rewriteManifest(await upstream.text(), target, request.url);
+      responseHeaders.set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
+      return new Response(body, { status: 200, headers: responseHeaders });
+    }
+
+    responseHeaders.set("Content-Type", contentType || "application/octet-stream");
+    return new Response(request.method === "HEAD" ? null : upstream.body, {
+      status: upstream.status,
+      headers: responseHeaders,
+    });
+  } catch {
+    return error(502, "STREAM_PROXY_FAILED", "The AnimeParadise stream could not be proxied.");
+  }
+}
+
+export async function handleAnimeParadiseRequest(request: Request): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith("/api/anime/")) return null;
+
+  if (url.pathname === "/api/anime/stream-proxy") return handleStreamProxy(request);
+  if (request.method !== "GET") return error(405, "METHOD_NOT_ALLOWED", "Anime API endpoints only accept GET requests.");
+
+  const episodesMatch = url.pathname.match(/^\/api\/anime\/episodes\/(\d+)\/?$/);
+  if (episodesMatch) return handleEpisodes(episodesMatch[1]);
+
+  if (url.pathname === "/api/anime/stream"
+    && url.searchParams.get("provider") === "animeparadise") return handleStream(request);
+
+  return null;
+}

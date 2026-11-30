@@ -512,3 +512,27 @@ export async function handleKitsuRequest(request: Request): Promise<Response | n
 
   return null;
 }
+
+
+/**
+ * Internal metadata lookup used by content-provider adapters.
+ * This deliberately reuses the same Kitsu-first + ARM-fallback path as
+ * the public detail route, so playback never needs AniList GraphQL.
+ */
+export async function getKitsuAnimeForPlayback(kitsuId: string): Promise<Record<string, unknown> | null> {
+  if (!/^\d+$/.test(kitsuId)) return null;
+  const result = await requestKitsu(
+    `anime/${encodeURIComponent(kitsuId)}`,
+    new URLSearchParams({ include: "mappings,categories" }),
+  );
+  if (result.status < 200 || result.status >= 300) return null;
+
+  const anime = normalizeKitsuAnime(result.payload.data, asArray(result.payload.included));
+  if (!anime) return null;
+  const ids = await resolveKitsuExternalIds(kitsuId, {
+    anilistId: text(anime.anilistId),
+    malId: text(anime.malId),
+    anidbId: text(anime.anidbId),
+  });
+  return { ...anime, ...ids };
+}

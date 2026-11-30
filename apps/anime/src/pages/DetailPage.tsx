@@ -23,14 +23,11 @@ export function DetailPage() {
           <p className="anime-detail-description">{anime.description ? stripHtml(anime.description) : "Synopsis not available from Kitsu."}</p>
           <div className="anime-genre-list">{anime.genres.map((genre) => <span key={genre}>{genre}</span>)}</div>
           <div className="anime-hero__actions">
-            {anime.anilistId
-              ? <Link className="anime-button anime-button--primary" to={`/watch/${anime.id}/1?anilistId=${encodeURIComponent(anime.anilistId)}`}>Episode guide</Link>
-              : <span className="anime-button anime-button--secondary" aria-disabled="true" title="No AniList cross-reference is available for this title">Episode guide unavailable</span>}
+            <Link className="anime-button anime-button--primary" to={`/watch/${anime.id}/1`}>Watch episodes</Link>
             <Link className="anime-button anime-button--secondary" to="/browse">Browse more</Link>
             {anime.siteUrl && <a className="anime-button anime-button--secondary" href={anime.siteUrl} target="_blank" rel="noreferrer">Kitsu page</a>}
           </div>
           {anime.mappingSource && <p className="anime-note">ID mapping source: {anime.mappingSource === "kitsu+arm" ? "Kitsu + ARM" : anime.mappingSource.toUpperCase()}</p>}
-          {!anime.anilistId && <p className="anime-note">No AniList compatibility ID was found in Kitsu or ARM, so the current Miruro episode lookup is unavailable for this title.</p>}
         </div>
       </section>
     </>}

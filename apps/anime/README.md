@@ -2,25 +2,54 @@
 
 Independent React/Vite application and Cloudflare Worker for Kairo Anime.
 
-## Kitsu catalogue and Cloudflare-only Miruro playback architecture
+## Catalogue and ID architecture
 
-Kairo deploys the upstream Miruro API as its own Cloudflare Worker named `miruro-api`. The Anime Worker calls Miruro through a Cloudflare **Service Binding** named `MIRURO_API` for episode lookup and stream resolution. Catalogue search, discovery, seasonal browsing and title details use the public Kitsu JSON:API from the Anime Worker runtime. Requests are server-side; no browser-to-provider calls or VPS are used. The deployment disables the Miruro Worker’s `workers.dev` route, so the API is only reachable through the Service Binding.
+Kitsu is the catalogue authority. Search, discovery, seasonal browsing and title details use the Kitsu JSON:API from the Anime Worker. The browser calls only same-origin `/api/anime/*` routes.
 
-The upstream project documents this deployment command:
+- Kitsu IDs remain the canonical record and route identifiers.
+- Kitsu relationship mappings are preferred. ARM (`arm.haglund.dev`) fills missing AniList, MyAnimeList and AniDB IDs using the Kitsu ID; it is not an AniList API client.
+- AniList IDs are optional compatibility metadata, not catalogue IDs and not required for the default playback path.
+- ARM failures are non-fatal. A Kitsu title can still be browsed and played through a provider that supports title matching.
+- Positive ARM mappings are cached in the Worker isolate for 24 hours; empty results are cached for 6 hours. Successful ARM subrequests use Cloudflare's fetch cache for 6 hours, and non-success responses are not cached.
 
-```bash
-wrangler deploy worker.js --name miruroapi
-```
+No AniList GraphQL or AniList catalogue request is made by the Kitsu + ARM path.
 
-The upstream Worker source is vendored in [`apps/miruro-api`](../miruro-api/README.md), including its MIT license. Its declared API version is `2.3.2`. The Kairo workflow deploys this committed source as `miruro-api` and then deploys the Anime Worker; no runtime Git clone or external API URL is required. The later `v2.3.3` release added direct-embed routes to the Node API but did not include an updated Cloudflare Worker implementation, so it is not used as the Worker source.
+ARM documentation: https://arm.haglund.dev/docs  
+ARM source: https://github.com/BeeeQueue/arm-server
 
-### Automatic deployment
+## Playback architecture
 
-On merge to `main`, `.github/workflows/deploy-anime.yml`:
+### Default provider: AnimeParadise
 
-1. Deploys the committed, vendored Miruro Worker source to Cloudflare as `miruro-api`.
-2. Deploys the Kairo Anime Worker.
-3. Verifies Anime health and smoke-tests live Kitsu catalogue search.
+The default playback adapter is `AnimeParadise` (`api.animeparadise.moe`), a separate content provider from the Kitsu catalogue. It does not require an AniList ID.
+
+1. The Worker loads the Kitsu record using its canonical Kitsu ID.
+2. It searches AnimeParadise using available English/preferred/romaji title variants.
+3. It ranks candidates by normalized title similarity and uses release year and episode count as additional checks. Ambiguous low-confidence matches are rejected rather than silently selecting a different title.
+4. AnimeParadise's native media ID and episode IDs are retained for episode and stream requests.
+5. Stream URLs are resolved on demand. HLS manifests and media segments are requested through a same-origin Worker proxy restricted to HTTPS AnimeParadise hosts; this avoids exposing provider requests directly from the browser and prevents the proxy from becoming an arbitrary URL fetcher.
+
+The watch page uses `hls.js` for browsers without native HLS support. Some provider streams may be short-lived or subject to upstream restrictions. CI has mocked adapter tests; the post-deployment diagnostic checks live episode lookup, stream resolution and retrieval of an HLS manifest for Naruto (Kitsu ID `11`) and Naruto: Shippuden (Kitsu ID `1555`). A successful manifest response is a useful availability check, not a guarantee that every segment will play on every network/device.
+
+AnimeParadise SDK reference: https://github.com/hexxt-git/anime-sdk  
+The upstream SDK documents the REST endpoints and notes that its signed stream links may be requester-IP-bound.
+
+### Legacy Miruro deployment
+
+The vendored Miruro Cloudflare Worker remains deployed behind a Cloudflare Service Binding named `MIRURO_API` for legacy compatibility. It is no longer the default playback provider.
+
+The production diagnostic on 2026-11-30 showed both known AniList compatibility IDs (`20` and `1735`) failing through Miruro with HTTP 502; Miruro reported `All pipe methods failed: direct(Pipe request failed: 404)`. That is why the default path now uses AnimeParadise and provider-native IDs instead of depending on Miruro's AniList-ID lookup.
+
+The Miruro Worker source is vendored in [`apps/miruro-api`](../miruro-api/README.md), including its MIT license. Its declared API version is `2.3.2`. It is still deployed by the Anime workflow, but not used for the default episode/stream routes.
+
+## Deployment
+
+`.github/workflows/deploy-anime.yml`:
+
+1. Runs Anime Worker tests, typechecking and frontend build on pull requests.
+2. On merge to `main`, deploys the vendored legacy Miruro Worker and the separate Anime Worker.
+3. Verifies Anime Worker health and smoke-tests live Kitsu search, detail and seasonal routes.
+4. Performs a non-blocking live AnimeParadise diagnostic for episode lookup, stream resolution and HLS manifest retrieval for Naruto and Naruto: Shippuden.
 
 Only the existing Cloudflare credentials are required in the GitHub `staging` environment:
 
@@ -29,37 +58,14 @@ Only the existing Cloudflare credentials are required in the GitHub `staging` en
 
 No `MIRURO_API_BASE` secret or provider hostname is required.
 
-### Upstream Cloudflare Worker limitations
-
-The upstream Cloudflare Worker implementation is explicitly marked **experimental**. Its release notes list search, suggestions, filter, collections, info, episodes, watch/stream, genres, tags, providers and health endpoints. The release notes say streaming requests may still be blocked and that edge-to-edge access overcoming Miruro's Cloudflare protection is not verified.
-
-The Kairo adapter uses the endpoints available in that Worker release for episode lookup and stream resolution. Routes not included in that release (such as direct embeds, schedule, calendar, detailed characters/staff, relations and recommendations) remain unavailable rather than silently calling the public demo. The watch UI remains an episode guide until playback has been verified end to end.
-
-## Independent cross-catalogue ID mapping
-
-Kitsu remains the catalogue authority. Kitsu relationship mappings are preferred, and the Anime Worker calls the public ARM ID-mapping service only when one or more supported IDs are missing. ARM can supply AniList, MyAnimeList and AniDB IDs from the Kitsu ID without calling AniList GraphQL.
-
-- Kitsu IDs remain the app's canonical record and route identifiers.
-- AniList, MAL and AniDB IDs are optional external compatibility identifiers; they are never substituted for the Kitsu record ID.
-- Kitsu-supplied mappings win. ARM fills only missing values.
-- Positive ARM responses are cached at the Cloudflare edge for 24 hours; empty mapping results are cached for 6 hours. The Worker also coalesces concurrent lookups in the same isolate.
-- ARM lookup failure is non-fatal. Kitsu detail data still loads, and the AniList-based Miruro episode guide remains unavailable only when no AniList compatibility ID can be resolved.
-- No AniList catalogue or GraphQL request is made by this mapping path.
-
-ARM is an external best-effort dependency, not a service hosted by Kairo. Its API documentation is at https://arm.haglund.dev/docs and its source project is https://github.com/BeeeQueue/arm-server.
-
-## Playback migration status
-
-Miruro remains the active playback adapter for now. Its current episode/stream contract accepts AniList IDs, so the Worker passes the optional compatibility ID rather than a Kitsu ID. The deployment workflow now records a non-blocking live episode lookup diagnostic using a known mapped title. The independent anime-sdk providers are not enabled in production yet; they need Cloudflare runtime and live-provider verification before replacing Miruro.
-
 ## Implemented catalogue
 
-- Kitsu-backed search, discovery, seasonal browsing and title details through the Anime Worker; the browser calls only same-origin `/api/anime/*` endpoints.
-- Search with pagination (Kitsu maximum page size 20), popularity/rating-ranked collections, upcoming/recent collections, genre/category filters and seasonal views.
-- Kitsu IDs are used as catalogue/detail identifiers. Kitsu external mappings are retained separately; missing AniList, MAL and AniDB IDs are filled by ARM when available. The AniList ID is passed to Miruro only for episode and stream lookups.
-- Common Anime model used by cards, discovery rails and details.
-- Input validation, 12-second timeout, sanitized downstream errors and catalogue cache hints.
-- Unit/contract tests for response normalization, service binding and invalid requests.
+- Kitsu-backed search, discovery, seasonal browsing and title details through the Anime Worker.
+- Pagination (Kitsu maximum page size 20), popularity/rating-ranked collections, upcoming/recent collections, genre/category filters and seasonal views.
+- Optional AniList, MAL and AniDB compatibility IDs from Kitsu mappings and ARM fallback.
+- AnimeParadise playback adapter with native provider IDs, episode listing, on-demand stream resolution and a restricted same-origin HLS proxy.
+- Input validation, request timeouts, sanitized downstream errors and catalogue cache hints.
+- Unit/contract tests for response normalization, Kitsu/ARM mapping, AnimeParadise title matching, episode lookup, stream resolution, HLS proxy rewriting and invalid requests.
 
 ## Current account boundary
 
@@ -76,8 +82,8 @@ npm run build
 npm run dev
 ```
 
-Vite runs at `http://localhost:5174`. Kitsu catalogue requests are made by the Anime Worker. To test episode lookup locally, run the vendored Miruro Worker in a separate Wrangler process and configure the local service binding.
+Vite runs at `http://localhost:5174`. Provider calls are made by the Anime Worker. Run `npm run dev:worker` to test the Worker locally with Wrangler.
 
 ## Deployment
 
-The GitHub workflow tests Anime changes on pull requests. On merge to `main`, it deploys the vendored Miruro Worker and the separate Anime Worker, then smoke-tests live Kitsu catalogue search. Kairo remains on its own `kairo` Worker.
+The GitHub workflow tests Anime changes on pull requests. On merge to `main`, it deploys the Anime Worker and legacy Miruro Worker, then runs catalogue and non-blocking playback smoke tests. Kairo remains on its own `kairo` Worker.

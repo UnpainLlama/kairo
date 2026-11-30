@@ -1,4 +1,4 @@
-name: Deploy KAIRO Anime and Miruro API Workers
+name: Deploy KAIRO Anime and Legacy Miruro Worker
 
 on:
   pull_request:
@@ -47,7 +47,7 @@ jobs:
         run: node --input-type=module --check < apps/miruro-api/worker.js
 
   deploy:
-    name: Deploy Miruro API and Anime Workers
+    name: Deploy Anime and legacy Miruro Workers
     needs: verify
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
@@ -145,19 +145,37 @@ jobs:
           cat kitsu-detail.json
           cat kitsu-seasonal.json
 
-      - name: Diagnose Miruro episode lookup through AniList compatibility IDs
+      - name: Smoke-test independent AnimeParadise playback
         shell: bash
         run: |
           set -u
           base="https://anime.unpainllama.workers.dev/api/anime"
-          for anime_id in 20 1735; do
-            file="miruro-episodes-$anime_id.json"
-            code=$(curl --silent --show-error -o "$file" -w '%{http_code}' "$base/episodes/$anime_id" || true)
-            if [ "$code" = "200" ] && jq -e '.success == true' "$file" >/dev/null 2>&1; then
-              echo "Miruro episode lookup succeeded for AniList compatibility ID $anime_id."
-              jq '{success, dataType:(.data|type), providerNames:((.data.providers // .data.results.providers // {})|keys)}' "$file" || cat "$file"
+          for kitsu_id in 11 1555; do
+            episodes_file="animeparadise-episodes-$kitsu_id.json"
+            episodes_code=$(curl --silent --show-error --max-time 40 -o "$episodes_file" -w '%{http_code}' "$base/episodes/$kitsu_id" || true)
+            if [ "$episodes_code" != "200" ] || ! jq -e '.success == true and .data.provider == "animeparadise" and (.data.episodes | type == "array" and length > 0)' "$episodes_file" >/dev/null 2>&1; then
+              echo "::warning::AnimeParadise episode lookup did not return episodes for Kitsu ID $kitsu_id (HTTP $episodes_code). Playback diagnostic is non-blocking."
+              cat "$episodes_file" || true
+              continue
+            fi
+
+            media_id="$(jq -r '.data.mediaId' "$episodes_file")"
+            episode_id="$(jq -r '.data.episodes[0].id' "$episodes_file")"
+            stream_file="animeparadise-stream-$kitsu_id.json"
+            stream_code=$(curl --silent --show-error --max-time 40 -o "$stream_file" -w '%{http_code}' --get --data-urlencode "provider=animeparadise" --data-urlencode "mediaId=$media_id" --data-urlencode "episodeId=$episode_id" "$base/stream" || true)
+            if [ "$stream_code" != "200" ] || ! jq -e '.success == true and (.data.url | type == "string" and length > 0)' "$stream_file" >/dev/null 2>&1; then
+              echo "::warning::AnimeParadise stream resolution failed for Kitsu ID $kitsu_id (HTTP $stream_code). Playback diagnostic is non-blocking."
+              cat "$stream_file" || true
+              continue
+            fi
+
+            proxy_url="$(jq -r '.data.url' "$stream_file")"
+            manifest_file="animeparadise-manifest-$kitsu_id.m3u8"
+            manifest_code=$(curl --silent --show-error --max-time 45 -o "$manifest_file" -w '%{http_code}' "$proxy_url" || true)
+            if [ "$manifest_code" = "200" ] && grep -q '^#EXTM3U' "$manifest_file"; then
+              episode_count="$(jq '.data.episodes | length' "$episodes_file")"
+              echo "AnimeParadise returned $episode_count episodes and a valid HLS manifest for Kitsu ID $kitsu_id."
             else
-              echo "::warning::Miruro episode lookup did not return a successful payload for AniList compatibility ID $anime_id (HTTP $code). This diagnostic does not block deployment."
-              cat "$file" || true
+              echo "::warning::AnimeParadise HLS manifest was not playable through the same-origin proxy for Kitsu ID $kitsu_id (HTTP $manifest_code). Playback diagnostic is non-blocking."
             fi
           done
