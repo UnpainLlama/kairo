@@ -61,11 +61,11 @@ The GitHub `staging` environment requires these secrets:
 
 The deploy workflow uploads the AnimeSchedule token to the `anime` Worker as an encrypted Cloudflare secret. No `MIRURO_API_BASE` secret or provider hostname is required.
 
-The `staging` GitHub environment also requires `ANIMESCHEDULE_API_TOKEN`. The Anime deployment uploads it to the `anime` Cloudflare Worker as an encrypted Worker secret; it is never stored in Wrangler vars or sent to the browser. The AnimeSchedule adapter is currently disabled by `ANIMESCHEDULE_CATALOGUE_ENABLED=false` until the intended catalogue use is cleared with AnimeSchedule. The existing Kitsu catalogue and AnimeParadise playback remain active.
+The deploy workflow uploads `ANIMESCHEDULE_API_TOKEN` to the `anime` Worker as an encrypted Cloudflare secret. No `MIRURO_API_BASE` secret or provider hostname is required. The integration is disabled by `ANIMESCHEDULE_CATALOGUE_ENABLED=false` while its intended catalogue use is being reviewed. The existing Kitsu catalogue and AnimeParadise playback remain active.
 
 ## AnimeSchedule integration foundation
 
-A server-side AnimeSchedule v3 adapter is available at `/api/animeschedule/*` for catalogue, detail, category and timetable contract testing. It requires the `ANIMESCHEDULE_API_TOKEN` Worker secret and the explicit `ANIMESCHEDULE_CATALOGUE_ENABLED=true` switch. The switch remains false by default; no frontend route uses AnimeSchedule yet. This avoids changing the live catalogue before its terms/permission review. The timetable adapter defaults to `Africa/Johannesburg` and preserves AnimeSchedule route slugs plus external AniList, MAL, AniDB and Kitsu IDs.
+A server-side AnimeSchedule v3 adapter is available at `/api/anime/animeschedule/*` for catalogue, detail, category and timetable contract testing. It requires the `ANIMESCHEDULE_API_TOKEN` Worker secret and the explicit `ANIMESCHEDULE_CATALOGUE_ENABLED=true` switch. The switch remains false by default; no frontend route uses AnimeSchedule yet. This avoids changing the live catalogue before its terms/permission review. The timetable adapter defaults to `Africa/Johannesburg` and preserves AnimeSchedule route slugs plus external AniList, MAL, AniDB and Kitsu IDs.
 
 AnimeSchedule requires visible credit/link when its API is used. Add the attribution to the Anime UI before enabling the provider.
 
