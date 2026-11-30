@@ -54,6 +54,16 @@ function includedRecords() {
       attributes: { externalSite: "anilist/anime", externalId: "20" },
     },
     {
+      id: "mapping-mal",
+      type: "mappings",
+      attributes: { externalSite: "myanimelist/anime", externalId: "20" },
+    },
+    {
+      id: "mapping-anidb",
+      type: "mappings",
+      attributes: { externalSite: "anidb", externalId: "1" },
+    },
+    {
       id: "category-1",
       type: "categories",
       attributes: { title: "Action", slug: "action" },
