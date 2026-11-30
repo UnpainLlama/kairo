@@ -43,6 +43,8 @@ export default {
           service: "kairo-anime",
           status: "ok",
           environment: env.APP_ENV ?? "unknown",
+          catalogueProvider: "kitsu",
+          playbackProvider: "miruro",
           miruroConfigured: Boolean(env.MIRURO_API),
         },
       });
