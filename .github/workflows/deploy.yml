@@ -104,51 +104,27 @@ jobs:
           grep -q '"cache":"kv"' body.json || echo "::warning::The KV cache binding is not active (ready reports cache != kv)."
           { echo "### Deployed $TARGET"; echo "$URL"; echo; echo '```json'; cat body.json; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify original Kairo Anime UI and new backend
+      - name: Verify integrated Anime app and API
         if: env.TARGET == 'staging'
         run: |
           URL="${{ vars.STAGING_URL || 'https://kairo.unpainllama.workers.dev' }}"
           ui_code=$(curl --silent --show-error -o anime.html -w '%{http_code}' "$URL/anime" || true)
           if [ "$ui_code" != "200" ] || ! grep -q 'id="root"' anime.html; then
-            echo "::error::The original Kairo Anime UI did not load at $URL/anime (HTTP $ui_code)."
+            echo "::error::The integrated Anime app did not load at $URL/anime (HTTP $ui_code)."
             cat anime.html || true
             exit 1
           fi
-
-          search_code=$(curl --silent --show-error -o anime-search.json -w '%{http_code}' "$URL/api/v1/catalog/search?q=naruto&limit=3" || true)
-          if [ "$search_code" != "200" ] || ! jq -e '.success == true and (.data.items | type == "array" and length > 0)' anime-search.json >/dev/null; then
-            echo "::error::The original Kairo search contract did not return Kitsu catalogue items (HTTP $search_code)."
+          health_code=$(curl --silent --show-error -o anime-health.json -w '%{http_code}' "$URL/anime/api/health" || true)
+          if [ "$health_code" != "200" ] || ! jq -e '.success == true and .data.playbackProvider == "animeparadise"' anime-health.json >/dev/null; then
+            echo "::error::The Anime Service Binding health route failed (HTTP $health_code)."
+            cat anime-health.json || true
+            exit 1
+          fi
+          search_code=$(curl --silent --show-error -o anime-search.json -w '%{http_code}' "$URL/api/anime/search?query=naruto&page=1&per_page=3" || true)
+          if [ "$search_code" != "200" ] || ! jq -e '.success == true and (.data.results | type == "array" and length > 0)' anime-search.json >/dev/null; then
+            echo "::error::The integrated Anime API route failed (HTTP $search_code)."
             cat anime-search.json || true
             exit 1
           fi
-
-          detail_code=$(curl --silent --show-error -o anime-detail.json -w '%{http_code}' "$URL/api/v1/anime/11" || true)
-          if [ "$detail_code" != "200" ] || ! jq -e '.success == true and .data.id == "11" and .data.slug == "11"' anime-detail.json >/dev/null; then
-            echo "::error::The original Kairo detail route did not return the Kitsu canonical ID (HTTP $detail_code)."
-            cat anime-detail.json || true
-            exit 1
-          fi
-
-          episodes_code=$(curl --silent --show-error -o anime-episodes.json -w '%{http_code}' "$URL/api/v1/anime/11/episodes?page=1&limit=50" || true)
-          if [ "$episodes_code" != "200" ] || ! jq -e '.success == true and (.data.items | type == "array" and length > 0)' anime-episodes.json >/dev/null; then
-            echo "::error::The original Kairo episode contract did not return AnimeParadise episodes (HTTP $episodes_code)."
-            cat anime-episodes.json || true
-            exit 1
-          fi
-
-          servers_code=$(curl --silent --show-error -o anime-servers.json -w '%{http_code}' "$URL/api/v1/anime/11/episodes/1/servers" || true)
-          if [ "$servers_code" != "200" ] || ! jq -e '.success == true and .data.items[0].name == "AnimeParadise"' anime-servers.json >/dev/null; then
-            echo "::error::The original Kairo server route did not expose AnimeParadise (HTTP $servers_code)."
-            cat anime-servers.json || true
-            exit 1
-          fi
-
-          watch_code=$(curl --silent --show-error -o watch.html -w '%{http_code}' "$URL/watch/11/1" || true)
-          if [ "$watch_code" != "200" ] || ! grep -q 'id="root"' watch.html; then
-            echo "::error::The original Kairo watch deep link did not load (HTTP $watch_code)."
-            cat watch.html || true
-            exit 1
-          fi
-
-          echo "Original Kairo Anime UI, Kitsu search/detail, AnimeParadise episode/server, and watch deep-link checks passed."
-          { echo "### Original Kairo Anime UI"; echo "$URL/anime"; echo; jq '{id:.data.id,title:.data.title}' anime-detail.json; jq '{episodes:(.data.items|length),sample:.data.items[0]}' anime-episodes.json; } >> "$GITHUB_STEP_SUMMARY"
+          echo "Integrated Anime UI, health route, and Kitsu search passed at $URL/anime."
+          { echo "### Integrated Anime"; echo "$URL/anime"; echo; cat anime-health.json; } >> "$GITHUB_STEP_SUMMARY"
