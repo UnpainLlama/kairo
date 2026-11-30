@@ -1,6 +1,7 @@
 import { handleMiruroRequest } from "./miruro";
 import { handleKitsuRequest } from "./kitsu";
 import { handleAnimeParadiseRequest } from "./animeparadise";
+import { handleAnimeScheduleRequest } from "./animeschedule";
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>;
@@ -9,6 +10,8 @@ interface AssetsBinding {
 interface Env {
   ASSETS: AssetsBinding;
   APP_ENV?: string;
+  ANIMESCHEDULE_API_TOKEN?: string;
+  ANIMESCHEDULE_CATALOGUE_ENABLED?: string;
   MIRURO_API?: {
     fetch(request: Request): Promise<Response>;
   };
@@ -58,6 +61,8 @@ export default {
           status: "ok",
           environment: env.APP_ENV ?? "unknown",
           catalogueProvider: "kitsu",
+          animeScheduleConfigured: Boolean(env.ANIMESCHEDULE_API_TOKEN?.trim()),
+          animeScheduleEnabled: env.ANIMESCHEDULE_CATALOGUE_ENABLED === "true",
           idMappingProvider: "kitsu+arm-fallback",
           playbackProvider: "animeparadise",
           playbackIdNamespace: "kitsu-canonical",
@@ -66,6 +71,9 @@ export default {
         },
       });
     }
+
+    const animeScheduleResponse = await handleAnimeScheduleRequest(request, env);
+    if (animeScheduleResponse) return animeScheduleResponse;
 
     const kitsuResponse = await handleKitsuRequest(request);
     if (kitsuResponse) return kitsuResponse;
