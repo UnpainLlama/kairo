@@ -1,5 +1,4 @@
 import { handleMiruroRequest } from "./miruro";
-import { runKitsuProbe } from "./kitsu-probe";
 
 interface AssetsBinding {
   fetch(request: Request): Promise<Response>;
@@ -8,7 +7,6 @@ interface AssetsBinding {
 interface Env {
   ASSETS: AssetsBinding;
   APP_ENV?: string;
-  KITSU_PROBE_KEY?: string;
   MIRURO_API?: {
     fetch(request: Request): Promise<Response>;
   };
@@ -47,25 +45,6 @@ export default {
           miruroConfigured: Boolean(env.MIRURO_API),
         },
       });
-    }
-
-    if (url.pathname === "/api/_diagnostics/kitsu-live") {
-      if (request.method !== "GET") {
-        return jsonResponse({
-          success: false,
-          error: { code: "METHOD_NOT_ALLOWED", message: "Use GET for this diagnostic." },
-        }, 405);
-      }
-
-      const configuredKey = env.KITSU_PROBE_KEY;
-      if (!configuredKey || request.headers.get("Authorization") !== `Bearer ${configuredKey}`) {
-        return jsonResponse({
-          success: false,
-          error: { code: "NOT_FOUND", message: "This endpoint does not exist." },
-        }, 404);
-      }
-
-      return runKitsuProbe();
     }
 
     const animeResponse = await handleMiruroRequest(request, env);
