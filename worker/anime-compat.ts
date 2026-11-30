@@ -305,19 +305,16 @@ export async function handleKairoAnimeApi(
     return catalogue(url, service, "browse/recent", collectionQuery(source));
   }
 
-  const idMatch = path.match(/^anime\/(\d+)(?:\/(metadata|related|episodes(?:\/(\d+)\/servers(?:\/([^/]+)\/playback)?)?))?$/);
-  if (!idMatch) return failure(404, "RESOURCE_NOT_FOUND", "The requested Anime route does not exist.");
-
-  const id = idMatch[1];
-  const suffix = idMatch[2] ?? "";
-
-  if (!suffix) {
-    const found = await detail(url, service, id);
+  const detailMatch = path.match(/^anime\\/(\\d+)$/);
+  if (detailMatch) {
+    const found = await detail(url, service, detailMatch[1]);
     if (!found.data) return backendFailure(found.result);
     return envelope(detailsRecord(found.data), { provider: "kitsu" });
   }
 
-  if (suffix === "metadata") {
+  const metadataMatch = path.match(/^anime\\/(\\d+)\\/metadata$/);
+  if (metadataMatch) {
+    const id = metadataMatch[1];
     const found = await detail(url, service, id);
     if (!found.data) return backendFailure(found.result);
     const mapped = detailsRecord(found.data);
@@ -340,7 +337,9 @@ export async function handleKairoAnimeApi(
     }, { provider: "kitsu" });
   }
 
-  if (suffix === "related") {
+  const relatedMatch = path.match(/^anime\\/(\\d+)\\/related$/);
+  if (relatedMatch) {
+    const id = relatedMatch[1];
     const found = await detail(url, service, id);
     if (!found.data) return backendFailure(found.result);
     const genre = array(found.data.genres).find((value): value is string => typeof value === "string");
@@ -349,42 +348,50 @@ export async function handleKairoAnimeApi(
     const result = await catalogue(url, service, "browse", query);
     if (!result.ok) return result;
     const payload = await result.json() as { data?: { items?: JsonRecord[] } };
-    return envelope({ items: (payload.data?.items ?? []).filter((item) => item.id !== id).slice(0, 12) }, { count: payload.data?.items?.length ?? 0 });
+    const items = (payload.data?.items ?? []).filter((item) => item.id !== id).slice(0, 12);
+    return envelope({ items }, { count: items.length });
   }
 
-  const episodeNumber = idMatch[3];
-  const serverId = idMatch[4];
-
-  if (suffix === "episodes" && !episodeNumber) {
+  const episodesMatch = path.match(/^anime\\/(\\d+)\\/episodes$/);
+  if (episodesMatch) {
+    const id = episodesMatch[1];
     const listing = await episodesFor(url, service, id);
     if (listing.result.status < 200 || listing.result.status >= 300 || listing.result.payload.success !== true) return backendFailure(listing.result);
     const items = listing.items.map((item) => mapEpisode(item, id));
-    return envelope({ items }, { page: 1, limit: items.length, total: items.length, hasNextPage: false });
+    const page = Math.max(1, Number(source.get("page") ?? "1") || 1);
+    const limit = Math.min(100, Math.max(1, Number(source.get("limit") ?? "50") || 50));
+    const start = (page - 1) * limit;
+    const sliced = items.slice(start, start + limit);
+    return envelope({ items: sliced }, {
+      page, limit, total: items.length, hasNextPage: start + limit < items.length,
+    });
   }
-  if (suffix === "episodes" && episodeNumber && !serverId) {
+
+  const serversMatch = path.match(/^anime\\/(\\d+)\\/episodes\\/(\\d+)\\/servers$/);
+  if (serversMatch) {
+    const [, id, rawEpisode] = serversMatch;
     const listing = await episodesFor(url, service, id);
     if (listing.result.status < 200 || listing.result.status >= 300 || listing.result.payload.success !== true) return backendFailure(listing.result);
-    const episode = listing.items.find((item) => number(item.number) === Number(episodeNumber));
+    const episode = listing.items.find((item) => number(item.number) === Number(rawEpisode));
     if (!episode || !string(episode.id)) return failure(404, "EPISODE_NOT_FOUND", "The requested episode is not available.");
     return envelope({ items: [{ id: string(episode.id), type: "sub", name: "AnimeParadise" }] }, { count: 1 });
   }
 
-  if (suffix === "episodes" && episodeNumber && serverId !== undefined) {
-    let decodedServerId = serverId;
-    try { decodedServerId = decodeURIComponent(serverId); } catch { return failure(400, "INVALID_SERVER", "The selected AnimeParadise episode ID is invalid."); }
+  const playbackMatch = path.match(/^anime\\/(\\d+)\\/episodes\\/(\\d+)\\/servers\\/([^/]+)\\/playback$/);
+  if (playbackMatch) {
+    const [, id, rawEpisode, rawServerId] = playbackMatch;
+    let serverId: string;
+    try { serverId = decodeURIComponent(rawServerId); }
+    catch { return failure(400, "INVALID_SERVER", "The selected AnimeParadise episode ID is invalid."); }
     const listing = await episodesFor(url, service, id);
     if (listing.result.status < 200 || listing.result.status >= 300 || listing.result.payload.success !== true) return backendFailure(listing.result);
-    const episode = listing.items.find((item) => number(item.number) === Number(episodeNumber) && string(item.id) === decodedServerId);
+    const episode = listing.items.find((item) => number(item.number) === Number(rawEpisode) && string(item.id) === serverId);
     if (!episode) return failure(404, "EPISODE_NOT_FOUND", "The selected episode is no longer available.");
-    const query = new URLSearchParams({
-      provider: "animeparadise",
-      mediaId: listing.mediaId,
-      episodeId: decodedServerId,
-    });
+    const query = new URLSearchParams({ provider: "animeparadise", mediaId: listing.mediaId, episodeId: serverId });
     const stream = await backendGet(service, url, "stream", query);
     if (stream.status < 200 || stream.status >= 300 || stream.payload.success !== true) return backendFailure(stream);
     const streamUrl = string(record(stream.payload.data).url);
-    if (!streamUrl || !/^https:\/\//i.test(streamUrl)) return failure(502, "INVALID_STREAM_URL", "AnimeParadise did not return a secure HLS stream URL.");
+    if (!streamUrl || !/^https:\\/\\//i.test(streamUrl)) return failure(502, "INVALID_STREAM_URL", "AnimeParadise did not return a secure HLS stream URL.");
     return envelope({
       source: { provider: "AnimeParadise", protocol: "hls", manifestUrl: streamUrl },
       urlValidated: true,
