@@ -35,11 +35,11 @@ export default {
     if (url.hostname === "anime.unpainllama.workers.dev" && !url.pathname.startsWith("/api/")) {
       const destination = new URL(request.url);
       destination.hostname = "kairo.unpainllama.workers.dev";
-      // Preserve paths already used by the original Kairo React app:
-      // /anime/:id, /watch/:id/:episode, /browse/* and /search.
-      destination.pathname = url.pathname === "/" || url.pathname === "/anime"
+      destination.pathname = url.pathname === "/"
         ? "/anime"
-        : url.pathname;
+        : url.pathname === "/anime" || url.pathname.startsWith("/anime/")
+          ? url.pathname
+          : "/anime" + url.pathname;
       return Response.redirect(destination.toString(), 308);
     }
 
