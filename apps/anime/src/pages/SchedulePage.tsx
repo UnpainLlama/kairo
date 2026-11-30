@@ -95,7 +95,7 @@ function episodeLabel(event: TimetableEvent): string {
 export function SchedulePage() {
   const [weekOffset, setWeekOffset] = useState(0);
   const [filter, setFilter] = useState<"All" | "Sub" | "Dub">("All");
-  const [selectedDay, setSelectedDay] = useState(() => dateKey(getWeekDays(0)[new Date().getDay() === 0 ? 6 : (new Date().getDay() + 6) % 7]!.date));
+  const todayKey = dateKey(new Date());\n  const [selectedDay, setSelectedDay] = useState(todayKey);
   const days = useMemo(() => getWeekDays(weekOffset), [weekOffset]);
   const activeDay = days.find((day) => day.key === selectedDay) ?? days[0]!;
   const week = isoWeek(days[0]!.date);
@@ -135,7 +135,7 @@ export function SchedulePage() {
             <button type="button" aria-label="Previous week" onClick={() => setWeekOffset((value) => value - 1)}><ChevronLeft size={17} /></button>
             <strong>{isCurrentWeek ? "This week" : range}</strong>
             <button type="button" aria-label="Next week" onClick={() => setWeekOffset((value) => value + 1)}><ChevronRight size={17} /></button>
-            {!isCurrentWeek && <button className="anime-schedule-today" type="button" onClick={() => { setWeekOffset(0); setSelectedDay(dateKey(getWeekDays(0)[(new Date().getDay() + 6) % 7]!.date)); }}>Today</button>}
+            {!isCurrentWeek && <button className="anime-schedule-today" type="button" onClick={() => { setWeekOffset(0); setSelectedDay(todayKey); }}>Today</button>}
           </div>
         </div>
       </div>
@@ -143,7 +143,7 @@ export function SchedulePage() {
       <div className="anime-schedule-layout">
         <nav className="anime-schedule-days" aria-label="Select day">
           {days.map((day) => <button key={day.key} className={activeDay.key === day.key ? "is-active" : ""} type="button" onClick={() => setSelectedDay(day.key)}>
-            <span>{day.weekday}</span><strong>{day.full}</strong><small>{day.key === dateKey(getWeekDays(0)[(new Date().getDay() + 6) % 7]!.date) ? "Today" : day.short}</small>
+            <span>{day.weekday}</span><strong>{day.full}</strong><small>{day.key === todayKey ? "Today" : day.short}</small>
           </button>)}
         </nav>
 
