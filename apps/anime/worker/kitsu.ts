@@ -1,6 +1,6 @@
-type JsonRecord = Record<string, unknown>;
-
 import { resolveKitsuExternalIds } from "./mappings";
+
+type JsonRecord = Record<string, unknown>;
 
 const KITSU_BASE_URL = "https://kitsu.io/api/edge/";
 const MAX_PAGE = 500;
@@ -493,7 +493,8 @@ export async function handleKitsuRequest(request: Request): Promise<Response | n
 
   const detailMatch = route.match(/^detail\/(\d+)$/);
   if (detailMatch) {
-    const result = await requestKitsu(`anime/${detailMatch[1]}`, new URLSearchParams({ include: "mappings,categories" }));
+    const id = detailMatch[1];
+    const result = await requestKitsu(`anime/${id}`, new URLSearchParams({ include: "mappings,categories" }));
     if (result.status < 200 || result.status >= 300) return upstreamError(result, "detail");
     const anime = normalizeKitsuAnime(result.payload.data, asArray(result.payload.included));
     if (!anime) return error(404, "KITSU_NOT_FOUND", "The requested anime was not found in Kitsu.");
