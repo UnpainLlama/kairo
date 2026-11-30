@@ -76,6 +76,11 @@ export function normalizeAnime(value: unknown): AnimeTitle | null {
   return {
     id: String(id),
     anilistId: text(item.anilistId),
+    malId: text(item.malId),
+    anidbId: text(item.anidbId),
+    mappingSource: ["kitsu", "arm", "kitsu+arm", "unmapped"].includes(String(item.mappingSource))
+      ? item.mappingSource as AnimeTitle["mappingSource"]
+      : undefined,
     title: titleInfo.title,
     romajiTitle: titleInfo.romaji,
     nativeTitle: titleInfo.native,

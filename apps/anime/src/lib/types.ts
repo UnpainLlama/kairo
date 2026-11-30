@@ -9,6 +9,11 @@ export type AnimeTitle = {
   id: string;
   /** AniList ID used only when resolving Miruro episodes and streams. */
   anilistId?: string;
+  /** MyAnimeList ID, resolved for other independent metadata/playback providers. */
+  malId?: string;
+  /** AniDB ID, resolved for other independent metadata/playback providers. */
+  anidbId?: string;
+  mappingSource?: "kitsu" | "arm" | "kitsu+arm" | "unmapped";
   title: string;
   romajiTitle?: string;
   nativeTitle?: string;

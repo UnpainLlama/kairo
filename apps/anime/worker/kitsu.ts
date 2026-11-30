@@ -1,3 +1,5 @@
+import { resolveKitsuExternalIds } from "./mappings";
+
 type JsonRecord = Record<string, unknown>;
 
 const KITSU_BASE_URL = "https://kitsu.io/api/edge/";
@@ -127,21 +129,37 @@ function seasonFromDate(value: unknown): string | undefined {
   return undefined;
 }
 
-function mappedAniListId(anime: JsonRecord, included: unknown[]): string | undefined {
+function mappedExternalId(
+  anime: JsonRecord,
+  included: unknown[],
+  acceptedSites: string[],
+): string | undefined {
   const relationship = asRecord(asRecord(anime.relationships).mappings);
-  const references = asArray(relationship.data)
+  const references = new Set(asArray(relationship.data)
     .map(asRecord)
     .filter((item) => item.type === "mappings")
-    .map((item) => String(item.id ?? ""));
+    .map((item) => String(item.id ?? "")));
   for (const candidate of included) {
     const mapping = asRecord(candidate);
-    if (mapping.type !== "mappings" || !references.includes(String(mapping.id ?? ""))) continue;
+    if (mapping.type !== "mappings" || !references.has(String(mapping.id ?? ""))) continue;
     const attributes = asRecord(mapping.attributes);
     const site = String(attributes.externalSite ?? "").toLowerCase();
     const externalId = String(attributes.externalId ?? "").trim();
-    if ((site === "anilist/anime" || site === "anilist") && /^\d+$/.test(externalId)) return externalId;
+    if (acceptedSites.includes(site) && /^\d+$/.test(externalId) && Number(externalId) > 0) return externalId;
   }
   return undefined;
+}
+
+function mappedExternalIds(anime: JsonRecord, included: unknown[]): {
+  anilistId?: string;
+  malId?: string;
+  anidbId?: string;
+} {
+  return {
+    anilistId: mappedExternalId(anime, included, ["anilist/anime", "anilist"]),
+    malId: mappedExternalId(anime, included, ["myanimelist/anime", "myanimelist", "mal/anime", "mal"]),
+    anidbId: mappedExternalId(anime, included, ["anidb/anime", "anidb"]),
+  };
 }
 
 function relatedNames(anime: JsonRecord, included: unknown[]): string[] {
@@ -186,10 +204,11 @@ function normalizeKitsuAnime(value: unknown, included: unknown[]): JsonRecord | 
   const poster = asRecord(attributes.posterImage);
   const cover = asRecord(attributes.coverImage);
   const averageRating = numeric(attributes.averageRating);
+  const externalIds = mappedExternalIds(anime, included);
 
   return {
     id,
-    anilistId: mappedAniListId(anime, included),
+    ...externalIds,
     title: {
       english: text(titles.en) ?? canonicalTitle,
       romaji: text(titles.en_jp),
@@ -474,11 +493,17 @@ export async function handleKitsuRequest(request: Request): Promise<Response | n
 
   const detailMatch = route.match(/^detail\/(\d+)$/);
   if (detailMatch) {
-    const result = await requestKitsu(`anime/${detailMatch[1]}`, new URLSearchParams({ include: "mappings,categories" }));
+    const id = detailMatch[1];
+    const result = await requestKitsu(`anime/${id}`, new URLSearchParams({ include: "mappings,categories" }));
     if (result.status < 200 || result.status >= 300) return upstreamError(result, "detail");
     const anime = normalizeKitsuAnime(result.payload.data, asArray(result.payload.included));
     if (!anime) return error(404, "KITSU_NOT_FOUND", "The requested anime was not found in Kitsu.");
-    return json({ success: true, data: anime }, 200, 180);
+    const resolvedIds = await resolveKitsuExternalIds(id, {
+      anilistId: text(anime.anilistId),
+      malId: text(anime.malId),
+      anidbId: text(anime.anidbId),
+    });
+    return json({ success: true, data: { ...anime, ...resolvedIds } }, 200, 180);
   }
 
   if (route === "random") {

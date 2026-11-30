@@ -35,11 +35,28 @@ The upstream Cloudflare Worker implementation is explicitly marked **experimenta
 
 The Kairo adapter uses the endpoints available in that Worker release for episode lookup and stream resolution. Routes not included in that release (such as direct embeds, schedule, calendar, detailed characters/staff, relations and recommendations) remain unavailable rather than silently calling the public demo. The watch UI remains an episode guide until playback has been verified end to end.
 
+## Independent cross-catalogue ID mapping
+
+Kitsu remains the catalogue authority. Kitsu relationship mappings are preferred, and the Anime Worker calls the public ARM ID-mapping service only when one or more supported IDs are missing. ARM can supply AniList, MyAnimeList and AniDB IDs from the Kitsu ID without calling AniList GraphQL.
+
+- Kitsu IDs remain the app's canonical record and route identifiers.
+- AniList, MAL and AniDB IDs are optional external compatibility identifiers; they are never substituted for the Kitsu record ID.
+- Kitsu-supplied mappings win. ARM fills only missing values.
+- Positive ARM responses are cached at the Cloudflare edge for 24 hours; empty mapping results are cached for 6 hours. The Worker also coalesces concurrent lookups in the same isolate.
+- ARM lookup failure is non-fatal. Kitsu detail data still loads, and the AniList-based Miruro episode guide remains unavailable only when no AniList compatibility ID can be resolved.
+- No AniList catalogue or GraphQL request is made by this mapping path.
+
+ARM is an external best-effort dependency, not a service hosted by Kairo. Its API documentation is at https://arm.haglund.dev/docs and its source project is https://github.com/BeeeQueue/arm-server.
+
+## Playback migration status
+
+Miruro remains the active playback adapter for now. Its current episode/stream contract accepts AniList IDs, so the Worker passes the optional compatibility ID rather than a Kitsu ID. The deployment workflow now records a non-blocking live episode lookup diagnostic using a known mapped title. The independent anime-sdk providers are not enabled in production yet; they need Cloudflare runtime and live-provider verification before replacing Miruro.
+
 ## Implemented catalogue
 
 - Kitsu-backed search, discovery, seasonal browsing and title details through the Anime Worker; the browser calls only same-origin `/api/anime/*` endpoints.
 - Search with pagination (Kitsu maximum page size 20), popularity/rating-ranked collections, upcoming/recent collections, genre/category filters and seasonal views.
-- Kitsu IDs are used as catalogue/detail identifiers. The adapter includes AniList mappings when available; the mapping is retained separately as `anilistId` and passed to Miruro only for episode and stream lookups.
+- Kitsu IDs are used as catalogue/detail identifiers. Kitsu external mappings are retained separately; missing AniList, MAL and AniDB IDs are filled by ARM when available. The AniList ID is passed to Miruro only for episode and stream lookups.
 - Common Anime model used by cards, discovery rails and details.
 - Input validation, 12-second timeout, sanitized downstream errors and catalogue cache hints.
 - Unit/contract tests for response normalization, service binding and invalid requests.

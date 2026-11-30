@@ -44,7 +44,9 @@ export default {
           status: "ok",
           environment: env.APP_ENV ?? "unknown",
           catalogueProvider: "kitsu",
+          idMappingProvider: "kitsu+arm-fallback",
           playbackProvider: "miruro",
+          playbackIdNamespace: "anilist-compatibility",
           miruroConfigured: Boolean(env.MIRURO_API),
         },
       });
