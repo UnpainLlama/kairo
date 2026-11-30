@@ -41,6 +41,25 @@ function kitsuDetailResponse() {
   }, { headers: { "Content-Type": "application/vnd.api+json" } });
 }
 
+function kitsuDetailWithoutMappingsResponse() {
+  return Response.json({
+    data: {
+      id: "13",
+      type: "anime",
+      attributes: {
+        canonicalTitle: "Naruto",
+        titles: { en: "Naruto", en_jp: "NARUTO", ja_jp: "ナルト" },
+        startDate: "2002-10-03",
+        episodeCount: 220,
+        episodeLength: 23,
+        subtype: "TV",
+      },
+      relationships: { mappings: { data: [] }, categories: { data: [] } },
+    },
+    included: [],
+  }, { headers: { "Content-Type": "application/vnd.api+json" } });
+}
+
 describe("AnimeParadise independent playback adapter", () => {
   it("matches a Kitsu title and returns provider-native episode IDs", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -84,6 +103,37 @@ describe("AnimeParadise independent playback adapter", () => {
       ],
     });
     expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not require an AniList cross-reference to find playback", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.hostname === "kitsu.io") return kitsuDetailWithoutMappingsResponse();
+      if (url.hostname === "arm.haglund.dev") return new Response("ARM temporarily unavailable", { status: 503 });
+      if (url.hostname === "api.animeparadise.moe" && url.pathname === "/search") {
+        return Response.json({ data: [{ _id: "ap-naruto-no-anilist", title: "Naruto", year: 2002 }] });
+      }
+      if (url.hostname === "api.animeparadise.moe" && url.pathname === "/anime/ap-naruto-no-anilist/episode") {
+        return Response.json({ data: [{ uid: "naruto-no-anilist-ep-1", number: "1", title: "Episode 1" }] });
+      }
+      throw new Error("Unexpected URL: " + url.toString());
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeParadiseRequest(
+      new Request("https://anime.example/api/anime/episodes/13"),
+    );
+    const body = await response?.json() as {
+      success: boolean;
+      data: { provider: string; mappingSource: string; episodes: Array<{ id: string }> };
+    };
+
+    expect(response?.status).toBe(200);
+    expect(body.success).toBe(true);
+    expect(body.data.provider).toBe("animeparadise");
+    expect(body.data.mappingSource).toBe("unmapped");
+    expect(body.data.episodes[0]?.id).toBe("naruto-no-anilist-ep-1");
+    expect(mockFetch.mock.calls.some(([input]) => String(input).includes("graphql.anilist.co"))).toBe(false);
   });
 
   it("resolves a provider-native episode ID into a proxied HLS URL", async () => {
@@ -159,7 +209,7 @@ describe("AnimeParadise independent playback adapter", () => {
     });
     vi.stubGlobal("fetch", mockFetch);
 
-    const response = await handleAnimeParadiseRequest(new Request("https://anime.example/api/anime/episodes/11"));
+    const response = await handleAnimeParadiseRequest(new Request("https://anime.example/api/anime/episodes/12"));
     const body = await response?.json() as { success: boolean; error: { code: string } };
     expect(response?.status).toBe(404);
     expect(body.error.code).toBe("ANIMEPARADISE_NO_MATCH");
