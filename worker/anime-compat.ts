@@ -352,20 +352,15 @@ export async function handleKairoAnimeApi(
     return envelope({ items: (payload.data?.items ?? []).filter((item) => item.id !== id).slice(0, 12) }, { count: payload.data?.items?.length ?? 0 });
   }
 
-  if (suffix === "episodes") {
+  const episodeNumber = idMatch[3];
+  const serverId = idMatch[4];
+
+  if (suffix === "episodes" && !episodeNumber) {
     const listing = await episodesFor(url, service, id);
     if (listing.result.status < 200 || listing.result.status >= 300 || listing.result.payload.success !== true) return backendFailure(listing.result);
     const items = listing.items.map((item) => mapEpisode(item, id));
     return envelope({ items }, { page: 1, limit: items.length, total: items.length, hasNextPage: false });
   }
-
-  if (suffix === "episodes/${number}/servers") {
-    // This literal branch is intentionally unreachable; the route is handled by the regex below.
-    return failure(404, "RESOURCE_NOT_FOUND", "The requested Anime route does not exist.");
-  }
-
-  const episodeNumber = idMatch[3];
-  const serverId = idMatch[4];
   if (suffix.startsWith("episodes/") && episodeNumber && !serverId) {
     const listing = await episodesFor(url, service, id);
     if (listing.result.status < 200 || listing.result.status >= 300 || listing.result.payload.success !== true) return backendFailure(listing.result);
