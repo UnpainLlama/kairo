@@ -186,7 +186,7 @@ function normalizeSubtitles(value: unknown): Array<{ url: string; label: string;
   return array(value).flatMap((entry) => {
     const subtitle = record(entry);
     const url = text(subtitle.url) ?? text(subtitle.src) ?? text(subtitle.file);
-    if (!url || !/^https?:\\/\\//i.test(url)) return [];
+    if (!url || !/^https?:\/\//i.test(url)) return [];
     const label = text(subtitle.label) ?? text(subtitle.name) ?? text(subtitle.language) ?? "Unknown";
     const format = text(subtitle.format) ?? text(subtitle.type);
     return [{
@@ -254,7 +254,7 @@ export async function handleAnimeParadiseRequest(request: Request): Promise<Resp
   if (route === "stream" && url.searchParams.get("provider")?.toLowerCase() === "animeparadise") {
     const kitsuId = url.searchParams.get("kitsuId") ?? "";
     const episodeUid = url.searchParams.get("slug") ?? url.searchParams.get("episodeId") ?? "";
-    if (!/^\\d+$/.test(kitsuId) || !/^[\\p{L}\\p{N}._-]{1,120}$/u.test(episodeUid)) {
+    if (!/^\d+$/.test(kitsuId) || !/^[\p{L}\p{N}._-]{1,120}$/u.test(episodeUid)) {
       return json({ success: false, error: { code: "INVALID_EPISODE", message: "A valid Kitsu ID and AnimeParadise episode ID are required." } }, 400);
     }
 
@@ -268,7 +268,7 @@ export async function handleAnimeParadiseRequest(request: Request): Promise<Resp
     const result = await fetchJson(episodeUrl);
     const episode = record(record(result.body).data).episode;
     const streamLink = text(record(episode).streamLink);
-    if (!result.ok || !streamLink || !/^https?:\\/\\//i.test(streamLink)) return null;
+    if (!result.ok || !streamLink || !/^https?:\/\//i.test(streamLink)) return null;
 
     const streamUrl = new URL("/m3u8", ANIME_PARADISE_STREAM);
     streamUrl.searchParams.set("url", streamLink);
