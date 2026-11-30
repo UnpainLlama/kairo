@@ -12,6 +12,7 @@ interface Env {
   APP_ENV?: string;
   ANIMESCHEDULE_API_TOKEN?: string;
   ANIMESCHEDULE_CATALOGUE_ENABLED?: string;
+  TMDB_ACCESS_TOKEN?: string;
   MIRURO_API?: {
     fetch(request: Request): Promise<Response>;
   };
@@ -60,9 +61,10 @@ export default {
           service: "kairo-anime",
           status: "ok",
           environment: env.APP_ENV ?? "unknown",
-          catalogueProvider: "kitsu",
+          catalogueProvider: env.ANIMESCHEDULE_CATALOGUE_ENABLED === "true" ? "animeschedule" : "kitsu",
           animeScheduleConfigured: Boolean(env.ANIMESCHEDULE_API_TOKEN?.trim()),
           animeScheduleEnabled: env.ANIMESCHEDULE_CATALOGUE_ENABLED === "true",
+          tmdbConfigured: Boolean(env.TMDB_ACCESS_TOKEN?.trim()),
           idMappingProvider: "kitsu+arm-fallback",
           playbackProvider: "animeparadise",
           playbackIdNamespace: "kitsu-canonical",
@@ -78,7 +80,7 @@ export default {
     const kitsuResponse = await handleKitsuRequest(request);
     if (kitsuResponse) return kitsuResponse;
 
-    const providerResponse = await handleAnimeParadiseRequest(request);
+    const providerResponse = await handleAnimeParadiseRequest(request, env);
     if (providerResponse) return providerResponse;
 
     const animeResponse = await handleMiruroRequest(request, env);
