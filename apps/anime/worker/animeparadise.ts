@@ -418,6 +418,9 @@ export async function handleAnimeParadiseRequest(request: Request, env?: AnimeSc
   if (url.pathname === "/api/anime/stream-proxy") return handleStreamProxy(request);
   if (request.method !== "GET") return error(405, "METHOD_NOT_ALLOWED", "Anime API endpoints only accept GET requests.");
 
+  const animeScheduleEpisodesMatch = url.pathname.match(/^\/api\/anime\/episodes\/animeschedule\/([a-z0-9][a-z0-9-]{0,119})\/?$/i);
+  if (animeScheduleEpisodesMatch && env) return handleAnimeScheduleEpisodes(animeScheduleEpisodesMatch[1]!, env);
+
   const episodesMatch = url.pathname.match(/^\/api\/anime\/episodes\/(\d+)\/?$/);
   if (episodesMatch) return handleEpisodes(episodesMatch[1]);
 
