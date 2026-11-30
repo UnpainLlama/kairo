@@ -245,7 +245,7 @@ function buildAnimeQuery(source: URLSearchParams): URLSearchParams | Response {
   addMany("genres", [...source.getAll("genre"), ...source.getAll("genres")]);
   addMany("studios", source.getAll("studio"));
   addMany("sources", source.getAll("source"));
-  addMany("media-types", [...source.getAll("media-type"), ...source.getAll("media-types")]);
+  addMany("media-types", [...source.getAll("media-type"), ...source.getAll("media-types"), ...source.getAll("format")]);
 
   const yearValues = [...source.getAll("year"), ...source.getAll("years")];
   for (const year of yearValues) {
