@@ -1,0 +1,230 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { handleAnimeScheduleRequest } from "./animeschedule";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const env = {
+  ANIMESCHEDULE_API_TOKEN: "test-application-token",
+  ANIMESCHEDULE_CATALOGUE_ENABLED: "true",
+};
+
+function sampleAnime() {
+  return {
+    id: "as-1",
+    route: "one-piece",
+    title: "ONE PIECE",
+    year: 1999,
+    season: { title: "Fall 1999", year: 1999, season: "Fall", route: "fall-1999" },
+    status: "Ongoing",
+    description: "<p>A pirate adventure.</p>",
+    episodes: 0,
+    lengthMin: 24,
+    mediaTypes: [{ name: "TV", route: "tv" }],
+    genres: [{ name: "Action", route: "action" }, { name: "Adventure", route: "adventure" }],
+    studios: [{ name: "Toei Animation", route: "toei-animation" }],
+    imageVersionRoute: "anime/one-piece/poster.webp",
+    stats: { averageScore: 86.4, trackedCount: 120000 },
+    names: { english: "One Piece", romaji: "ONE PIECE", native: "ワンピース", synonyms: [] },
+    websites: {
+      aniList: "https://anilist.co/anime/21",
+      mal: "https://myanimelist.net/anime/21/One_Piece",
+      anidb: "https://anidb.net/anime/22",
+      kitsu: "https://kitsu.io/anime/12",
+    },
+  };
+}
+
+describe("AnimeSchedule API adapter", () => {
+  it("keeps the provider disabled until the explicit feature flag is enabled", async () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/animeschedule/catalogue"),
+      { ...env, ANIMESCHEDULE_CATALOGUE_ENABLED: "false" },
+    );
+    const body = await response?.json() as { error: { code: string } };
+
+    expect(response?.status).toBe(503);
+    expect(body.error.code).toBe("ANIMESCHEDULE_DISABLED");
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("authenticates catalogue requests and normalizes AnimeSchedule IDs, artwork and metadata", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      expect(url.origin).toBe("https://animeschedule.net");
+      expect(url.pathname).toBe("/api/v3/anime");
+      expect(url.searchParams.get("q")).toBe("one piece");
+      expect(url.searchParams.get("page")).toBe("2");
+      expect(url.searchParams.get("genres")).toBe("action");
+      expect(url.searchParams.get("years")).toBe("1999");
+      expect(url.searchParams.get("seasons")).toBe("fall");
+      expect(url.searchParams.get("airing-statuses")).toBe("ongoing");
+      expect(url.searchParams.get("media-types")).toBe("tv");
+      expect(url.searchParams.get("st")).toBe("score");
+      const headers = new Headers(init?.headers);
+      expect(headers.get("Authorization")).toBe("Bearer test-application-token");
+      return Response.json({ data: { anime: [sampleAnime()], page: 2, total: 19 } });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/animeschedule/catalogue?q=one%20piece&page=2&genre=Action&year=1999&season=FALL&status=RELEASING&format=TV&sort=SCORE_DESC"),
+      env,
+    );
+    const body = await response?.json() as {
+      success: boolean;
+      data: {
+        page: number;
+        perPage: number;
+        total: number;
+        hasNextPage: boolean;
+        results: Array<Record<string, unknown>>;
+      };
+    };
+
+    expect(response?.status).toBe(200);
+    expect(body.success).toBe(true);
+    expect(body.data).toMatchObject({
+      page: 2,
+      perPage: 18,
+      total: 19,
+      hasNextPage: false,
+      results: [{
+        id: "one-piece",
+        anilistId: "21",
+        malId: "21",
+        anidbId: "22",
+        kitsuId: "12",
+        mappingSource: "animeschedule",
+        title: { english: "One Piece", romaji: "ONE PIECE", native: "ワンピース", userPreferred: "ONE PIECE" },
+        coverImage: "https://img.animeschedule.net/production/assets/public/img/anime/one-piece/poster.webp",
+        format: "TV",
+        status: "RELEASING",
+        episodes: 0,
+        duration: 24,
+        averageScore: 86.4,
+        popularity: 120000,
+        genres: ["Action", "Adventure"],
+        studios: ["Toei Animation"],
+        season: "Fall",
+        seasonYear: 1999,
+        year: 1999,
+        siteUrl: "https://animeschedule.net/anime/one-piece",
+      }],
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads a title by the AnimeSchedule route slug", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      expect(url.pathname).toBe("/api/v3/anime/one-piece");
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-application-token");
+      return Response.json({ data: sampleAnime() });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/animeschedule/detail/one-piece"),
+      env,
+    );
+    const body = await response?.json() as { data: Record<string, unknown> };
+
+    expect(response?.status).toBe(200);
+    expect(body.data).toMatchObject({ id: "one-piece", anilistId: "21", kitsuId: "12" });
+  });
+
+  it("requests the correct week and Johannesburg timezone for the timetable", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      expect(url.pathname).toBe("/api/v3/timetables/sub");
+      expect(url.searchParams.get("year")).toBe("2026");
+      expect(url.searchParams.get("week")).toBe("49");
+      expect(url.searchParams.get("tz")).toBe("Africa/Johannesburg");
+      return Response.json({ data: [{
+        title: "One Piece",
+        route: "one-piece",
+        episodeDate: "2026-12-01T19:00:00+02:00",
+        episodeNumber: 1150,
+        airType: "sub",
+        airingStatus: "unaired",
+        imageVersionRoute: "anime/one-piece/poster.webp",
+      }] });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/animeschedule/timetable?airType=sub&year=2026&week=49&tz=Africa%2FJohannesburg"),
+      env,
+    );
+    const body = await response?.json() as { data: { airType: string; timezone: string; events: Array<Record<string, unknown>> } };
+
+    expect(response?.status).toBe(200);
+    expect(body.data).toMatchObject({
+      airType: "sub",
+      timezone: "Africa/Johannesburg",
+      events: [{
+        id: "one-piece",
+        title: "One Piece",
+        episodeNumber: 1150,
+        airingStatus: "unaired",
+        coverImage: "https://img.animeschedule.net/production/assets/public/img/anime/one-piece/poster.webp",
+      }],
+    });
+  });
+
+  it("validates filters before making an upstream request", async () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const invalidPage = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/animeschedule/catalogue?page=0"),
+      env,
+    );
+    const invalidSeason = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/animeschedule/catalogue?season=monsoon"),
+      env,
+    );
+    const invalidTimezone = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/animeschedule/timetable?tz=Not%2FATimezone"),
+      env,
+    );
+
+    expect(invalidPage?.status).toBe(400);
+    expect(invalidSeason?.status).toBe(400);
+    expect(invalidTimezone?.status).toBe(400);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("preserves AnimeSchedule rate-limit responses and retry hints", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", {
+      status: 429,
+      headers: { "Retry-After": "45" },
+    })));
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/animeschedule/catalogue?q=naruto"),
+      env,
+    );
+    const body = await response?.json() as { error: { code: string } };
+
+    expect(response?.status).toBe(429);
+    expect(response?.headers.get("Retry-After")).toBe("45");
+    expect(body.error.code).toBe("ANIMESCHEDULE_RATE_LIMITED");
+  });
+
+  it("provides a non-secret configuration status endpoint", async () => {
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/animeschedule/status"),
+      env,
+    );
+    const body = await response?.json() as { data: { enabled: boolean; configured: boolean } };
+
+    expect(response?.status).toBe(200);
+    expect(body.data).toEqual({ enabled: true, configured: true });
+  });
+});
