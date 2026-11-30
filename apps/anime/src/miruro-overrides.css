@@ -178,3 +178,34 @@ body { background:#080808; }
   .anime-schedule-controls { flex-wrap:wrap; }
   .anime-schedule-week { min-width:160px; }
 }
+
+
+/* Live AnimeSchedule timetable entries */
+.anime-schedule-event { display:grid; grid-template-columns:68px 48px minmax(0,1fr) auto; align-items:center; gap:13px; margin:8px 0; padding:11px 13px; border:1px solid rgba(255,255,255,.07); border-radius:9px; background:rgba(13,13,13,.76); }
+.anime-schedule-event__time { display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+.anime-schedule-event__time strong { color:#ededed; font-size:12px; font-variant-numeric:tabular-nums; }
+.anime-schedule-event__time span { color:#858585; font-size:8px; font-weight:700; letter-spacing:.08em; }
+.anime-schedule-event__poster { display:block; width:48px; height:66px; overflow:hidden; border-radius:5px; background:#171717; }
+.anime-schedule-event__poster img { width:100%; height:100%; object-fit:cover; }
+.anime-schedule-event__poster>span { display:flex; height:100%; align-items:center; justify-content:center; color:#777; font-size:8px; }
+.anime-schedule-event__copy { display:flex; min-width:0; flex-direction:column; gap:4px; }
+.anime-schedule-event__copy>a { color:#eee; text-decoration:none; }
+.anime-schedule-event__copy>a:hover { color:#fff; }
+.anime-schedule-event__copy>a strong { display:block; overflow:hidden; font-size:12px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+.anime-schedule-event__copy>span { color:#aaa; font-size:9px; }
+.anime-schedule-event__copy>small { display:flex; align-items:center; gap:5px; color:#888; font-size:8px; }
+.anime-schedule-event__copy .anime-schedule-event__streams { color:#b0a7d9; }
+.anime-schedule-event__details { padding:6px 9px; border:1px solid rgba(255,255,255,.1); border-radius:6px; color:#ccc; font-size:9px; text-decoration:none; }
+.anime-schedule-event__details:hover { background:rgba(255,255,255,.07); color:#fff; }
+.anime-schedule-credit { margin:14px 0 0; color:#777; font-size:9px; text-align:right; }
+.anime-schedule-credit a,.miruro-footer__credit { color:#aaa; text-decoration:underline; text-underline-offset:3px; }
+.miruro-footer__credit { margin-left:auto; font-size:10px; }
+@media (max-width:620px) {
+  .anime-schedule-event { grid-template-columns:55px 42px minmax(0,1fr); gap:9px; padding:9px; }
+  .anime-schedule-event__poster { width:42px; height:58px; }
+  .anime-schedule-event__details { display:none; }
+  .anime-schedule-event__copy>a strong { font-size:10px; }
+  .anime-schedule-event__copy>span { font-size:8px; }
+  .anime-schedule-credit { text-align:left; }
+  .miruro-footer__credit { margin-left:0; }
+}
