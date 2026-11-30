@@ -16,6 +16,7 @@ import { createMovieCatalogService } from './movies/service';
 import { movieIdentity, persistMovieDetail, persistMovieSummary, searchStoredMovies } from './movies/repository';
 import type { MovieDiscoverQuery, MovieListKind } from './movies/types';
 import { ProviderError } from './metadata/types';
+import { handleKairoAnimeApi } from './anime-compat';
 
 interface Bindings {
   DB: D1Database;
@@ -118,19 +119,27 @@ app.use('/api/v1/youtube/*', youtubeRouteGuard);
 app.use('/api/v1/auth/youtube', youtubeRouteGuard);
 app.use('/api/v1/auth/youtube/*', youtubeRouteGuard);
 
-/** Keep Anime independently deployed while exposing its UI and API on Kairo's origin. */
-async function proxyAnimeRequest(c: AppContext, stripUiPrefix = false): Promise<Response> {
+/** The original Kairo interface uses its stable /api/v1 contract. */
+app.all('/api/v1/catalog/*', (c) => handleKairoAnimeApi(c.req.raw, c.env.ANIME_SERVICE));
+app.use('/api/v1/anime/*', async (c, next) => {
+  // Kitsu's canonical IDs are numeric. Legacy slug routes continue to the
+  // existing live handler so old saved bookmarks are not captured here.
+  const segments = new URL(c.req.url).pathname.split('/');
+  const id = segments[4] ?? '';
+  const isKitsuId = id.length > 0 && Array.from(id).every((char) => char >= '0' && char <= '9');
+  if (isKitsuId) return handleKairoAnimeApi(c.req.raw, c.env.ANIME_SERVICE);
+  await next();
+});;
+
+/** Keep the newer standalone Anime API available on the same main Kairo origin. */
+async function proxyAnimeApiRequest(c: AppContext): Promise<Response> {
   const service = c.env.ANIME_SERVICE;
   if (!service) return fail(c, 503, 'ANIME_UNAVAILABLE', 'Anime is temporarily unavailable.');
-  const target = new URL(c.req.url);
-  if (stripUiPrefix) target.pathname = target.pathname.replace(/^\/anime(?=\/|$)/, '') || '/';
-  return service.fetch(new Request(target.toString(), c.req.raw));
+  return service.fetch(new Request(c.req.url, c.req.raw));
 }
 
-app.all('/anime', (c) => proxyAnimeRequest(c, true));
-app.all('/anime/*', (c) => proxyAnimeRequest(c, true));
-app.all('/api/anime', (c) => proxyAnimeRequest(c));
-app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
+app.all('/api/anime', (c) => proxyAnimeApiRequest(c));
+app.all('/api/anime/*', (c) => proxyAnimeApiRequest(c));
 
 registerAuthRoutes(app);
 registerYouTubeMediaRoutes(app);
