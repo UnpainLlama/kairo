@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import type { CSSProperties } from "react";
 import type { AnimeTitle } from "../lib/types";
 
 function PosterImage({ anime }: { anime: AnimeTitle }) {
@@ -21,7 +22,7 @@ export function AnimeCard({
       <Link
         className="anime-row-card"
         to={`/${encodeURIComponent(anime.id)}`}
-        style={anime.bannerImage ? { "--anime-row-backdrop": `url("${anime.bannerImage}")` } as React.CSSProperties : undefined}
+        style={anime.bannerImage ? { "--anime-row-backdrop": `url("${anime.bannerImage}")` } as CSSProperties : undefined}
       >
         <span className="anime-row-card__wash" aria-hidden="true" />
         <span className="anime-row-card__poster"><PosterImage anime={anime} /></span>
