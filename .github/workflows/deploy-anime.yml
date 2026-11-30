@@ -144,3 +144,20 @@ jobs:
           jq '{searchResults:(.data.results|length), firstResult:.data.results[0]}' kitsu-search.json
           cat kitsu-detail.json
           cat kitsu-seasonal.json
+
+      - name: Diagnose Miruro episode lookup through AniList compatibility IDs
+        shell: bash
+        run: |
+          set -u
+          base="https://anime.unpainllama.workers.dev/api/anime"
+          for anime_id in 20 1735; do
+            file="miruro-episodes-$anime_id.json"
+            code=$(curl --silent --show-error -o "$file" -w '%{http_code}' "$base/episodes/$anime_id" || true)
+            if [ "$code" = "200" ] && jq -e '.success == true' "$file" >/dev/null 2>&1; then
+              echo "Miruro episode lookup succeeded for AniList compatibility ID $anime_id."
+              jq '{success, dataType:(.data|type), providerNames:((.data.providers // .data.results.providers // {})|keys)}' "$file" || cat "$file"
+            else
+              echo "::warning::Miruro episode lookup did not return a successful payload for AniList compatibility ID $anime_id (HTTP $code). This diagnostic does not block deployment."
+              cat "$file" || true
+            fi
+          done
