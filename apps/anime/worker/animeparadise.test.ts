@@ -136,6 +136,52 @@ describe("AnimeParadise independent playback adapter", () => {
     expect(mockFetch.mock.calls.some(([input]) => String(input).includes("graphql.anilist.co"))).toBe(false);
   });
 
+  it("resolves AnimeParadise episodes directly from an AnimeSchedule slug without requiring a Kitsu ID", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.hostname === "animeschedule.net" && url.pathname === "/api/v3/anime/one-piece") {
+        return Response.json({
+          data: {
+            id: "schedule-1",
+            route: "one-piece",
+            title: "ONE PIECE",
+            year: 1999,
+            episodes: 0,
+            mediaTypes: [{ name: "TV", route: "tv" }],
+            names: { english: "One Piece", romaji: "ONE PIECE", native: "ワンピース" },
+            websites: { aniList: "https://anilist.co/anime/21" },
+          },
+        });
+      }
+      if (url.hostname === "api.animeparadise.moe" && url.pathname === "/search") {
+        expect(url.searchParams.get("q")).toBe("One Piece");
+        return Response.json({ data: [{ _id: "ap-one-piece", title: "One Piece", year: 1999 }] });
+      }
+      if (url.hostname === "api.animeparadise.moe" && url.pathname === "/anime/ap-one-piece/episode") {
+        return Response.json({ data: [{ uid: "one-piece-ep-1", number: "1", title: "I'm Luffy!" }] });
+      }
+      throw new Error("Unexpected URL: " + url.toString());
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeParadiseRequest(
+      new Request("https://anime.example/api/anime/episodes/animeschedule/one-piece"),
+      { ANIMESCHEDULE_API_TOKEN: "test-token", ANIMESCHEDULE_CATALOGUE_ENABLED: "true" },
+    );
+    const body = await response?.json() as {
+      success: boolean;
+      data: { animeScheduleRoute: string; kitsuId?: string; mappingSource: string; episodes: Array<{ id: string }> };
+    };
+
+    expect(response?.status).toBe(200);
+    expect(body.success).toBe(true);
+    expect(body.data.animeScheduleRoute).toBe("one-piece");
+    expect(body.data.kitsuId).toBeUndefined();
+    expect(body.data.mappingSource).toBe("animeschedule");
+    expect(body.data.episodes[0]?.id).toBe("one-piece-ep-1");
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
   it("resolves a provider-native episode ID into a proxied HLS URL", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
