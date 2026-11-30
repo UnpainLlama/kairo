@@ -18,10 +18,9 @@ The upstream Worker source is vendored in [`apps/miruro-api`](../miruro-api/READ
 
 On merge to `main`, `.github/workflows/deploy-anime.yml`:
 
-1. Clones the pinned Miruro API release and verifies its commit.
-2. Deploys `worker.js` to Cloudflare as `miruro-api`.
-3. Deploys the Kairo Anime Worker.
-4. Verifies Anime health and smoke-tests search through the service binding.
+1. Deploys the committed, vendored Miruro Worker source to Cloudflare as `miruro-api`.
+2. Deploys the Kairo Anime Worker.
+3. Verifies Anime health and smoke-tests live Kitsu catalogue search.
 
 Only the existing Cloudflare credentials are required in the GitHub `staging` environment:
 
@@ -34,7 +33,7 @@ No `MIRURO_API_BASE` secret or provider hostname is required.
 
 The upstream Cloudflare Worker implementation is explicitly marked **experimental**. Its release notes list search, suggestions, filter, collections, info, episodes, watch/stream, genres, tags, providers and health endpoints. The release notes say streaming requests may still be blocked and that edge-to-edge access overcoming Miruro's Cloudflare protection is not verified.
 
-The Kairo adapter uses the endpoints available in that Worker release. Routes not included in that release (such as direct embeds, schedule, calendar, detailed characters/staff, relations and recommendations) return a clear not-available response rather than silently calling the public demo. The watch UI remains an episode guide until playback has been verified against the deployed Worker.
+The Kairo adapter uses the endpoints available in that Worker release for episode lookup and stream resolution. Routes not included in that release (such as direct embeds, schedule, calendar, detailed characters/staff, relations and recommendations) remain unavailable rather than silently calling the public demo. The watch UI remains an episode guide until playback has been verified end to end.
 
 ## Implemented catalogue
 
@@ -60,7 +59,7 @@ npm run build
 npm run dev
 ```
 
-Vite runs at `http://localhost:5174`. To test the Anime Worker locally, run the Miruro Worker in a separate Wrangler process as the upstream docs describe, then use Wrangler's local service-binding configuration or test the deployed binding.
+Vite runs at `http://localhost:5174`. Kitsu catalogue requests are made by the Anime Worker. To test episode lookup locally, run the vendored Miruro Worker in a separate Wrangler process and configure the local service binding.
 
 ## Deployment
 
