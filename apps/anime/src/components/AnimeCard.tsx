@@ -3,7 +3,7 @@ import type { AnimeTitle } from "../lib/types";
 
 export function AnimeCard({ anime, compact = false }: { anime: AnimeTitle; compact?: boolean }) {
   return (
-    <Link className={`anime-card${compact ? " anime-card--compact" : ""}`} to={`/anime/${encodeURIComponent(anime.id)}`}>
+    <Link className={`anime-card${compact ? " anime-card--compact" : ""}`} to={`/${encodeURIComponent(anime.id)}`}>
       <div className="anime-card__poster">
         {anime.coverImage ? <img src={anime.coverImage} alt={`${anime.title} poster`} loading="lazy" /> : <div className="anime-card__empty">No artwork</div>}
         {anime.score !== undefined && <span className="anime-card__score">★ {Math.round(anime.score)}%</span>}
