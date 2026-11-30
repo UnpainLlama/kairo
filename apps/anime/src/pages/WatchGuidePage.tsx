@@ -13,7 +13,6 @@ export function WatchGuidePage() {
   const [searchParams] = useSearchParams();
   const validKitsuId = /^\d+$/.test(id);
   const anilistId = searchParams.get("anilistId") ?? "";
-  const validAniListId = /^\d+$/.test(anilistId);
   const request = useAnimeData<unknown>(validKitsuId ? `/episodes/${encodeURIComponent(id)}?catalogue=kitsu&anilistId=${encodeURIComponent(anilistId)}` : null);
   const titleRequest = useAnimeData<unknown>(validKitsuId ? `/detail/${encodeURIComponent(id)}` : null);
   const anime = normalizeAnimeDetail(titleRequest.data);
@@ -22,7 +21,7 @@ export function WatchGuidePage() {
   const rows = Object.entries(providers).map(([name, value]) => ({ name, value: record(value) })).filter((item) => item.value !== null);
 
   return <main className="anime-content-page">
-    <PageHeading eyebrow="EPISODE GUIDE" title={anime?.title ?? "Episode guide"} description="Episode lookup uses an AniList-compatible ID resolved from Kitsu mappings or the independent ARM mapping dataset." />
+    <PageHeading eyebrow="EPISODE GUIDE" title={anime?.title ?? "Episode guide"} description="Episode lookup searches an independent provider using the Kitsu title, with Miruro retained as a compatibility fallback." />
     <RequestState loading={request.loading || titleRequest.loading} error={request.error ?? titleRequest.error} />
     {!rows.length && !request.loading && !request.error && <div className="anime-state">No independent episode provider returned a match for this title. The AniList-ID fallback may also be unavailable.</div>}
     {rows.map(({ name, value }) => {
