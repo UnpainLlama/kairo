@@ -58,9 +58,9 @@ Only the existing Cloudflare credentials are required in the GitHub `staging` en
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
 
-No `MIRURO_API_BASE` secret or provider hostname is required.
+The `staging` GitHub environment also requires `ANIMESCHEDULE_API_TOKEN`. The Anime deployment uploads it to the `anime` Cloudflare Worker as an encrypted Worker secret; it is never stored in Wrangler vars or sent to the browser. The AnimeSchedule adapter is currently disabled by `ANIMESCHEDULE_CATALOGUE_ENABLED=false` until the intended catalogue use is cleared with AnimeSchedule. The existing Kitsu catalogue and AnimeParadise playback remain active.
 
-## Implemented catalogue
+## AnimeSchedule integration foundation\n\nA server-side AnimeSchedule v3 adapter is available at `/api/animeschedule/*` for catalogue, detail, category and timetable contract testing. It requires the `ANIMESCHEDULE_API_TOKEN` Worker secret and the explicit `ANIMESCHEDULE_CATALOGUE_ENABLED=true` switch. The switch remains false by default; no frontend route uses AnimeSchedule yet. This avoids changing the live catalogue before its terms/permission review. The timetable adapter defaults to `Africa/Johannesburg` and preserves AnimeSchedule route slugs plus external AniList, MAL, AniDB and Kitsu IDs.\n\nAnimeSchedule requires visible credit/link when its API is used. Add the attribution to the Anime UI before enabling the provider.\n\n## Implemented catalogue
 
 - Kitsu-backed search, discovery, seasonal browsing and title details through the Anime Worker.
 - Pagination (Kitsu maximum page size 20), popularity/rating-ranked collections, upcoming/recent collections, genre/category filters and seasonal views.
