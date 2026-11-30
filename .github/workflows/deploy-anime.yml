@@ -146,7 +146,7 @@ jobs:
 
           week_year="$(TZ=Africa/Johannesburg date +%G)"
           week_number="$(TZ=Africa/Johannesburg date +%V)"
-          timetable_code=$(curl --silent --show-error -o animeschedule-timetable.json -w '%{http_code}' "$base/animeschedule/timetable?airType=all&year=$week_year&week=$week_number&tz=Africa%2FJohannesburg" || true)
+          timetable_code=$(curl --silent --show-error -o animeschedule-timetable.json -w '%{http_code}' "$base/animeschedule/timetables/all?year=$week_year&week=$week_number&tz=Africa%2FJohannesburg" || true)
           if [ "$timetable_code" != "200" ] || ! jq -e '.success == true and .data.timezone == "Africa/Johannesburg" and (.data.events | type == "array")' animeschedule-timetable.json >/dev/null; then
             cat animeschedule-timetable.json || true
             echo "::error::AnimeSchedule Johannesburg timetable smoke test failed."
