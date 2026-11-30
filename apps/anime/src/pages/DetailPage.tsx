@@ -28,7 +28,6 @@ export function DetailPage() {
             {anime.siteUrl && <a className="anime-button anime-button--secondary" href={anime.siteUrl} target="_blank" rel="noreferrer">Kitsu page</a>}
           </div>
           {anime.mappingSource && <p className="anime-note">ID mapping source: {anime.mappingSource === "kitsu+arm" ? "Kitsu + ARM" : anime.mappingSource.toUpperCase()}</p>}
-          {!anime.anilistId && <p className="anime-note">No AniList compatibility ID was found in Kitsu or ARM, so the current Miruro episode lookup is unavailable for this title.</p>}
         </div>
       </section>
     </>}
