@@ -53,11 +53,11 @@ export function HomePage() {
   const request = useAnimeData<HomePayload>("/home");
   const airingRequest = useAnimeData<unknown>("/browse?status=RELEASING&sort=TRENDING_DESC&page=1&per_page=6");
   const upcomingRequest = useAnimeData<unknown>("/browse/upcoming?page=1&per_page=6");
-  const spotlight = normalizeAnimeList(request.data?.spotlight).items;
-  const trending = normalizeAnimeList(request.data?.trending).items;
-  const popular = normalizeAnimeList(request.data?.popular).items;
-  const airing = normalizeAnimeList(airingRequest.data).items;
-  const upcoming = normalizeAnimeList(upcomingRequest.data).items;
+  const spotlight = useMemo(() => normalizeAnimeList(request.data?.spotlight).items, [request.data]);
+  const trending = useMemo(() => normalizeAnimeList(request.data?.trending).items, [request.data]);
+  const popular = useMemo(() => normalizeAnimeList(request.data?.popular).items, [request.data]);
+  const airing = useMemo(() => normalizeAnimeList(airingRequest.data).items, [airingRequest.data]);
+  const upcoming = useMemo(() => normalizeAnimeList(upcomingRequest.data).items, [upcomingRequest.data]);
   const heroItems = useMemo(() => {
     const source = spotlight.length ? spotlight : trending.length ? trending : popular;
     const seen = new Set<string>();
