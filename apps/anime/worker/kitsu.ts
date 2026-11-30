@@ -445,6 +445,23 @@ export async function handleKitsuRequest(request: Request): Promise<Response | n
       include: "mappings,categories",
       sort: "popularityRank",
     });
+    // Search filters use the same validation and Kitsu parameter mapping as browse.
+    // Suggestions stay intentionally small and unfiltered for autocomplete.
+    if (route === "search") {
+      const filters = buildCollectionQuery(source, page);
+      if (filters instanceof Response) return filters;
+      for (const key of [
+        "filter[categories]",
+        "filter[seasonYear]",
+        "filter[season]",
+        "filter[subtype]",
+        "filter[status]",
+      ]) {
+        const value = filters.get(key);
+        if (value) query.set(key, value);
+      }
+      if (source.has("sort")) query.set("sort", filters.get("sort") ?? "popularityRank");
+    }
     const result = await fetchCollection(query);
     if (!result.result) return upstreamError({ status: result.status, payload: {}, retryAfter: result.retryAfter }, "search");
     return collectionResponse(result.result, route === "suggestions" ? 20 : 60);

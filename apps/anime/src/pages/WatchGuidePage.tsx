@@ -1,86 +1,59 @@
 import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import Hls from "hls.js";
-import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ListVideo, Play, Radio, ShieldCheck } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
-import { normalizeAnimeDetail } from "../lib/normalize";
-import { RequestState, PageHeading } from "./StateViews";
+import { normalizeAnimeDetail, stripHtml } from "../lib/normalize";
+import { RequestState } from "./StateViews";
 
-type UnknownRecord = Record<string, unknown>;
-function record(value: unknown): UnknownRecord | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? value as UnknownRecord
-    : null;
+type Row = Record<string, unknown>;
+function row(value: unknown): Row | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Row : null;
 }
+const str = (value: unknown) => typeof value === "string" ? value : "";
 
 function HlsPlayer({ src, title }: { src: string; title: string }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !src) return;
-
     if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = src;
-      return () => {
-        video.removeAttribute("src");
-        video.load();
-      };
+      return () => { video.removeAttribute("src"); video.load(); };
     }
-
     if (!Hls.isSupported()) {
       video.src = src;
-      return () => {
-        video.removeAttribute("src");
-        video.load();
-      };
+      return () => { video.removeAttribute("src"); video.load(); };
     }
-
     const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
     hls.loadSource(src);
     hls.attachMedia(video);
-    return () => {
-      hls.destroy();
-      video.removeAttribute("src");
-      video.load();
-    };
+    return () => { hls.destroy(); video.removeAttribute("src"); video.load(); };
   }, [src]);
-
-  return (
-    <div className="anime-player">
-      <video ref={videoRef} controls playsInline preload="metadata" aria-label={title}>
-        Your browser does not support HLS video playback.
-      </video>
-    </div>
-  );
+  return <video ref={videoRef} controls playsInline preload="metadata" aria-label={title}>Your browser does not support HLS video playback.</video>;
 }
 
 export function WatchGuidePage() {
   const { id = "", episode = "1" } = useParams();
   const navigate = useNavigate();
   const validKitsuId = /^\d+$/.test(id);
-  const request = useAnimeData<unknown>(validKitsuId ? "/episodes/" + encodeURIComponent(id) : null);
-  const titleRequest = useAnimeData<unknown>(validKitsuId ? "/detail/" + encodeURIComponent(id) : null);
+  const request = useAnimeData<unknown>(validKitsuId ? `/episodes/${encodeURIComponent(id)}` : null);
+  const titleRequest = useAnimeData<unknown>(validKitsuId ? `/detail/${encodeURIComponent(id)}` : null);
   const anime = normalizeAnimeDetail(titleRequest.data);
-  const providerData = record(request.data);
-  const episodes = Array.isArray(providerData?.episodes)
-    ? providerData.episodes.map(record).filter((item): item is UnknownRecord => item !== null)
-    : [];
-  const mediaId = typeof providerData?.mediaId === "string" ? providerData.mediaId : "";
-  const provider = typeof providerData?.provider === "string" ? providerData.provider : "animeparadise";
-  const selectedNumber = Number(episode);
+  const providerData = row(request.data);
+  const episodes = Array.isArray(providerData?.episodes) ? providerData.episodes.map(row).filter((item): item is Row => item !== null) : [];
+  const mediaId = str(providerData?.mediaId);
+  const provider = str(providerData?.provider) || "animeparadise";
+  const selectedNumber = Math.max(1, Number(episode) || 1);
   const selectedEpisode = episodes.find((item) => Number(item.number) === selectedNumber) ?? null;
-  const selectedEpisodeId = typeof selectedEpisode?.id === "string" ? selectedEpisode.id : "";
+  const selectedEpisodeId = str(selectedEpisode?.id);
   const [playbackRequested, setPlaybackRequested] = useState(false);
   const streamPath = playbackRequested && mediaId && selectedEpisodeId
-    ? "/stream?provider=" + encodeURIComponent(provider)
-      + "&mediaId=" + encodeURIComponent(mediaId)
-      + "&episodeId=" + encodeURIComponent(selectedEpisodeId)
+    ? "/stream?provider=" + encodeURIComponent(provider) + "&mediaId=" + encodeURIComponent(mediaId) + "&episodeId=" + encodeURIComponent(selectedEpisodeId)
     : null;
   const streamRequest = useAnimeData<unknown>(streamPath);
-  const streamData = record(streamRequest.data);
-  const streamUrl = typeof streamData?.url === "string" ? streamData.url : "";
-  const providerTitle = typeof providerData?.providerTitle === "string" ? providerData.providerTitle : "";
-  const mappingSource = typeof providerData?.mappingSource === "string" ? providerData.mappingSource : "";
+  const streamUrl = str(row(streamRequest.data)?.url);
+  const providerTitle = str(providerData?.providerTitle);
 
   const chooseEpisode = (number: number) => {
     setPlaybackRequested(true);
@@ -88,60 +61,53 @@ export function WatchGuidePage() {
   };
 
   return (
-    <main className="anime-content-page">
-      <PageHeading
-        eyebrow="KAIRO ANIME · PLAYBACK"
-        title={anime?.title ?? "Episode guide"}
-        description={providerTitle
-          ? "Episodes supplied by " + provider + " · matched provider title: " + providerTitle
-          : "Episode discovery and playback are resolved from the Kitsu catalogue through an independent content provider."}
-      />
-      <RequestState loading={request.loading || titleRequest.loading} error={request.error ?? titleRequest.error} />
-      {mappingSource && <p className="anime-note">Catalogue ID mapping: {mappingSource === "kitsu+arm" ? "Kitsu + ARM" : mappingSource.toUpperCase()}. Playback uses Kitsu IDs and AnimeParadise's own media IDs.</p>}
-
-      {playbackRequested && (
-        <section className="anime-playback-section">
-          <div className="anime-playback-heading">
-            <div>
-              <span className="anime-eyebrow">NOW SELECTED</span>
-              <h2>{anime?.title ?? providerTitle} · Episode {selectedNumber}</h2>
+    <main className="anime-watch-page">
+      <div className="anime-watch-breadcrumb"><Link to={`/${id}`}><ArrowLeft size={14} /> Back to anime details</Link><span><ShieldCheck size={13} /> KAIRO PLAYER</span></div>
+      <div className="anime-watch-layout">
+        <div className="anime-watch-main">
+          <section className="anime-watch-player-card">
+            <div className="anime-watch-player-heading">
+              <div><span>NOW WATCHING</span><h1>{anime?.title ?? providerTitle ?? "Anime episode"}</h1><p>Episode {selectedNumber}{selectedEpisode ? ` · ${str(selectedEpisode.title) || "Untitled episode"}` : ""}</p></div>
+              <span className="anime-watch-provider"><Radio size={13} /> ANIMEPARADISE</span>
             </div>
-          </div>
-          <RequestState loading={streamRequest.loading} error={streamRequest.error} />
-          {streamUrl && <HlsPlayer src={streamUrl} title={(anime?.title ?? providerTitle) + " episode " + selectedNumber} />}
-        </section>
-      )}
-
-      {episodes.length > 0 && (
-        <section className="anime-provider-block">
-          <h2>AnimeParadise · Sub</h2>
-          <div className="anime-episode-list">
+            <div className="anime-player">
+              {streamUrl ? <HlsPlayer src={streamUrl} title={(anime?.title ?? providerTitle ?? "Anime") + " episode " + selectedNumber} /> : <div className="anime-watch-placeholder">
+                <span className="anime-watch-placeholder__play"><Play size={24} fill="currentColor" /></span>
+                {streamRequest.loading ? <strong>Resolving stream...</strong> : streamRequest.error ? <strong>Stream unavailable</strong> : <strong>Ready when you are</strong>}
+                <p>{streamRequest.error ?? (playbackRequested ? "The provider did not return a playable stream." : "Playback is requested only after you choose an episode.")}</p>
+                {!playbackRequested && <button type="button" onClick={() => setPlaybackRequested(true)} disabled={!selectedEpisodeId || !mediaId}>Load episode {selectedNumber}</button>}
+              </div>}
+            </div>
+            <RequestState loading={streamRequest.loading} error={streamRequest.error} />
+          </section>
+          <section className="anime-watch-description">
+            <div className="anime-watch-description__heading"><div><span>EPISODE GUIDE</span><h2>Episode {selectedNumber}</h2></div><Link to={`/${id}`}>Anime details <ArrowLeft size={13} /></Link></div>
+            <p>{str(selectedEpisode?.description) || (anime?.description ? stripHtml(anime.description) : "Episode information is not available for this title.")}</p>
+            {providerTitle && <small>Matched provider title: {providerTitle}</small>}
+          </section>
+        </div>
+        <aside className="anime-watch-sidebar">
+          <div className="anime-watch-queue-heading"><div><span>PLAYBACK QUEUE</span><h2><ListVideo size={17} /> Episodes</h2></div><strong>{episodes.length}</strong></div>
+          <div className="anime-watch-queue">
+            <RequestState loading={request.loading || titleRequest.loading} error={request.error ?? titleRequest.error} empty={!request.loading && !request.error && episodes.length === 0} emptyText="No episodes were found for this title." />
             {episodes.map((item) => {
               const number = Number(item.number);
-              const title = typeof item.title === "string" ? item.title : "Episode " + number;
-              return (
-                <div className="anime-episode-item" key={String(item.id)}>
-                  <span>Episode {number}</span>
-                  <span>{title}</span>
-                  <button
-                    type="button"
-                    className="anime-episode-play"
-                    aria-current={number === selectedNumber ? "true" : undefined}
-                    onClick={() => chooseEpisode(number)}
-                  >
-                    {number === selectedNumber && playbackRequested ? "Selected" : "Play"}
-                  </button>
-                </div>
-              );
+              const selected = number === selectedNumber;
+              return <button className={`anime-watch-episode${selected ? " is-active" : ""}`} key={str(item.id) || number} type="button" onClick={() => chooseEpisode(number)} aria-current={selected ? "true" : undefined}>
+                <span className="anime-watch-episode__number">{String(number).padStart(2, "0")}</span>
+                <span className="anime-watch-episode__copy"><strong>{str(item.title) || "Episode " + number}</strong><small>{selected ? "Selected episode" : "AnimeParadise · Sub"}</small></span>
+                <Play size={14} />
+              </button>;
             })}
           </div>
-        </section>
-      )}
-
-      {!request.loading && !request.error && episodes.length === 0 && (
-        <div className="anime-state">AnimeParadise did not return an episode list for this Kitsu title.</div>
-      )}
-      <p className="anime-note">Playback is provided by AnimeParadise. Stream URLs are requested on demand and proxied through the Anime Worker; AniList is not used for catalogue or playback lookup.</p>
+        </aside>
+      </div>
+      {anime && <section className="anime-watch-series">
+        <Link className="anime-watch-series__poster" to={`/${id}`}>{anime.coverImage ? <img src={anime.coverImage} alt="" loading="lazy" /> : null}</Link>
+        <div><span>ABOUT THIS SERIES</span><h2>{anime.title}</h2><p>{anime.description ? stripHtml(anime.description).slice(0, 380) : "Synopsis not available."}</p><div>{[anime.format, anime.seasonYear, anime.status].filter(Boolean).map((value) => <small key={String(value)}>{value}</small>)}</div></div>
+        <Link className="anime-button anime-button--secondary" to={`/${id}`}>Details</Link>
+      </section>}
+      <p className="anime-watch-footnote">Playback is provided by AnimeParadise. Stream URLs are requested on demand and proxied through the Anime Worker. Kitsu remains the catalogue source.</p>
     </main>
   );
 }
