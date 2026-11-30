@@ -134,6 +134,33 @@ describe("Miruro Worker adapter", () => {
     expect(serviceFetch).not.toHaveBeenCalled();
   });
 
+  it("uses only the resolved AniList compatibility ID for Kitsu-mode fallback", async () => {
+    const serviceFetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      expect(url.pathname).toBe("/api/episodes/1735");
+      return Response.json({ success: true, results: { providers: {} } });
+    });
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/episodes/1555?catalogue=kitsu&anilistId=1735"),
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(200);
+    expect(serviceFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not pass a Kitsu ID to Miruro when the compatibility mapping is missing", async () => {
+    const serviceFetch = vi.fn(async () => Response.json({ success: true, results: {} }));
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/episodes/1555?catalogue=kitsu"),
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(424);
+    expect(await response?.json()).toMatchObject({
+      error: { code: "PLAYBACK_PROVIDER_UNAVAILABLE" },
+    });
+    expect(serviceFetch).not.toHaveBeenCalled();
+  });
+
   it("proxies stream resolution to the upstream Miruro Worker", async () => {
     const serviceFetch = vi.fn(async (request: Request) => {
       const url = new URL(request.url);
