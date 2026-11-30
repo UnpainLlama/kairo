@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays, Compass, History, Home, Search, MessageCircle, UserRound,
-  Settings, LogOut, ArrowUpRight, Bookmark, Clock3, Play,
+  Settings, LogOut, ArrowUpRight, Bookmark, Clock3,
 } from "lucide-react";
 import { HomePage } from "./pages/HomePage";
 import { SearchPage } from "./pages/SearchPage";
@@ -16,7 +16,7 @@ import { PageHeading } from "./pages/StateViews";
 import { getSavedAnime, type SavedAnime } from "./lib/watchHistory";
 
 function UtilityPage({ eyebrow, title, description, children }: {
-  eyebrow: string; title: string; description: string; children?: React.ReactNode;
+  eyebrow: string; title: string; description: string; children?: ReactNode;
 }) {
   return <main className="anime-content-page anime-utility-page"><PageHeading eyebrow={eyebrow} title={title} description={description} />{children}</main>;
 }
