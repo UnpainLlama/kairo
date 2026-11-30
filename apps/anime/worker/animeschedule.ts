@@ -178,7 +178,7 @@ function collectionRows(value: unknown): unknown[] {
   const root = unwrap(value);
   if (Array.isArray(root)) return root;
   const item = record(root);
-  for (const key of ["anime", "results", "items", "entries", "timetable"]) {
+  for (const key of ["anime", "results", "items", "entries", "timetable", "categories"]) {
     if (Array.isArray(item[key])) return item[key] as unknown[];
   }
   const data = item.data;
@@ -186,8 +186,16 @@ function collectionRows(value: unknown): unknown[] {
 }
 
 function collectionMeta(value: unknown): JsonRecord {
+  const outer = record(value);
   const root = record(unwrap(value));
-  return { ...record(root.pagination), ...record(root.meta), ...root };
+  return {
+    ...record(outer.pagination),
+    ...record(outer.meta),
+    ...outer,
+    ...record(root.pagination),
+    ...record(root.meta),
+    ...root,
+  };
 }
 
 function validPage(value: string | null): number | null {
@@ -422,7 +430,8 @@ export async function handleAnimeScheduleRequest(
     const slugValue = detailMatch[1]!;
     const result = await requestApi("anime/" + encodeURIComponent(slugValue), new URLSearchParams(), token, 300);
     if (result.status < 200 || result.status >= 300) return upstreamFailure(result, "detail");
-    const anime = normalizeAnime(unwrap(result.payload));
+    const detailRoot = record(unwrap(result.payload));
+    const anime = normalizeAnime(detailRoot.anime ?? detailRoot.result ?? detailRoot);
     if (!anime) return error(502, "ANIMESCHEDULE_INVALID_RESPONSE", "AnimeSchedule returned an invalid anime record.");
     return json({ success: true, data: anime }, 200, 300);
   }
