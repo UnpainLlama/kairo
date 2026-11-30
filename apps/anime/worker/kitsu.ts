@@ -229,8 +229,8 @@ function pagination(source: URLSearchParams): { page: number; perPage: number; o
   const rawPerPage = source.get("per_page");
   const page = rawPage ? Number(rawPage) : 1;
   const requestedPerPage = rawPerPage ? Number(rawPerPage) : KITSU_MAX_PER_PAGE;
-  if ((rawPage !== null && !/^\\d+$/.test(rawPage))
-    || (rawPerPage !== null && !/^\\d+$/.test(rawPerPage))
+  if ((rawPage !== null && !/^\d+$/.test(rawPage))
+    || (rawPerPage !== null && !/^\d+$/.test(rawPerPage))
     || !Number.isSafeInteger(page) || page < 1 || page > MAX_PAGE
     || !Number.isSafeInteger(requestedPerPage) || requestedPerPage < 1 || requestedPerPage > 50) {
     return error(400, "INVALID_PAGINATION", `page must be 1-${MAX_PAGE} and per_page must be 1-50.`);
