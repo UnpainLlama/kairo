@@ -24,7 +24,7 @@ export function DetailPage() {
           <div className="anime-genre-list">{anime.genres.map((genre) => <span key={genre}>{genre}</span>)}</div>
           <div className="anime-hero__actions">
             {anime.anilistId
-              ? <Link className="anime-button anime-button--primary" to={`/watch/${anime.id}/1?anilistId=${encodeURIComponent(anime.anilistId)}`}>Episode guide</Link>
+              ? <Link className="anime-button anime-button--primary" to={`/watch/${anime.id}/1`}>Episode guide</Link>
               : <span className="anime-button anime-button--secondary" aria-disabled="true" title="No AniList cross-reference is available for this title">Episode guide unavailable</span>}
             <Link className="anime-button anime-button--secondary" to="/browse">Browse more</Link>
             {anime.siteUrl && <a className="anime-button anime-button--secondary" href={anime.siteUrl} target="_blank" rel="noreferrer">Kitsu page</a>}
