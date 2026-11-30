@@ -125,11 +125,18 @@ function titleVariants(anime: JsonRecord): string[] {
     title.english,
     title.userPreferred,
     title.romaji,
-    title.native,
     anime.englishTitle,
     anime.romajiTitle,
   ].map(string).filter((value): value is string => Boolean(value));
-  return [...new Set(values)].slice(0, 4);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const normalized = normalizeTitle(value);
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    out.push(value);
+  }
+  return out.slice(0, 3);
 }
 
 async function findAnimeParadiseMedia(kitsuId: string, anime: JsonRecord): Promise<ProviderMedia | null> {
