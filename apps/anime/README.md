@@ -2,9 +2,9 @@
 
 Independent React/Vite application and Cloudflare Worker for Kairo Anime.
 
-## Cloudflare-only Miruro architecture
+## Kitsu catalogue and Cloudflare-only Miruro playback architecture
 
-Kairo deploys the upstream Miruro API as its own Cloudflare Worker named `miruro-api`. The Anime Worker calls it through a Cloudflare **Service Binding** named `MIRURO_API`. Requests stay inside Cloudflare; no VPS, public API URL, or `mirurotvapi.vercel.app` dependency is used. The deployment disables the Miruro Worker’s `workers.dev` route, so the API is only reachable through the Service Binding.
+Kairo deploys the upstream Miruro API as its own Cloudflare Worker named `miruro-api`. The Anime Worker calls Miruro through a Cloudflare **Service Binding** named `MIRURO_API` for episode lookup and stream resolution. Catalogue search, discovery, seasonal browsing and title details use the public Kitsu JSON:API from the Anime Worker runtime. Requests are server-side; no browser-to-provider calls or VPS are used. The deployment disables the Miruro Worker’s `workers.dev` route, so the API is only reachable through the Service Binding.
 
 The upstream project documents this deployment command:
 
@@ -38,9 +38,9 @@ The Kairo adapter uses the endpoints available in that Worker release. Routes no
 
 ## Implemented catalogue
 
-- Server-side API access through the Anime Worker; the browser calls only same-origin `/api/anime/*` endpoints.
-- Search with pagination, trending/popular/top/upcoming/recent collections, filter and seasonal views.
-- Genres/tags, anime detail lookup, random title, providers and episode lists where supported by upstream Worker v2.3.2.
+- Kitsu-backed search, discovery, seasonal browsing and title details through the Anime Worker; the browser calls only same-origin `/api/anime/*` endpoints.
+- Search with pagination (Kitsu maximum page size 20), popularity/rating-ranked collections, upcoming/recent collections, genre/category filters and seasonal views.
+- Kitsu IDs are used as catalogue/detail identifiers. The adapter includes AniList mappings when available; the mapping is retained separately as `anilistId` and passed to Miruro only for episode and stream lookups.
 - Common Anime model used by cards, discovery rails and details.
 - Input validation, 12-second timeout, sanitized downstream errors and catalogue cache hints.
 - Unit/contract tests for response normalization, service binding and invalid requests.
@@ -64,4 +64,4 @@ Vite runs at `http://localhost:5174`. To test the Anime Worker locally, run the 
 
 ## Deployment
 
-The GitHub workflow tests Anime changes on pull requests. On merge to `main`, it deploys the upstream Miruro Worker and then the separate Anime Worker. Kairo remains on its own `kairo` Worker.
+The GitHub workflow tests Anime changes on pull requests. On merge to `main`, it deploys the vendored Miruro Worker and the separate Anime Worker, then smoke-tests live Kitsu catalogue search. Kairo remains on its own `kairo` Worker.
