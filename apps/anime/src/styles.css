@@ -326,7 +326,7 @@ body { background: #080808; }
 }
 .anime-hero-save:hover,.anime-hero-save.is-saved { background: #f1f1f1; color: #090909; }
 .anime-hero-dots {
-  position: absolute; z-index: 2; right: 0; bottom: 19px; left: 0;
+  position: absolute; z-index: 2; right: 0; bottom: 63px; left: 0;
   display: flex; justify-content: center; align-items: center; gap: 6px;
 }
 .anime-hero-dots button {
