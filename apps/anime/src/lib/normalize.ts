@@ -154,7 +154,7 @@ export function normalizeNameList(payload: unknown): string[] {
   const root = outer?.data ?? (outer?.success !== undefined ? outer.results : payload);
   if (Array.isArray(root)) return arrayOfNames(root);
   const obj = record(root);
-  return arrayOfNames(obj?.genres ?? obj?.tags ?? obj?.items ?? obj?.results);
+  return arrayOfNames(obj?.genres ?? obj?.categories ?? obj?.tags ?? obj?.items ?? obj?.results);
 }
 
 export function normalizeAnimeDetail(payload: unknown): AnimeTitle | null {
