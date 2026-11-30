@@ -260,7 +260,13 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     } else if (characterMatch || staffMatch || compareMatch) {
       return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "This endpoint is not included in upstream Miruro Worker v2.3.2.");
     } else if (episodesMatch) {
-      target = simpleEndpoint(`episodes/${episodesMatch[1]}`, new URLSearchParams(), 30);
+      const catalogue = source.get("catalogue");
+      const compatibilityId = source.get("anilistId");
+      if (catalogue === "kitsu" && (!compatibilityId || !/^\\d+$/.test(compatibilityId))) {
+        return error(424, "PLAYBACK_PROVIDER_UNAVAILABLE", "No independent episode provider matched this Kitsu title, and no AniList compatibility ID is available for the Miruro fallback.");
+      }
+      const playbackId = catalogue === "kitsu" ? compatibilityId! : episodesMatch[1];
+      target = simpleEndpoint(`episodes/${playbackId}`, new URLSearchParams(), 30);
     } else if (embedMatch) {
       return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "Direct embed routes are not included in upstream Miruro Worker v2.3.2.");
     } else {
