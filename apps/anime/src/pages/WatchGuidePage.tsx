@@ -5,6 +5,7 @@ import { ArrowLeft, ListVideo, Play, Radio, ShieldCheck } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { normalizeAnimeDetail, stripHtml } from "../lib/normalize";
 import { RequestState } from "./StateViews";
+import { recordWatchProgress } from "../lib/watchHistory";
 
 type Row = Record<string, unknown>;
 function row(value: unknown): Row | null {
@@ -12,7 +13,7 @@ function row(value: unknown): Row | null {
 }
 const str = (value: unknown) => typeof value === "string" ? value : "";
 
-function HlsPlayer({ src, title }: { src: string; title: string }) {
+function HlsPlayer({ src, title, onProgress }: { src: string; title: string; onProgress: (currentTime: number, duration: number) => void }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   useEffect(() => {
     const video = videoRef.current;
@@ -30,7 +31,7 @@ function HlsPlayer({ src, title }: { src: string; title: string }) {
     hls.attachMedia(video);
     return () => { hls.destroy(); video.removeAttribute("src"); video.load(); };
   }, [src]);
-  return <video ref={videoRef} controls playsInline preload="metadata" aria-label={title}>Your browser does not support HLS video playback.</video>;
+  return <video ref={videoRef} controls playsInline preload="metadata" aria-label={title} onTimeUpdate={(event) => onProgress(event.currentTarget.currentTime, event.currentTarget.duration)}>Your browser does not support HLS video playback.</video>;
 }
 
 export function WatchGuidePage() {
@@ -48,6 +49,7 @@ export function WatchGuidePage() {
   const selectedEpisode = episodes.find((item) => Number(item.number) === selectedNumber) ?? null;
   const selectedEpisodeId = str(selectedEpisode?.id);
   const [playbackRequested, setPlaybackRequested] = useState(false);
+  const lastHistoryWriteRef = useRef(0);
   const streamPath = playbackRequested && mediaId && selectedEpisodeId
     ? "/stream?provider=" + encodeURIComponent(provider) + "&mediaId=" + encodeURIComponent(mediaId) + "&episodeId=" + encodeURIComponent(selectedEpisodeId)
     : null;
@@ -55,7 +57,22 @@ export function WatchGuidePage() {
   const streamUrl = str(row(streamRequest.data)?.url);
   const providerTitle = str(providerData?.providerTitle);
 
+  useEffect(() => { lastHistoryWriteRef.current = 0; }, [id, selectedNumber]);
+
+  const persistProgress = (currentTime: number, duration: number) => {
+    if (!anime || currentTime < lastHistoryWriteRef.current + 10) return;
+    lastHistoryWriteRef.current = currentTime;
+    recordWatchProgress(anime, selectedNumber, str(selectedEpisode?.title) || "Episode " + selectedNumber, currentTime, duration);
+  };
+
+  const loadSelectedEpisode = () => {
+    setPlaybackRequested(true);
+    if (anime) recordWatchProgress(anime, selectedNumber, str(selectedEpisode?.title) || "Episode " + selectedNumber, 0, 0);
+  };
+
   const chooseEpisode = (number: number) => {
+    const target = episodes.find((item) => Number(item.number) === number);
+    if (anime) recordWatchProgress(anime, number, str(target?.title) || "Episode " + number, 0, 0);
     setPlaybackRequested(true);
     navigate("/watch/" + id + "/" + number);
   };
@@ -71,11 +88,11 @@ export function WatchGuidePage() {
               <span className="anime-watch-provider"><Radio size={13} /> ANIMEPARADISE</span>
             </div>
             <div className="anime-player">
-              {streamUrl ? <HlsPlayer src={streamUrl} title={(anime?.title ?? providerTitle ?? "Anime") + " episode " + selectedNumber} /> : <div className="anime-watch-placeholder">
+              {streamUrl ? <HlsPlayer src={streamUrl} title={(anime?.title ?? providerTitle ?? "Anime") + " episode " + selectedNumber} onProgress={persistProgress} /> : <div className="anime-watch-placeholder">
                 <span className="anime-watch-placeholder__play"><Play size={24} fill="currentColor" /></span>
                 {streamRequest.loading ? <strong>Resolving stream...</strong> : streamRequest.error ? <strong>Stream unavailable</strong> : <strong>Ready when you are</strong>}
                 <p>{streamRequest.error ?? (playbackRequested ? "The provider did not return a playable stream." : "Playback is requested only after you choose an episode.")}</p>
-                {!playbackRequested && <button type="button" onClick={() => setPlaybackRequested(true)} disabled={!selectedEpisodeId || !mediaId}>Load episode {selectedNumber}</button>}
+                {!playbackRequested && <button type="button" onClick={loadSelectedEpisode} disabled={!selectedEpisodeId || !mediaId}>Load episode {selectedNumber}</button>}
               </div>}
             </div>
             <RequestState loading={streamRequest.loading} error={streamRequest.error} />
