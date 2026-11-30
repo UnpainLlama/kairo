@@ -98,7 +98,7 @@ describe('original Kairo Anime API compatibility', () => {
       title: 'Naruto: Shippuden',
       status: 'finished',
       episodeCount: 500,
-      altTitles: ['Naruto Shippuden', 'Naruto: Shippuden'],
+      altTitles: ['Naruto Shippuden'],
     });
   });
 
