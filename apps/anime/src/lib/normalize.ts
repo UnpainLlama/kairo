@@ -14,7 +14,12 @@ function text(value: unknown): string | undefined {
 }
 
 function number(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
 }
 
 function image(value: unknown): string | undefined {
@@ -70,6 +75,7 @@ export function normalizeAnime(value: unknown): AnimeTitle | null {
 
   return {
     id: String(id),
+    anilistId: text(item.anilistId),
     title: titleInfo.title,
     romajiTitle: titleInfo.romaji,
     nativeTitle: titleInfo.native,
