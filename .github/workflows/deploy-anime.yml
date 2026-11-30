@@ -105,21 +105,42 @@ jobs:
           echo "::error::Anime Worker did not pass its health check."
           exit 1
 
-      - name: Smoke-test Kitsu catalogue search through the Anime Worker
+      - name: Smoke-test Kitsu catalogue, detail, and seasonal routes
         shell: bash
         run: |
           set -euo pipefail
-          url="https://anime.unpainllama.workers.dev/api/anime/search?query=naruto&page=1&per_page=3"
+          base="https://anime.unpainllama.workers.dev/api/anime"
           for attempt in 1 2 3 4 5 6; do
-            code=$(curl --silent --show-error -o miruro-search.json -w '%{http_code}' "$url" || true)
-            if [ "$code" = "200" ] && jq -e '.success == true and (.data.results | length > 0) and (.data.results[0].id != null)' miruro-search.json >/dev/null; then
-              echo "Live Kitsu catalogue search passed through the Anime Worker."
-              head -c 1200 miruro-search.json
-              exit 0
+            code=$(curl --silent --show-error -o kitsu-search.json -w '%{http_code}' "$base/search?query=naruto&page=1&per_page=3" || true)
+            if [ "$code" = "200" ] && jq -e '.success == true and (.data.results | length > 0) and (.data.results[0].id != null)' kitsu-search.json >/dev/null; then
+              break
             fi
-            echo "Kitsu catalogue search returned HTTP $code (attempt $attempt); retrying in 10 seconds."
+            echo "Kitsu search returned HTTP $code (attempt $attempt); retrying in 10 seconds."
             sleep 10
           done
-          cat miruro-search.json || true
-          echo "::error::Live Kitsu catalogue search did not return valid results through the Anime Worker."
-          exit 1
+          if [ "$code" != "200" ]; then
+            cat kitsu-search.json || true
+            echo "::error::Kitsu search failed through the Anime Worker."
+            exit 1
+          fi
+
+          kitsu_id="$(jq -r '.data.results[0].id' kitsu-search.json)"
+          anilist_id="$(jq -r '.data.results[0].anilistId // ""' kitsu-search.json)"
+          detail_code=$(curl --silent --show-error -o kitsu-detail.json -w '%{http_code}' "$base/detail/$kitsu_id" || true)
+          if [ "$detail_code" != "200" ] || ! jq -e --arg id "$kitsu_id" --arg anilist "$anilist_id" '.success == true and .data.id == $id and ((.data.anilistId // "") == $anilist)' kitsu-detail.json >/dev/null; then
+            cat kitsu-detail.json || true
+            echo "::error::Kitsu detail lookup or AniList mapping did not match the search result."
+            exit 1
+          fi
+
+          seasonal_code=$(curl --silent --show-error -o kitsu-seasonal.json -w '%{http_code}' "$base/seasonal?year=2026&season=FALL&page=1&per_page=5" || true)
+          if [ "$seasonal_code" != "200" ] || ! jq -e '.success == true and (.data.results | type == "array")' kitsu-seasonal.json >/dev/null; then
+            cat kitsu-seasonal.json || true
+            echo "::error::Kitsu seasonal catalogue smoke test failed."
+            exit 1
+          fi
+
+          echo "Kitsu search, detail/mapping consistency, and seasonal catalogue smoke tests passed."
+          jq '{searchResults:(.data.results|length), firstResult:.data.results[0]}' kitsu-search.json
+          cat kitsu-detail.json
+          cat kitsu-seasonal.json
