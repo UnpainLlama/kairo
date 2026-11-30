@@ -14,7 +14,7 @@ export function WatchGuidePage() {
   const validKitsuId = /^\d+$/.test(id);
   const anilistId = searchParams.get("anilistId") ?? "";
   const validAniListId = /^\d+$/.test(anilistId);
-  const request = useAnimeData<unknown>(validKitsuId && validAniListId ? `/episodes/${encodeURIComponent(anilistId)}` : null);
+  const request = useAnimeData<unknown>(validKitsuId ? `/episodes/${encodeURIComponent(id)}?catalogue=kitsu&anilistId=${encodeURIComponent(anilistId)}` : null);
   const titleRequest = useAnimeData<unknown>(validKitsuId ? `/detail/${encodeURIComponent(id)}` : null);
   const anime = normalizeAnimeDetail(titleRequest.data);
   const root = record(request.data);
@@ -24,8 +24,7 @@ export function WatchGuidePage() {
   return <main className="anime-content-page">
     <PageHeading eyebrow="EPISODE GUIDE" title={anime?.title ?? "Episode guide"} description="Episode lookup uses an AniList-compatible ID resolved from Kitsu mappings or the independent ARM mapping dataset." />
     <RequestState loading={request.loading || titleRequest.loading} error={request.error ?? titleRequest.error} />
-    {!validAniListId && !titleRequest.loading && <div className="anime-state">No AniList compatibility ID was found in Kitsu or ARM, so Miruro cannot look up episodes for this title.</div>}
-    {validAniListId && !rows.length && !request.loading && !request.error && <div className="anime-state">No episode providers are currently returning episode lists for this title.</div>}
+    {!rows.length && !request.loading && !request.error && <div className="anime-state">No independent episode provider returned a match for this title. The AniList-ID fallback may also be unavailable.</div>}
     {rows.map(({ name, value }) => {
       const episodes = record(value?.episodes);
       const sub = Array.isArray(episodes?.sub) ? episodes.sub : [];
@@ -41,6 +40,6 @@ export function WatchGuidePage() {
         </div></div>)}
       </section>;
     })}
-    <p className="anime-note">Miruro currently accepts AniList IDs as compatibility keys; Kairo does not use AniList as its catalogue API. Direct embed and M3U8 playback are not enabled in this release.</p>
+    <p className="anime-note">Episode discovery uses the Kitsu title ID with independent providers first. Miruro is retained only as a compatibility fallback where an AniList ID is available. Direct embed and M3U8 playback are not enabled in this release.</p>
   </main>;
 }
