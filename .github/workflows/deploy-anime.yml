@@ -39,6 +39,42 @@ jobs:
       - name: Test Anime adapter and data normalization
         working-directory: apps/anime
         run: npm test
+      - name: Probe independent AnimeParadise upstream API (non-blocking)
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          try {
+            const search = await fetch("https://api.animeparadise.moe/search?q=Naruto&limit=3", {
+              headers: { Accept: "application/json" },
+              signal: AbortSignal.timeout(8000),
+            });
+            const payload = await search.json().catch(() => null);
+            const items = Array.isArray(payload?.data) ? payload.data : [];
+            console.log(JSON.stringify({
+              searchStatus: search.status,
+              resultCount: items.length,
+              firstResult: items[0] ? {
+                id: items[0]._id,
+                title: items[0].alternativeTitle?.english ?? items[0].title,
+                year: items[0].year ?? items[0].released,
+              } : null,
+            }, null, 2));
+            if (search.ok && items[0]?._id) {
+              const episodes = await fetch(`https://api.animeparadise.moe/anime/${encodeURIComponent(items[0]._id)}/episode`, {
+                headers: { Accept: "application/json" },
+                signal: AbortSignal.timeout(8000),
+              });
+              const episodePayload = await episodes.json().catch(() => null);
+              console.log(JSON.stringify({
+                episodeStatus: episodes.status,
+                episodeCount: Array.isArray(episodePayload?.data) ? episodePayload.data.length : 0,
+                firstEpisode: episodePayload?.data?.[0] ?? null,
+              }, null, 2));
+            }
+          } catch (error) {
+            console.warn("AnimeParadise live probe failed:", error instanceof Error ? error.message : String(error));
+          }
+          NODE
       - name: Build Anime frontend
         working-directory: apps/anime
         run: npm run build
@@ -145,19 +181,31 @@ jobs:
           cat kitsu-detail.json
           cat kitsu-seasonal.json
 
-      - name: Diagnose Miruro episode lookup through AniList compatibility IDs
+      - name: Diagnose Kitsu-title episode discovery and Miruro fallback
         shell: bash
         run: |
           set -u
           base="https://anime.unpainllama.workers.dev/api/anime"
+          kitsu_id="1555"
+          anilist_id="1735"
+          independent_file="independent-episodes-$kitsu_id.json"
+          independent_code=$(curl --silent --show-error -o "$independent_file" -w '%{http_code}' "$base/episodes/$kitsu_id?catalogue=kitsu&anilistId=$anilist_id" || true)
+          if [ "$independent_code" = "200" ] && jq -e '.success == true and (.data.providers | has("AnimeParadise"))' "$independent_file" >/dev/null 2>&1; then
+            echo "Independent AnimeParadise episode lookup succeeded for Kitsu ID $kitsu_id."
+            jq '{catalogue, playback, episodeCount:(.data.providers.AnimeParadise.episodes.sub|length)}' "$independent_file"
+          else
+            echo "::warning::Independent AnimeParadise lookup did not produce an episode list for Kitsu ID $kitsu_id (HTTP $independent_code). Miruro fallback will be checked separately."
+            cat "$independent_file" || true
+          fi
+
           for anime_id in 20 1735; do
             file="miruro-episodes-$anime_id.json"
             code=$(curl --silent --show-error -o "$file" -w '%{http_code}' "$base/episodes/$anime_id" || true)
             if [ "$code" = "200" ] && jq -e '.success == true' "$file" >/dev/null 2>&1; then
-              echo "Miruro episode lookup succeeded for AniList compatibility ID $anime_id."
-              jq '{success, dataType:(.data|type), providerNames:((.data.providers // .data.results.providers // {})|keys)}' "$file" || cat "$file"
+              echo "Legacy Miruro episode lookup succeeded for AniList ID $anime_id."
+              jq '{success, dataType:(.data|type)}' "$file" || cat "$file"
             else
-              echo "::warning::Miruro episode lookup did not return a successful payload for AniList compatibility ID $anime_id (HTTP $code). This diagnostic does not block deployment."
+              echo "::warning::Legacy Miruro episode lookup returned HTTP $code for AniList ID $anime_id. This diagnostic does not block deployment."
               cat "$file" || true
             fi
           done
