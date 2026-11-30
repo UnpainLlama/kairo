@@ -24,7 +24,7 @@ export function HistoryPage() {
           {entries.map((entry) => (
             <Link className="anime-history-card" key={entry.animeId + "-" + entry.episodeNumber} to={"/watch/" + encodeURIComponent(entry.animeId) + "/" + entry.episodeNumber}>
               <span className="anime-history-card__poster">
-                {entry.coverImage ? <img src={entry.coverImage} alt="" loading="lazy" /> : <span>NO ARTWORK</span>}
+                {(entry.bannerImage || entry.coverImage) ? <img src={entry.bannerImage || entry.coverImage} alt="" loading="lazy" /> : <span>NO ARTWORK</span>}
                 <span className="anime-history-card__play"><Play size={18} fill="currentColor" /></span>
                 <i><b style={{ width: entry.progressPercent + "%" }} /></i>
               </span>
