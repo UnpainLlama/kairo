@@ -17,7 +17,7 @@ Before testing Google sign-in or YouTube linking, add these redirect URIs to the
 
 Each environment has its own database and cache, so staging can never touch production data. The environment is chosen at build time with `CLOUDFLARE_ENV` (the Cloudflare Vite plugin's mechanism) and Wrangler's `--env` for migrations. Bindings and variables are not inherited between environments, so `wrangler.jsonc` declares them per environment.
 
-The deploy workflow (`.github/workflows/deploy.yml`) runs: typecheck, tests and build, then (only when requested) the guards, D1 migrations, build, deploy, and a health check that fails the run if `/api/health` or `/api/ready` is unhealthy. The original Kairo React UI is served at `/anime`; the staging `ANIME_SERVICE` binding adapts its `/api/v1/catalog/*` and `/api/v1/anime/*` requests to the Kitsu/AnimeParadise API. The direct `/api/anime/*` namespace remains available for diagnostics and backend clients. The Anime Worker remains independently deployed by `.github/workflows/deploy-anime.yml`.
+The deploy workflow (`.github/workflows/deploy.yml`) runs: typecheck, tests and build, then (only when requested) the guards, D1 migrations, build, deploy, and a health check that fails the run if `/api/health` or `/api/ready` is unhealthy. Anime is exposed at `/anime` and `/api/anime/*` through the staging `ANIME_SERVICE` Service Binding; the Anime Worker remains independently deployed by `.github/workflows/deploy-anime.yml`.
 
 IDs for D1 and KV are identifiers, not credentials, so they may be committed to the public repo. Cloudflare API tokens, OAuth client secrets, and encryption keys are credentials: keep them only in the appropriate GitHub or Cloudflare secret stores. Never paste a secret into chat, a file, or the repo.
 
