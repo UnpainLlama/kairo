@@ -27,10 +27,6 @@ function record(value: unknown): JsonRecord {
     : {};
 }
 
-function array(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
-
 function string(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
@@ -204,7 +200,7 @@ async function findAnimeParadiseMedia(kitsuId: string, anime: JsonRecord): Promi
   }
 }
 
-async function handleEpisodes(request: Request, kitsuId: string): Promise<Response> {
+async function handleEpisodes(kitsuId: string): Promise<Response> {
   const anime = await getKitsuAnimeForPlayback(kitsuId);
   if (!anime) return error(404, "KITSU_NOT_FOUND", "This Kitsu anime could not be loaded for playback.");
 
@@ -400,7 +396,7 @@ export async function handleAnimeParadiseRequest(request: Request): Promise<Resp
   if (request.method !== "GET") return error(405, "METHOD_NOT_ALLOWED", "Anime API endpoints only accept GET requests.");
 
   const episodesMatch = url.pathname.match(/^\/api\/anime\/episodes\/(\d+)\/?$/);
-  if (episodesMatch) return handleEpisodes(request, episodesMatch[1]);
+  if (episodesMatch) return handleEpisodes(episodesMatch[1]);
 
   if (url.pathname === "/api/anime/stream"
     && url.searchParams.get("provider") === "animeparadise") return handleStream(request);
