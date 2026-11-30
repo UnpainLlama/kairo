@@ -520,7 +520,7 @@ export async function handleKitsuRequest(request: Request): Promise<Response | n
  * the public detail route, so playback never needs AniList GraphQL.
  */
 export async function getKitsuAnimeForPlayback(kitsuId: string): Promise<Record<string, unknown> | null> {
-  if (!/^\\d+$/.test(kitsuId)) return null;
+  if (!/^\d+$/.test(kitsuId)) return null;
   const result = await requestKitsu(
     `anime/${encodeURIComponent(kitsuId)}`,
     new URLSearchParams({ include: "mappings,categories" }),
