@@ -117,8 +117,9 @@ function mapCard(value: unknown): JsonRecord {
   const item = record(value);
   const id = string(item.id);
   const titles = record(item.title);
-  const altTitles = [titles.romaji, titles.native, titles.english]
-    .map(string).filter((entry): entry is string => Boolean(entry));
+  const mainTitle = titleOf(item);
+  const altTitles = [...new Set([titles.romaji, titles.native, titles.english]
+    .map(string).filter((entry): entry is string => Boolean(entry) && entry !== mainTitle))];
   const year = number(item.year) ?? number(item.seasonYear);
   return {
     id: id ?? "",
