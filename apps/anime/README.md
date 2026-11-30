@@ -1,12 +1,12 @@
 # Kairo Anime
 
-The original Kairo interface is the canonical browser experience at `https://kairo.unpainllama.workers.dev/anime`. Its existing React pages, navigation rail, search, detail page, episode queue and Kairo player are retained. The main Kairo Worker adapts its stable `/api/v1` contract to this independently deployed Anime Worker through the `ANIME_SERVICE` Service Binding.
+The canonical browser entry point is `https://kairo.unpainllama.workers.dev/anime`. The frontend and API are served on the main Kairo origin through a Cloudflare Service Binding to this independently deployed Worker. The former `anime.unpainllama.workers.dev` UI hostname redirects to the integrated route; its health and API endpoints remain available for deployment diagnostics.
 
-The standalone Anime React frontend is retained for development/reference, but is not the active public UI. The former `anime.unpainllama.workers.dev` hostname redirects its old page and watch URLs to their corresponding original Kairo routes. Its health and API endpoints remain available for deployment diagnostics.
+The Anime Worker remains an independently deployed React/Vite application and playback service. Its frontend is built with the `/anime/` asset base and React Router basename so deep links, assets and playback all stay under the Kairo domain.
 
 ## Catalogue and ID architecture
 
-Kitsu is the catalogue authority. Search, discovery, seasonal browsing and title details use the Kitsu JSON:API from the Anime Worker. The browser uses Kairo's original `/api/v1` contract; the main Worker translates those requests to `/api/anime/*` and translates the results back to the original page models.
+Kitsu is the catalogue authority. Search, discovery, seasonal browsing and title details use the Kitsu JSON:API from the Anime Worker. The browser calls only same-origin `/api/anime/*` routes.
 
 - Kitsu IDs remain the canonical record and route identifiers.
 - Kitsu relationship mappings are preferred. ARM (`arm.haglund.dev`) fills missing AniList, MyAnimeList and AniDB IDs using the Kitsu ID; it is not an AniList API client.
