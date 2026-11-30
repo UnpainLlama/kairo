@@ -87,7 +87,7 @@ function yearOf(value: unknown): number | undefined {
   const direct = positiveNumber(value);
   if (direct && direct >= 1900 && direct <= 2100) return Math.trunc(direct);
   const date = string(value);
-  const match = date?.match(/(?:^|\\D)(\\d{4})(?:\\D|$)/);
+  const match = date?.match(/(?:^|\D)(\d{4})(?:\D|$)/);
   if (!match) return undefined;
   const year = Number(match[1]);
   return year >= 1900 && year <= 2100 ? year : undefined;
@@ -95,12 +95,12 @@ function yearOf(value: unknown): number | undefined {
 
 function normalizeTitle(value: string): string {
   return value.normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
-    .replace(/\\s+/g, " ");
+    .replace(/\s+/g, " ");
 }
 
 function titleSimilarity(left: string, right: string): number {
@@ -298,7 +298,7 @@ function proxyUrlFor(target: URL, requestUrl: string): string {
 }
 
 function rewriteManifest(body: string, sourceUrl: URL, requestUrl: string): string {
-  return body.split(/\\r?\\n/).map((line) => {
+  return body.split(/\r?\n/).map((line) => {
     const trimmed = line.trim();
     if (!trimmed) return line;
 
@@ -392,7 +392,7 @@ export async function handleAnimeParadiseRequest(request: Request): Promise<Resp
   if (url.pathname === "/api/anime/stream-proxy") return handleStreamProxy(request);
   if (request.method !== "GET") return error(405, "METHOD_NOT_ALLOWED", "Anime API endpoints only accept GET requests.");
 
-  const episodesMatch = url.pathname.match(/^\\/api\\/anime\\/episodes\\/(\\d+)\\/?$/);
+  const episodesMatch = url.pathname.match(/^\/api\/anime\/episodes\/(\d+)\/?$/);
   if (episodesMatch) return handleEpisodes(request, episodesMatch[1]);
 
   if (url.pathname === "/api/anime/stream"
