@@ -125,6 +125,27 @@ describe("Kitsu catalogue adapter", () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
+  it("applies the same validated catalogue filters to search requests", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      expect(url.searchParams.get("filter[text]")).toBe("frieren");
+      expect(url.searchParams.get("filter[categories]")).toBe("sci-fi");
+      expect(url.searchParams.get("filter[seasonYear]")).toBe("2026");
+      expect(url.searchParams.get("filter[season]")).toBe("spring");
+      expect(url.searchParams.get("filter[subtype]")).toBe("movie");
+      expect(url.searchParams.get("filter[status]")).toBe("current");
+      expect(url.searchParams.get("sort")).toBe("ratingRank");
+      return kitsuResponse([]);
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleKitsuRequest(new Request(
+      "https://anime.example/api/anime/search?query=frieren&genre=Sci-Fi&year=2026&season=SPRING&format=MOVIE&status=RELEASING&sort=SCORE_DESC",
+    ));
+    expect(response?.status).toBe(200);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
   it("uses the exact AniList mapping only when it is connected to the anime record", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => kitsuResponse([sampleAnime()], [
       {
