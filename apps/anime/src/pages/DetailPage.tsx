@@ -23,7 +23,7 @@ export function DetailPage() {
           <p className="anime-detail-description">{anime.description ? stripHtml(anime.description) : "Synopsis not available from Kitsu."}</p>
           <div className="anime-genre-list">{anime.genres.map((genre) => <span key={genre}>{genre}</span>)}</div>
           <div className="anime-hero__actions">
-            <Link className="anime-button anime-button--primary" to={`/watch/${anime.id}/1`}>Episode guide</Link>
+            <Link className="anime-button anime-button--primary" to={`/watch/${anime.id}/1?anilistId=${encodeURIComponent(anime.anilistId ?? "")}`}>Episode guide</Link>
             <Link className="anime-button anime-button--secondary" to="/browse">Browse more</Link>
             {anime.siteUrl && <a className="anime-button anime-button--secondary" href={anime.siteUrl} target="_blank" rel="noreferrer">Kitsu page</a>}
           </div>
