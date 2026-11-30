@@ -361,7 +361,7 @@ export async function handleKairoAnimeApi(
     const items = listing.items.map((item) => mapEpisode(item, id));
     return envelope({ items }, { page: 1, limit: items.length, total: items.length, hasNextPage: false });
   }
-  if (suffix.startsWith("episodes/") && episodeNumber && !serverId) {
+  if (suffix === "episodes" && episodeNumber && !serverId) {
     const listing = await episodesFor(url, service, id);
     if (listing.result.status < 200 || listing.result.status >= 300 || listing.result.payload.success !== true) return backendFailure(listing.result);
     const episode = listing.items.find((item) => number(item.number) === Number(episodeNumber));
@@ -369,7 +369,7 @@ export async function handleKairoAnimeApi(
     return envelope({ items: [{ id: string(episode.id), type: "sub", name: "AnimeParadise" }] }, { count: 1 });
   }
 
-  if (suffix.startsWith("episodes/") && episodeNumber && serverId !== undefined) {
+  if (suffix === "episodes" && episodeNumber && serverId !== undefined) {
     let decodedServerId = serverId;
     try { decodedServerId = decodeURIComponent(serverId); } catch { return failure(400, "INVALID_SERVER", "The selected AnimeParadise episode ID is invalid."); }
     const listing = await episodesFor(url, service, id);
