@@ -152,6 +152,7 @@ async function lookupArm(kitsuId: string, cacheOrigin: string): Promise<ArmIds |
 export async function resolveKitsuExternalIds(
   kitsuId: string,
   kitsuIds: KitsuExternalIds,
+  cacheOrigin = "https://anime.unpainllama.workers.dev",
 ): Promise<ResolvedExternalIds> {
   if (!/^\d+$/.test(kitsuId)) {
     return { ...kitsuIds, mappingSource: hasAnyId(kitsuIds) ? "kitsu" : "unmapped" };
