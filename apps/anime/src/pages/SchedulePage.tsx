@@ -96,7 +96,8 @@ function episodeLabel(event: TimetableEvent): string {
 export function SchedulePage() {
   const [weekOffset, setWeekOffset] = useState(0);
   const [filter, setFilter] = useState<"All" | "Sub" | "Dub">("All");
-  const todayKey = dateKey(new Date());\n  const [selectedDay, setSelectedDay] = useState(todayKey);
+  const todayKey = dateKey(new Date());
+  const [selectedDay, setSelectedDay] = useState(todayKey);
   const days = useMemo(() => getWeekDays(weekOffset), [weekOffset]);
   const activeDay = days.find((day) => day.key === selectedDay) ?? days[0]!;
   const week = isoWeek(days[0]!.date);
