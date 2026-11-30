@@ -8,7 +8,7 @@ import { RequestState } from "./StateViews";
 import { normalizeAnimeList, stripHtml } from "../lib/normalize";
 import type { AnimeTitle } from "../lib/types";
 import {
-  getContinueWatching, getSavedAnime, isAnimeSaved, toggleSavedAnime,
+  getContinueWatching, isAnimeSaved, toggleSavedAnime,
   type WatchHistoryEntry,
 } from "../lib/watchHistory";
 
