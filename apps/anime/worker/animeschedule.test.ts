@@ -169,6 +169,23 @@ describe("AnimeSchedule API adapter", () => {
     expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 
+  it("uses reverse sorting for newest release-date collections", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      expect(url.searchParams.get("st")).toBe("releaseDate");
+      expect(url.searchParams.get("reverse")).toBe("1");
+      return Response.json({ data: { anime: [], page: 1, amount: 0 } });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/anime/animeschedule/catalogue?sort=START_DATE_DESC&page=1"),
+      env,
+    );
+    expect(response?.status).toBe(200);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
   it("loads a title by the AnimeSchedule route slug", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
