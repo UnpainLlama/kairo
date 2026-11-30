@@ -18,7 +18,7 @@ export function HomePage() {
       <RequestState loading={request.loading} error={request.error} />
       {hero && <section className="anime-hero" style={hero.bannerImage ? { backgroundImage: `linear-gradient(90deg, rgba(7,7,10,.98) 0%, rgba(7,7,10,.78) 48%, rgba(7,7,10,.12) 100%), url("${hero.bannerImage}")` } : undefined}>
         <div className="anime-hero__content"><span className="anime-eyebrow">FEATURED ANIME</span><h1>{hero.title}</h1><p>{hero.description ? stripHtml(hero.description).slice(0, 250) : "Discover a new series, revisit a classic, and explore the world of anime."}</p>
-          <div className="anime-hero__actions"><Link className="anime-button anime-button--primary" to={`/anime/${hero.id}`}>View details</Link><Link className="anime-button anime-button--secondary" to="/browse/trending">Explore trending</Link></div>
+          <div className="anime-hero__actions"><Link className="anime-button anime-button--primary" to={`/${hero.id}`}>View details</Link><Link className="anime-button anime-button--secondary" to="/browse/trending">Explore trending</Link></div>
           <div className="anime-hero__facts">{[hero.format, hero.seasonYear, hero.status, hero.score !== undefined ? `Score ${Math.round(hero.score)}` : null].filter(Boolean).map((fact) => <span key={String(fact)}>{fact}</span>)}</div>
         </div>
       </section>}

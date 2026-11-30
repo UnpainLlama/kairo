@@ -103,3 +103,28 @@ jobs:
           done
           grep -q '"cache":"kv"' body.json || echo "::warning::The KV cache binding is not active (ready reports cache != kv)."
           { echo "### Deployed $TARGET"; echo "$URL"; echo; echo '```json'; cat body.json; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify integrated Anime app and API
+        if: env.TARGET == 'staging'
+        run: |
+          URL="${{ vars.STAGING_URL || 'https://kairo.unpainllama.workers.dev' }}"
+          ui_code=$(curl --silent --show-error -o anime.html -w '%{http_code}' "$URL/anime" || true)
+          if [ "$ui_code" != "200" ] || ! grep -q 'id="root"' anime.html; then
+            echo "::error::The integrated Anime app did not load at $URL/anime (HTTP $ui_code)."
+            cat anime.html || true
+            exit 1
+          fi
+          health_code=$(curl --silent --show-error -o anime-health.json -w '%{http_code}' "$URL/anime/api/health" || true)
+          if [ "$health_code" != "200" ] || ! jq -e '.success == true and .data.playbackProvider == "animeparadise"' anime-health.json >/dev/null; then
+            echo "::error::The Anime Service Binding health route failed (HTTP $health_code)."
+            cat anime-health.json || true
+            exit 1
+          fi
+          search_code=$(curl --silent --show-error -o anime-search.json -w '%{http_code}' "$URL/api/anime/search?query=naruto&page=1&per_page=3" || true)
+          if [ "$search_code" != "200" ] || ! jq -e '.success == true and (.data.results | type == "array" and length > 0)' anime-search.json >/dev/null; then
+            echo "::error::The integrated Anime API route failed (HTTP $search_code)."
+            cat anime-search.json || true
+            exit 1
+          fi
+          echo "Integrated Anime UI, health route, and Kitsu search passed at $URL/anime."
+          { echo "### Integrated Anime"; echo "$URL/anime"; echo; cat anime-health.json; } >> "$GITHUB_STEP_SUMMARY"

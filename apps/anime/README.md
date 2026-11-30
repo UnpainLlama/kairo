@@ -1,6 +1,8 @@
 # Kairo Anime
 
-Independent React/Vite application and Cloudflare Worker for Kairo Anime.
+The canonical browser entry point is `https://kairo.unpainllama.workers.dev/anime`. The frontend and API are served on the main Kairo origin through a Cloudflare Service Binding to this independently deployed Worker. The former `anime.unpainllama.workers.dev` UI hostname redirects to the integrated route; its health and API endpoints remain available for deployment diagnostics.
+
+The Anime Worker remains an independently deployed React/Vite application and playback service. Its frontend is built with the `/anime/` asset base and React Router basename so deep links, assets and playback all stay under the Kairo domain.
 
 ## Catalogue and ID architecture
 

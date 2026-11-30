@@ -19,6 +19,8 @@ import { ProviderError } from './metadata/types';
 
 interface Bindings {
   DB: D1Database;
+  /** Cloudflare Service Binding to the independent Anime Worker. */
+  ANIME_SERVICE?: { fetch(request: Request): Promise<Response> };
   APP_ENV?: string;
   APP_BASE_URL?: string;
   RESEND_API_KEY?: string;
@@ -115,6 +117,20 @@ app.use('/api/v1/youtube', youtubeRouteGuard);
 app.use('/api/v1/youtube/*', youtubeRouteGuard);
 app.use('/api/v1/auth/youtube', youtubeRouteGuard);
 app.use('/api/v1/auth/youtube/*', youtubeRouteGuard);
+
+/** Keep Anime independently deployed while exposing its UI and API on Kairo's origin. */
+async function proxyAnimeRequest(c: AppContext, stripUiPrefix = false): Promise<Response> {
+  const service = c.env.ANIME_SERVICE;
+  if (!service) return fail(c, 503, 'ANIME_UNAVAILABLE', 'Anime is temporarily unavailable.');
+  const target = new URL(c.req.url);
+  if (stripUiPrefix) target.pathname = target.pathname.replace(/^\/anime(?=\/|$)/, '') || '/';
+  return service.fetch(new Request(target.toString(), c.req.raw));
+}
+
+app.all('/anime', (c) => proxyAnimeRequest(c, true));
+app.all('/anime/*', (c) => proxyAnimeRequest(c, true));
+app.all('/api/anime', (c) => proxyAnimeRequest(c));
+app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
 
 registerAuthRoutes(app);
 registerYouTubeMediaRoutes(app);

@@ -30,6 +30,19 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // Redirect the former standalone UI hostname to Kairo's canonical /anime route.
+    // Service Binding requests use the main Kairo hostname and bypass this redirect.
+    if (url.hostname === "anime.unpainllama.workers.dev" && !url.pathname.startsWith("/api/")) {
+      const destination = new URL(request.url);
+      destination.hostname = "kairo.unpainllama.workers.dev";
+      destination.pathname = url.pathname === "/"
+        ? "/anime"
+        : url.pathname === "/anime" || url.pathname.startsWith("/anime/")
+          ? url.pathname
+          : "/anime" + url.pathname;
+      return Response.redirect(destination.toString(), 308);
+    }
+
     if (url.pathname === "/api/health") {
       if (request.method !== "GET") {
         return jsonResponse({

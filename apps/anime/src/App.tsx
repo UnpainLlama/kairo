@@ -1,4 +1,4 @@
-import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { HomePage } from "./pages/HomePage";
 import { SearchPage } from "./pages/SearchPage";
 import { BrowsePage } from "./pages/BrowsePage";
@@ -31,9 +31,9 @@ function AppHeader() {
   const location = useLocation();
   return (
     <header className="anime-header">
-      <Link className="anime-brand" to="/anime" aria-label="Kairo Anime home">KAIRO<span>ANIME</span></Link>
+      <Link className="anime-brand" to="/" aria-label="Kairo Anime home">KAIRO<span>ANIME</span></Link>
       <nav className="anime-nav" aria-label="Anime navigation">
-        <Link className={location.pathname === "/anime" ? "is-active" : ""} to="/anime">Home</Link>
+        <Link className={location.pathname === "/" ? "is-active" : ""} to="/">Home</Link>
         <Link className={location.pathname.startsWith("/browse") ? "is-active" : ""} to="/browse/trending">Browse</Link>
         <Link className={location.pathname === "/browse/seasonal" ? "is-active" : ""} to="/browse/seasonal">Seasonal</Link>
         <Link className={location.pathname === "/schedule" ? "is-active" : ""} to="/schedule">Schedule</Link>
@@ -49,9 +49,8 @@ export default function App() {
     <div className="anime-app">
       <AppHeader />
       <Routes>
-        <Route path="/" element={<Navigate to="/anime" replace />} />
-        <Route path="/anime" element={<HomePage />} />
-        <Route path="/anime/:id" element={<DetailPage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/:id" element={<DetailPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/browse/seasonal" element={<SeasonalPage />} />
         <Route path="/browse" element={<BrowsePage />} />
