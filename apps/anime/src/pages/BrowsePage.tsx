@@ -4,7 +4,7 @@ import { ArrowRight, Flame, SlidersHorizontal } from "lucide-react";
 import { AnimeCard } from "../components/AnimeCard";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { normalizeAnimeList, normalizeNameList } from "../lib/normalize";
-import { PageHeading, RequestState } from "./StateViews";
+import { RequestState } from "./StateViews";
 
 const categories: Record<string, string> = {
   trending: "Trending",
