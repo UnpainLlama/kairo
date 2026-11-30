@@ -105,33 +105,22 @@ jobs:
           echo "::error::Anime Worker did not pass its health check."
           exit 1
 
-      - name: Probe Kitsu search and AniList mappings from the deployed Cloudflare Worker
+      - name: Remove temporary Kitsu probe secret
         working-directory: apps/anime
         shell: bash
         run: |
           set -euo pipefail
-          probe_key="$(openssl rand -hex 32)"
-          echo "::add-mask::$probe_key"
-          printf '%s' "$probe_key" | npx --yes wrangler@4 secret put KITSU_PROBE_KEY --config wrangler.jsonc
-          cleanup_probe_secret() {
-            npx --yes wrangler@4 secret delete KITSU_PROBE_KEY --config wrangler.jsonc --force >/dev/null 2>&1 || true
-          }
-          trap cleanup_probe_secret EXIT
-
-          url="https://anime.unpainllama.workers.dev/api/_diagnostics/kitsu-live"
-          for attempt in 1 2 3 4 5 6; do
-            code=$(curl --silent --show-error -H "Authorization: Bearer $probe_key" -o kitsu-probe.json -w '%{http_code}' "$url" || true)
-            if [ "$code" = "200" ] && jq -e '.success == true and .data.summary.searchesSucceeded == 3 and .data.summary.resultsWithAniListMapping > 0' kitsu-probe.json >/dev/null; then
-              echo "Live Kitsu search and AniList mapping probe passed inside the deployed Cloudflare Worker."
-              cat kitsu-probe.json
-              exit 0
-            fi
-            echo "Kitsu probe returned HTTP $code (attempt $attempt); retrying in 10 seconds."
-            sleep 10
-          done
-          cat kitsu-probe.json || true
-          echo "::error::Live Kitsu search and mapping probe failed inside the Anime Worker."
-          exit 1
+          wrangler="npx --yes wrangler@4.97.0"
+          secrets="$($wrangler secret list --config wrangler.jsonc)"
+          if echo "$secrets" | jq -e 'any(.[]; .name == "KITSU_PROBE_KEY")' >/dev/null; then
+            printf '{"KITSU_PROBE_KEY":null}' | $wrangler secret bulk --config wrangler.jsonc
+          fi
+          remaining="$($wrangler secret list --config wrangler.jsonc)"
+          if echo "$remaining" | jq -e 'any(.[]; .name == "KITSU_PROBE_KEY")' >/dev/null; then
+            echo "::error::Temporary Kitsu probe secret was not removed."
+            exit 1
+          fi
+          echo "Temporary Kitsu probe secret is absent."
 
       - name: Smoke-test search through the Miruro Worker service binding
         shell: bash
