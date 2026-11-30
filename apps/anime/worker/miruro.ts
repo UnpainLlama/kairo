@@ -262,7 +262,7 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     } else if (episodesMatch) {
       const catalogue = source.get("catalogue");
       const compatibilityId = source.get("anilistId");
-      if (catalogue === "kitsu" && (!compatibilityId || !/^\\d+$/.test(compatibilityId))) {
+      if (catalogue === "kitsu" && (!compatibilityId || !/^\d+$/.test(compatibilityId))) {
         return error(424, "PLAYBACK_PROVIDER_UNAVAILABLE", "No independent episode provider matched this Kitsu title, and no AniList compatibility ID is available for the Miruro fallback.");
       }
       const playbackId = catalogue === "kitsu" ? compatibilityId! : episodesMatch[1];
