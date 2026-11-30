@@ -306,41 +306,36 @@ export async function handleKairoAnimeApi(
     return catalogue(url, service, "browse/recent", collectionQuery(source));
   }
 
-  const detailMatch = path.match(/^anime\\/(\\d+)$/);
-  if (detailMatch) {
-    const found = await detail(url, service, detailMatch[1]);
+  const parts = path.split("/");
+  if (parts[0] !== "anime" || !parts[1] || !Array.from(parts[1]).every((char) => char >= "0" && char <= "9")) {
+    return failure(404, "RESOURCE_NOT_FOUND", "The requested Anime route does not exist.");
+  }
+  const id = parts[1];
+
+  if (parts.length === 2) {
+    const found = await detail(url, service, id);
     if (!found.data) return backendFailure(found.result);
     return envelope(detailsRecord(found.data), { provider: "kitsu" });
   }
 
-  const metadataMatch = path.match(/^anime\\/(\\d+)\\/metadata$/);
-  if (metadataMatch) {
-    const id = metadataMatch[1];
+  if (parts.length === 3 && parts[2] === "metadata") {
     const found = await detail(url, service, id);
     if (!found.data) return backendFailure(found.result);
     const mapped = detailsRecord(found.data);
     return envelope({
-      title: mapped.title,
-      synopsis: mapped.synopsis,
-      rating: mapped.rating,
-      episodeCount: mapped.episodeCount,
-      genres: mapped.genres,
-      posterUrl: mapped.posterUrl,
-      bannerUrl: mapped.bannerUrl,
+      title: mapped.title, synopsis: mapped.synopsis, rating: mapped.rating,
+      episodeCount: mapped.episodeCount, genres: mapped.genres,
+      posterUrl: mapped.posterUrl, bannerUrl: mapped.bannerUrl,
       sources: [{
-        providerId: "kitsu",
-        displayName: "Kitsu",
+        providerId: "kitsu", displayName: "Kitsu",
         text: "Catalogue, synopsis and title artwork",
-        url: string(found.data.siteUrl) ?? `https://kitsu.io/anime/${id}`,
-        license: null,
+        url: string(found.data.siteUrl) ?? `https://kitsu.io/anime/${id}`, license: null,
       }],
       providers: [{ provider: "kitsu", state: "ok" }],
     }, { provider: "kitsu" });
   }
 
-  const relatedMatch = path.match(/^anime\\/(\\d+)\\/related$/);
-  if (relatedMatch) {
-    const id = relatedMatch[1];
+  if (parts.length === 3 && parts[2] === "related") {
     const found = await detail(url, service, id);
     if (!found.data) return backendFailure(found.result);
     const genre = array(found.data.genres).find((value): value is string => typeof value === "string");
@@ -353,50 +348,43 @@ export async function handleKairoAnimeApi(
     return envelope({ items }, { count: items.length });
   }
 
-  const episodesMatch = path.match(/^anime\\/(\\d+)\\/episodes$/);
-  if (episodesMatch) {
-    const id = episodesMatch[1];
+  if (parts.length === 3 && parts[2] === "episodes") {
     const listing = await episodesFor(url, service, id);
     if (listing.result.status < 200 || listing.result.status >= 300 || listing.result.payload.success !== true) return backendFailure(listing.result);
-    const items = listing.items.map((item) => mapEpisode(item, id));
-    const page = Math.max(1, Number(source.get("page") ?? "1") || 1);
-    const limit = Math.min(100, Math.max(1, Number(source.get("limit") ?? "50") || 50));
-    const start = (page - 1) * limit;
-    const sliced = items.slice(start, start + limit);
-    return envelope({ items: sliced }, {
-      page, limit, total: items.length, hasNextPage: start + limit < items.length,
-    });
+    const allItems = listing.items.map((item) => mapEpisode(item, id));
+    const requestedPage = Number(source.get("page") ?? "1");
+    const requestedLimit = Number(source.get("limit") ?? "50");
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+    const limit = Number.isSafeInteger(requestedLimit) && requestedLimit > 0 ? Math.min(100, requestedLimit) : 50;
+    const startIndex = (page - 1) * limit;
+    const items = allItems.slice(startIndex, startIndex + limit);
+    return envelope({ items }, { page, limit, total: allItems.length, hasNextPage: startIndex + limit < allItems.length });
   }
 
-  const serversMatch = path.match(/^anime\\/(\\d+)\\/episodes\\/(\\d+)\\/servers$/);
-  if (serversMatch) {
-    const [, id, rawEpisode] = serversMatch;
+  if (parts.length === 5 && parts[2] === "episodes" && parts[4] === "servers") {
+    const rawEpisode = Number(parts[3]);
     const listing = await episodesFor(url, service, id);
     if (listing.result.status < 200 || listing.result.status >= 300 || listing.result.payload.success !== true) return backendFailure(listing.result);
-    const episode = listing.items.find((item) => number(item.number) === Number(rawEpisode));
+    const episode = listing.items.find((item) => number(item.number) === rawEpisode);
     if (!episode || !string(episode.id)) return failure(404, "EPISODE_NOT_FOUND", "The requested episode is not available.");
     return envelope({ items: [{ id: string(episode.id), type: "sub", name: "AnimeParadise" }] }, { count: 1 });
   }
 
-  const playbackMatch = path.match(/^anime\\/(\\d+)\\/episodes\\/(\\d+)\\/servers\\/([^/]+)\\/playback$/);
-  if (playbackMatch) {
-    const [, id, rawEpisode, rawServerId] = playbackMatch;
+  if (parts.length === 7 && parts[2] === "episodes" && parts[4] === "servers" && parts[6] === "playback") {
+    const rawEpisode = Number(parts[3]);
     let serverId: string;
-    try { serverId = decodeURIComponent(rawServerId); }
+    try { serverId = decodeURIComponent(parts[5]); }
     catch { return failure(400, "INVALID_SERVER", "The selected AnimeParadise episode ID is invalid."); }
     const listing = await episodesFor(url, service, id);
     if (listing.result.status < 200 || listing.result.status >= 300 || listing.result.payload.success !== true) return backendFailure(listing.result);
-    const episode = listing.items.find((item) => number(item.number) === Number(rawEpisode) && string(item.id) === serverId);
+    const episode = listing.items.find((item) => number(item.number) === rawEpisode && string(item.id) === serverId);
     if (!episode) return failure(404, "EPISODE_NOT_FOUND", "The selected episode is no longer available.");
     const query = new URLSearchParams({ provider: "animeparadise", mediaId: listing.mediaId, episodeId: serverId });
     const stream = await backendGet(service, url, "stream", query);
     if (stream.status < 200 || stream.status >= 300 || stream.payload.success !== true) return backendFailure(stream);
     const streamUrl = string(record(stream.payload.data).url);
-    if (!streamUrl || !/^https:\\/\\//i.test(streamUrl)) return failure(502, "INVALID_STREAM_URL", "AnimeParadise did not return a secure HLS stream URL.");
-    return envelope({
-      source: { provider: "AnimeParadise", protocol: "hls", manifestUrl: streamUrl },
-      urlValidated: true,
-    }, { provider: "animeparadise" });
+    if (!streamUrl || !streamUrl.toLowerCase().startsWith("https://")) return failure(502, "INVALID_STREAM_URL", "AnimeParadise did not return a secure HLS stream URL.");
+    return envelope({ source: { provider: "AnimeParadise", protocol: "hls", manifestUrl: streamUrl }, urlValidated: true }, { provider: "animeparadise" });
   }
 
   return failure(404, "RESOURCE_NOT_FOUND", "The requested Anime route does not exist.");
