@@ -358,6 +358,9 @@ async function handleStreamProxy(request: Request): Promise<Response> {
     const contentType = upstream.headers.get("content-type") ?? "";
     const isManifest = target.pathname.toLowerCase().includes("m3u8")
       || contentType.toLowerCase().includes("mpegurl");
+    // The playlist is rewritten below, so the upstream byte length is no
+    // longer valid. Use the final URL (when exposed) as the relative URI base.
+    const manifestBase = allowedStreamUrl(upstream.url) ?? target;
 
     const responseHeaders = new Headers({
       "Cache-Control": "no-store",
@@ -368,12 +371,13 @@ async function handleStreamProxy(request: Request): Promise<Response> {
     });
 
     for (const name of ["content-length", "content-range", "accept-ranges"]) {
+      if (isManifest && name === "content-length") continue;
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
 
     if (isManifest) {
-      const body = rewriteManifest(await upstream.text(), target, request.url);
+      const body = rewriteManifest(await upstream.text(), manifestBase, request.url);
       responseHeaders.set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
       return new Response(body, { status: 200, headers: responseHeaders });
     }
