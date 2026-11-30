@@ -54,7 +54,7 @@ export function SchedulePage() {
 
       <nav className="anime-schedule-days" aria-label="Select day">
         {days.map((day) => <button key={day.key} className={activeDay.key === day.key ? "is-active" : ""} type="button" onClick={() => setSelectedDay(day.key)}>
-          <span>{day.short}</span><strong>{day.date.getDate()}</strong><small>{day.weekday === new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(new Date()) ? "Today" : day.full}</small>
+          <span>{day.short}</span><strong>{day.date.getDate()}</strong><small>{day.key === dateKey(new Date()) ? "Today" : day.full}</small>
         </button>)}
       </nav>
 
