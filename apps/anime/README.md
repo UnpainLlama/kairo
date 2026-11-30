@@ -50,7 +50,13 @@ ARM is an external best-effort dependency, not a service hosted by Kairo. Its AP
 
 ## Playback migration status
 
-Miruro remains the active playback adapter for now. Its current episode/stream contract accepts AniList IDs, so the Worker passes the optional compatibility ID rather than a Kitsu ID. The deployment workflow now records a non-blocking live episode lookup diagnostic using a known mapped title. The independent anime-sdk providers are not enabled in production yet; they need Cloudflare runtime and live-provider verification before replacing Miruro.
+AnimeParadise is the primary independent episode-list provider. It receives the Kitsu ID, fetches the Kitsu title, searches the AnimeParadise catalogue, and accepts only a high-confidence title match (with year validation when both sources publish a year). Episode IDs and playback lookup identifiers remain provider-native.
+
+Miruro is retained as a compatibility fallback only. Its episode interface accepts AniList IDs, so Kairo passes a separately resolved AniList compatibility ID only after the independent provider fails to return a confident match. Kitsu IDs are never sent to Miruro as though they were AniList IDs.
+
+The provider adapter uses Workers-native `fetch` and does not import the Node server layer from anime-sdk. The SDK's other providers (AllManga, AniNeko/Gogoanime and Anikoto) remain candidates for subsequent adapters after Cloudflare and live-service checks. MegaPlay is excluded because it relies on AniList. The deployment workflow probes AnimeParadise's live search/episode endpoints and tests the Kitsu-title episode route without making those external dependencies deployment blockers.
+
+Direct embed and M3U8 playback are still not enabled in the UI. This first playback migration replaces the episode-discovery dependency; an end-to-end player still needs a separate pass.
 
 ## Implemented catalogue
 
