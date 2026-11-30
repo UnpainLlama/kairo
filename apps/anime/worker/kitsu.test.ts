@@ -36,7 +36,11 @@ function sampleAnime(id = "11") {
       subtype: "TV",
     },
     relationships: {
-      mappings: { data: [{ type: "mappings", id: "mapping-1" }] },
+      mappings: { data: [
+        { type: "mappings", id: "mapping-1" },
+        { type: "mappings", id: "mapping-mal" },
+        { type: "mappings", id: "mapping-anidb" },
+      ] },
       categories: { data: [{ type: "categories", id: "category-1" }] },
     },
   };
@@ -139,7 +143,33 @@ describe("Kitsu catalogue adapter", () => {
     const response = await handleKitsuRequest(new Request("https://anime.example/api/anime/detail/11"));
     const body = await response?.json() as { data: Record<string, unknown> };
     expect(response?.status).toBe(200);
-    expect(body.data).toMatchObject({ id: "11", anilistId: "20" });
+    expect(body.data).toMatchObject({ id: "11", anilistId: "20", malId: "20", anidbId: "1", mappingSource: "kitsu" });
+  });
+
+
+  it("fills missing external IDs through ARM on Kitsu detail requests", async () => {
+    const mockFetch = vi.fn()
+      .mockImplementationOnce(async () => kitsuResponse(sampleAnime("46474"), []))
+      .mockImplementationOnce(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input));
+        expect(url.origin).toBe("https://arm.haglund.dev");
+        expect(url.searchParams.get("source")).toBe("kitsu");
+        expect(url.searchParams.get("id")).toBe("46474");
+        return Response.json({ anilist: 154587, myanimelist: 52991, anidb: 17431 });
+      });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleKitsuRequest(new Request("https://anime.example/api/anime/detail/46474"));
+    const body = await response?.json() as { data: Record<string, unknown> };
+    expect(response?.status).toBe(200);
+    expect(body.data).toMatchObject({
+      id: "46474",
+      anilistId: "154587",
+      malId: "52991",
+      anidbId: "17431",
+      mappingSource: "arm",
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
   it("translates catalogue filters and sorts to Kitsu JSON:API query parameters", async () => {
