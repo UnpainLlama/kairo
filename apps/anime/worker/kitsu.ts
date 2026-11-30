@@ -229,7 +229,9 @@ function pagination(source: URLSearchParams): { page: number; perPage: number; o
   const rawPerPage = source.get("per_page");
   const page = rawPage ? Number(rawPage) : 1;
   const requestedPerPage = rawPerPage ? Number(rawPerPage) : KITSU_MAX_PER_PAGE;
-  if (!Number.isSafeInteger(page) || page < 1 || page > MAX_PAGE
+  if ((rawPage !== null && !/^\\d+$/.test(rawPage))
+    || (rawPerPage !== null && !/^\\d+$/.test(rawPerPage))
+    || !Number.isSafeInteger(page) || page < 1 || page > MAX_PAGE
     || !Number.isSafeInteger(requestedPerPage) || requestedPerPage < 1 || requestedPerPage > 50) {
     return error(400, "INVALID_PAGINATION", `page must be 1-${MAX_PAGE} and per_page must be 1-50.`);
   }
@@ -276,7 +278,7 @@ function statusFilter(value: string): string {
 function buildCollectionQuery(
   source: URLSearchParams,
   page: { page: number; perPage: number; offset: number },
-  options: { category?: string; seasonal?: boolean } = {},
+  options: { category?: string } = {},
 ): URLSearchParams | Response {
   const query = new URLSearchParams({
     "page[limit]": String(page.perPage),
@@ -318,9 +320,6 @@ function buildCollectionQuery(
     query.set("filter[status]", statusFilter(status));
   }
 
-  if (options.seasonal) {
-    // Seasonal route is scoped by the same season/year filters after validation above.
-  }
   const fallbackSort = options.category === "top" ? "ratingRank"
     : options.category === "popular" ? "-userCount"
       : options.category === "upcoming" ? "startDate"
