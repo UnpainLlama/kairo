@@ -182,6 +182,22 @@ async function fetchEpisodes(mediaId: string): Promise<Array<{ id: string; numbe
   }).sort((a, b) => a.number - b.number);
 }
 
+function normalizeSubtitles(value: unknown): Array<{ url: string; label: string; language: string; format?: string }> {
+  return array(value).flatMap((entry) => {
+    const subtitle = record(entry);
+    const url = text(subtitle.url) ?? text(subtitle.src) ?? text(subtitle.file);
+    if (!url || !/^https?:\\/\\//i.test(url)) return [];
+    const label = text(subtitle.label) ?? text(subtitle.name) ?? text(subtitle.language) ?? "Unknown";
+    const format = text(subtitle.format) ?? text(subtitle.type);
+    return [{
+      url,
+      label,
+      language: text(subtitle.language) ?? label.slice(0, 2).toLowerCase(),
+      ...(format ? { format } : {}),
+    }];
+  });
+}
+
 function json(body: unknown, status = 200, cacheSeconds = 0): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -233,6 +249,39 @@ export async function handleAnimeParadiseRequest(request: Request): Promise<Resp
         },
       },
     }, 200, 120);
+  }
+
+  if (route === "stream" && url.searchParams.get("provider")?.toLowerCase() === "animeparadise") {
+    const kitsuId = url.searchParams.get("kitsuId") ?? "";
+    const episodeUid = url.searchParams.get("slug") ?? url.searchParams.get("episodeId") ?? "";
+    if (!/^\\d+$/.test(kitsuId) || !/^[\\p{L}\\p{N}._-]{1,120}$/u.test(episodeUid)) {
+      return json({ success: false, error: { code: "INVALID_EPISODE", message: "A valid Kitsu ID and AnimeParadise episode ID are required." } }, 400);
+    }
+
+    const title = await loadKitsuTitle(kitsuId);
+    if (!title) return null;
+    const match = await findAnimeParadiseTitle(title);
+    if (!match) return null;
+
+    const episodeUrl = new URL(`/ep/${encodeURIComponent(episodeUid)}`, ANIME_PARADISE_API);
+    episodeUrl.searchParams.set("origin", match.mediaId);
+    const result = await fetchJson(episodeUrl);
+    const episode = record(record(result.body).data).episode;
+    const streamLink = text(record(episode).streamLink);
+    if (!result.ok || !streamLink || !/^https?:\\/\\//i.test(streamLink)) return null;
+
+    const streamUrl = new URL("/m3u8", ANIME_PARADISE_STREAM);
+    streamUrl.searchParams.set("url", streamLink);
+    return json({
+      success: true,
+      data: {
+        provider: "animeparadise",
+        type: "hls",
+        url: streamUrl.toString(),
+        headers: { Referer: "https://animeparadise.moe/" },
+        subtitles: normalizeSubtitles(record(episode).subData),
+      },
+    }, 200, 30);
   }
 
   return null;
