@@ -1,15 +1,70 @@
 import { useMemo, useState } from "react";
-import { useAnimeData } from "../hooks/useAnimeData";
-import { normalizeAnimeList } from "../lib/normalize";
-import { AnimeCard } from "../components/AnimeCard";
-import { PageHeading, RequestState } from "./StateViews";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import { PageHeading } from "./StateViews";
+
+type DayItem = { key: string; date: Date; short: string; weekday: string; full: string };
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 
 export function SchedulePage() {
-  const [page,setPage]=useState(1); const path=useMemo(()=>`/schedule?page=${page}&per_page=24`,[page]);
-  const request=useAnimeData<unknown>(path); const list=normalizeAnimeList(request.data);
-  return <main className="anime-content-page"><PageHeading title="Airing schedule" description="See what is airing across the anime catalogue."/>
-    <RequestState loading={request.loading} error={request.error} empty={!request.loading&&!request.error&&!list.items.length}/>
-    {list.items.length>0&&<div className="anime-grid">{list.items.map((anime)=><AnimeCard key={anime.id} anime={anime}/>)}</div>}
-    {list.items.length>0&&<div className="anime-pagination"><button disabled={page<=1} onClick={()=>setPage((v)=>v-1)}>Previous</button><span>Page {page}</span><button disabled={!list.hasNextPage} onClick={()=>setPage((v)=>v+1)}>Next</button></div>}
-  </main>;
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [filter, setFilter] = useState<"All" | "Sub" | "Dub">("All");
+  const [selectedDay, setSelectedDay] = useState(() => dateKey(new Date()));
+  const days = useMemo<DayItem[]>(() => {
+    const now = new Date();
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) + weekOffset * 7);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + index);
+      return {
+        key: dateKey(date),
+        date,
+        short: new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date),
+        weekday: new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(date),
+        full: new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date),
+      };
+    });
+  }, [weekOffset]);
+  const activeDay = days.find((day) => day.key === selectedDay) ?? days[0];
+  const range = days.length
+    ? `${new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(days[0].date)} – ${new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(days[6].date)}`
+    : "";
+  const isCurrentWeek = weekOffset === 0;
+
+  return (
+    <main className="anime-content-page anime-schedule-page">
+      <div className="anime-page-heading anime-page-heading--split anime-schedule-heading">
+        <div><span><CalendarDays size={13} /> KAIRO AIRING GUIDE</span><h1>Schedule</h1><p>Plan the week and keep track of upcoming episodes.</p></div>
+        <div className="anime-schedule-week">
+          <button type="button" aria-label="Previous week" onClick={() => setWeekOffset((value) => value - 1)}><ChevronLeft size={17} /></button>
+          <strong>{isCurrentWeek ? "This week" : range}</strong>
+          <button type="button" aria-label="Next week" onClick={() => setWeekOffset((value) => value + 1)}><ChevronRight size={17} /></button>
+          {!isCurrentWeek && <button className="anime-schedule-today" type="button" onClick={() => { setWeekOffset(0); setSelectedDay(dateKey(new Date())); }}>Today</button>}
+        </div>
+      </div>
+
+      <div className="anime-schedule-toolbar">
+        <div><strong>{range}</strong><span>Weekly releases</span></div>
+        <div className="anime-segmented" aria-label="Audio filter">
+          {(["All", "Sub", "Dub"] as const).map((value) => <button key={value} className={filter === value ? "is-active" : ""} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>)}
+        </div>
+      </div>
+
+      <nav className="anime-schedule-days" aria-label="Select day">
+        {days.map((day) => <button key={day.key} className={activeDay.key === day.key ? "is-active" : ""} type="button" onClick={() => setSelectedDay(day.key)}>
+          <span>{day.short}</span><strong>{day.date.getDate()}</strong><small>{day.weekday === new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(new Date()) ? "Today" : day.full}</small>
+        </button>)}
+      </nav>
+
+      <section className="anime-schedule-empty">
+        <div className="anime-schedule-empty__icon"><Clock3 size={22} /></div>
+        <span className="anime-eyebrow">{activeDay.weekday.toUpperCase()} · {activeDay.full.toUpperCase()}</span>
+        <h2>Weekly airing data is not connected yet</h2>
+        <p>The schedule layout is ready. Episode times, release groups and sub/dub availability will appear here after the AnimeSchedule provider is connected.</p>
+        <div className="anime-schedule-empty__filters"><span>{filter} releases</span><span>{range}</span></div>
+      </section>
+    </main>
+  );
 }
