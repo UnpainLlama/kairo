@@ -1,8 +1,11 @@
+import { createTmdbArtworkProvider, type ArtworkLookup } from "./tmdb";
+
 type JsonRecord = Record<string, unknown>;
 
 export interface AnimeScheduleEnv {
   ANIMESCHEDULE_API_TOKEN?: string;
   ANIMESCHEDULE_CATALOGUE_ENABLED?: string;
+  TMDB_ACCESS_TOKEN?: string;
 }
 
 type CachedResponse = {
@@ -18,6 +21,8 @@ const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_PAGE = 500;
 const PAGE_SIZE = 18;
 const cache = new Map<string, CachedResponse>();
+const artworkCache = new Map<string, { value: { posterUrl: string | null; bannerUrl: string | null } | null; expiresAt: number }>();
+const pendingArtwork = new Map<string, Promise<{ posterUrl: string | null; bannerUrl: string | null } | null>>();
 
 function record(value: unknown): JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -353,6 +358,103 @@ function upstreamFailure(result: { status: number; retryAfter?: string }, contex
   return error(502, "ANIMESCHEDULE_UPSTREAM_ERROR", "AnimeSchedule could not complete the " + context + " request.");
 }
 
+
+function artworkLookup(anime: JsonRecord): ArtworkLookup | null {
+  const names = record(anime.title);
+  const title = string(names.english) ?? string(names.userPreferred) ?? string(anime.title);
+  if (!title) return null;
+  const format = string(anime.format)?.toLowerCase();
+  return {
+    title,
+    alternateTitles: [string(names.romaji), string(names.native)].filter((value): value is string => Boolean(value)),
+    year: number(anime.year) ?? number(anime.seasonYear) ?? null,
+    format: format === "movie" ? "movie" : "series",
+  };
+}
+
+async function tmdbFallback(
+  anime: JsonRecord,
+  env: AnimeScheduleEnv,
+): Promise<{ posterUrl: string | null; bannerUrl: string | null } | null> {
+  const token = env.TMDB_ACCESS_TOKEN?.trim();
+  if (!token) return null;
+  const route = string(anime.id);
+  const lookup = artworkLookup(anime);
+  if (!route || !lookup) return null;
+  const cached = artworkCache.get(route);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  if (cached) artworkCache.delete(route);
+  const pending = pendingArtwork.get(route);
+  if (pending) return pending;
+
+  const request = (async () => {
+    try {
+      const provider = createTmdbArtworkProvider(fetch, token);
+      const result = await provider.lookup(lookup, AbortSignal.timeout(12_000));
+      const value = result ? { posterUrl: result.posterUrl, bannerUrl: result.bannerUrl } : null;
+      if (artworkCache.size >= 300) {
+        const oldest = artworkCache.keys().next().value;
+        if (oldest) artworkCache.delete(oldest);
+      }
+      artworkCache.set(route, { value, expiresAt: Date.now() + 6 * 60 * 60 * 1000 });
+      return value;
+    } catch {
+      // A missing TMDB credential, low-confidence match or provider outage must not block AnimeSchedule.
+      artworkCache.set(route, { value: null, expiresAt: Date.now() + 15 * 60 * 1000 });
+      return null;
+    }
+  })();
+  pendingArtwork.set(route, request);
+  try {
+    return await request;
+  } finally {
+    pendingArtwork.delete(route);
+  }
+}
+
+async function withArtworkFallback(
+  anime: JsonRecord,
+  env: AnimeScheduleEnv,
+  includeBanner = false,
+): Promise<JsonRecord> {
+  if (anime.coverImage && (!includeBanner || anime.bannerImage)) return anime;
+  const fallback = await tmdbFallback(anime, env);
+  if (!fallback) return anime;
+  return {
+    ...anime,
+    coverImage: anime.coverImage ?? fallback.posterUrl ?? undefined,
+    bannerImage: anime.bannerImage ?? fallback.bannerUrl ?? undefined,
+  };
+}
+
+async function withArtworkFallbackBatch(items: JsonRecord[], env: AnimeScheduleEnv): Promise<JsonRecord[]> {
+  const out = [...items];
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < out.length) {
+      const index = cursor++;
+      const item = out[index]!;
+      if (!item.coverImage) out[index] = await withArtworkFallback(item, env);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, items.length) }, () => worker()));
+  return out;
+}
+
+export async function getAnimeScheduleAnimeByRoute(
+  route: string,
+  env: AnimeScheduleEnv,
+): Promise<JsonRecord | null> {
+  if (!/^[a-z0-9][a-z0-9-]{0,119}$/i.test(route)) return null;
+  const token = env.ANIMESCHEDULE_API_TOKEN?.trim();
+  if (!token || env.ANIMESCHEDULE_CATALOGUE_ENABLED !== "true") return null;
+  const result = await requestApi("anime/" + encodeURIComponent(route), new URLSearchParams(), token, 300);
+  if (result.status < 200 || result.status >= 300) return null;
+  const detailRoot = record(unwrap(result.payload));
+  const anime = normalizeAnime(detailRoot.anime ?? detailRoot.result ?? detailRoot);
+  return anime ?? null;
+}
+
 function normalizeTimetableItem(value: unknown): JsonRecord {
   const item = record(value);
   return {
@@ -410,7 +512,7 @@ export async function handleAnimeScheduleRequest(
     const result = await requestApi("anime", query, token, 60);
     if (result.status < 200 || result.status >= 300) return upstreamFailure(result, "catalogue");
     const rows = collectionRows(result.payload);
-    const items = rows.map(normalizeAnime).filter((item): item is JsonRecord => item !== null);
+    const items = await withArtworkFallbackBatch(rows.map(normalizeAnime).filter((item): item is JsonRecord => item !== null), env);
     const meta = collectionMeta(result.payload);
     const page = number(meta.page) ?? (Number(query.get("page")) || 1);
     const total = number(meta.total) ?? number(meta.count) ?? number(meta.amount) ?? number(meta.totalCount);
@@ -430,10 +532,9 @@ export async function handleAnimeScheduleRequest(
     const slugValue = detailMatch[1]!;
     const result = await requestApi("anime/" + encodeURIComponent(slugValue), new URLSearchParams(), token, 300);
     if (result.status < 200 || result.status >= 300) return upstreamFailure(result, "detail");
-    const detailRoot = record(unwrap(result.payload));
-    const anime = normalizeAnime(detailRoot.anime ?? detailRoot.result ?? detailRoot);
+    const anime = await getAnimeScheduleAnimeByRoute(slugValue, env);
     if (!anime) return error(502, "ANIMESCHEDULE_INVALID_RESPONSE", "AnimeSchedule returned an invalid anime record.");
-    return json({ success: true, data: anime }, 200, 300);
+    return json({ success: true, data: await withArtworkFallback(anime, env, true) }, 200, 300);
   }
 
   if (route === "timetable" || route.startsWith("timetables/")) {
