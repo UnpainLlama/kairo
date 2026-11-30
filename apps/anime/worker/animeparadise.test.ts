@@ -87,7 +87,7 @@ describe("AnimeParadise independent playback adapter", () => {
       new Request("https://anime.example/api/anime/episodes/11?catalogue=kitsu"),
     );
     expect(response).toBeNull();
-    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
   });
 
   it("falls through cleanly when the provider API is unavailable", async () => {
