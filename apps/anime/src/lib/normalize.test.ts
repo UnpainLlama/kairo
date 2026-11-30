@@ -23,6 +23,27 @@ describe("Miruro response normalization", () => {
     });
   });
 
+  it("normalizes Kitsu metadata and keeps the AniList playback mapping separate", () => {
+    expect(normalizeAnime({
+      id: "11",
+      anilistId: "20",
+      title: { english: "Naruto", romaji: "NARUTO", native: "ナルト" },
+      coverImage: { large: "https://images.example/naruto.jpg" },
+      averageScore: "80.12",
+      popularity: "900000",
+      episodes: 220,
+      genres: ["Action"],
+      startDate: { year: 2002 },
+    })).toMatchObject({
+      id: "11",
+      anilistId: "20",
+      title: "Naruto",
+      score: 80.12,
+      popularity: 900000,
+      episodes: 220,
+    });
+  });
+
   it("preserves pagination fields from the standard Miruro results envelope", () => {
     const list = normalizeAnimeList({
       success: true,
