@@ -119,6 +119,57 @@ describe("AnimeSchedule API adapter", () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
+  it("fills missing catalogue posters with confident TMDB artwork when configured", async () => {
+    const anime = sampleAnime();
+    delete (anime as Record<string, unknown>).imageVersionRoute;
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      if (url.hostname === "animeschedule.net") {
+        return Response.json({ data: { anime: [anime], page: 1, total: 1 } });
+      }
+      if (url.hostname === "api.themoviedb.org" && url.pathname === "/3/search/tv") {
+        expect(url.searchParams.get("query")).toBe("One Piece");
+        expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer tmdb-test-token");
+        return Response.json({ results: [{
+          id: 1234,
+          name: "One Piece",
+          original_name: "ワンピース",
+          first_air_date: "1999-10-20",
+          poster_path: "/one-piece-poster.jpg",
+          backdrop_path: "/one-piece-backdrop.jpg",
+          adult: false,
+          vote_count: 100,
+          vote_average: 8.5,
+        }] });
+      }
+      if (url.hostname === "api.themoviedb.org" && url.pathname === "/3/tv/1234") {
+        return Response.json({
+          first_air_date: "1999-10-20",
+          overview: "A pirate adventure.",
+          vote_average: 8.5,
+          genres: [{ name: "Action" }],
+          number_of_episodes: 0,
+        });
+      }
+      throw new Error("Unexpected URL: " + url.toString());
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/anime/animeschedule/catalogue?q=one%20piece&page=1"),
+      { ...env, TMDB_ACCESS_TOKEN: "tmdb-test-token" },
+    );
+    const body = await response?.json() as { data: { results: Array<Record<string, unknown>> } };
+
+    expect(response?.status).toBe(200);
+    expect(body.data.results[0]).toMatchObject({
+      id: "one-piece",
+      coverImage: "https://image.tmdb.org/t/p/w500/one-piece-poster.jpg",
+      bannerImage: "https://image.tmdb.org/t/p/w1280/one-piece-backdrop.jpg",
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
   it("loads a title by the AnimeSchedule route slug", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
