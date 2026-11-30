@@ -500,6 +500,7 @@ export async function handleAnimeScheduleRequest(
       data: {
         enabled,
         configured: Boolean(env.ANIMESCHEDULE_API_TOKEN?.trim()),
+        tmdbConfigured: Boolean(env.TMDB_ACCESS_TOKEN?.trim()),
       },
     });
   }
