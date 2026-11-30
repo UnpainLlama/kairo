@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
-  CalendarDays, Compass, Flame, Home, Search, Sparkles, Layers3, ArrowUpRight,
+  CalendarDays, Flame, Home, Search, Sparkles, ArrowUpRight,
 } from "lucide-react";
 import { HomePage } from "./pages/HomePage";
 import { SearchPage } from "./pages/SearchPage";
@@ -43,7 +43,7 @@ function AppHeader() {
   const location = useLocation();
   const navigate = useNavigate();
   const [query, setQuery] = useState(new URLSearchParams(location.search).get("q") ?? "");
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = query.trim();
     navigate(value ? `/search?q=${encodeURIComponent(value)}` : "/search");
