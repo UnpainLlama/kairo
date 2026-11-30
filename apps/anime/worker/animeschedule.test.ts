@@ -42,7 +42,7 @@ describe("AnimeSchedule API adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
 
     const response = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/animeschedule/catalogue"),
+      new Request("https://anime.example/api/anime/animeschedule/catalogue"),
       { ...env, ANIMESCHEDULE_CATALOGUE_ENABLED: "false" },
     );
     const body = await response?.json() as { error: { code: string } };
@@ -72,7 +72,7 @@ describe("AnimeSchedule API adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
 
     const response = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/animeschedule/catalogue?q=one%20piece&page=2&genre=Action&year=1999&season=FALL&status=RELEASING&format=TV&sort=SCORE_DESC"),
+      new Request("https://anime.example/api/anime/animeschedule/catalogue?q=one%20piece&page=2&genre=Action&year=1999&season=FALL&status=RELEASING&format=TV&sort=SCORE_DESC"),
       env,
     );
     const body = await response?.json() as {
@@ -129,7 +129,7 @@ describe("AnimeSchedule API adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
 
     const response = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/animeschedule/detail/one-piece"),
+      new Request("https://anime.example/api/anime/animeschedule/detail/one-piece"),
       env,
     );
     const body = await response?.json() as { data: Record<string, unknown> };
@@ -158,7 +158,7 @@ describe("AnimeSchedule API adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
 
     const response = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/animeschedule/timetable?airType=sub&year=2026&week=49&tz=Africa%2FJohannesburg"),
+      new Request("https://anime.example/api/anime/animeschedule/timetable?airType=sub&year=2026&week=49&tz=Africa%2FJohannesburg"),
       env,
     );
     const body = await response?.json() as { data: { airType: string; timezone: string; events: Array<Record<string, unknown>> } };
@@ -182,15 +182,15 @@ describe("AnimeSchedule API adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
 
     const invalidPage = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/animeschedule/catalogue?page=0"),
+      new Request("https://anime.example/api/anime/animeschedule/catalogue?page=0"),
       env,
     );
     const invalidSeason = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/animeschedule/catalogue?season=monsoon"),
+      new Request("https://anime.example/api/anime/animeschedule/catalogue?season=monsoon"),
       env,
     );
     const invalidTimezone = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/animeschedule/timetable?tz=Not%2FATimezone"),
+      new Request("https://anime.example/api/anime/animeschedule/timetable?tz=Not%2FATimezone"),
       env,
     );
 
@@ -207,7 +207,7 @@ describe("AnimeSchedule API adapter", () => {
     })));
 
     const response = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/animeschedule/catalogue?q=naruto"),
+      new Request("https://anime.example/api/anime/animeschedule/catalogue?q=naruto"),
       env,
     );
     const body = await response?.json() as { error: { code: string } };
@@ -219,7 +219,7 @@ describe("AnimeSchedule API adapter", () => {
 
   it("provides a non-secret configuration status endpoint", async () => {
     const response = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/animeschedule/status"),
+      new Request("https://anime.example/api/anime/animeschedule/status"),
       env,
     );
     const body = await response?.json() as { data: { enabled: boolean; configured: boolean } };
