@@ -14,7 +14,7 @@
   },
   "vars": {
     "APP_ENV": "staging",
-    "ANIMESCHEDULE_CATALOGUE_ENABLED": "false"
+    "ANIMESCHEDULE_CATALOGUE_ENABLED": "true"
   },
   "services": [
     {
