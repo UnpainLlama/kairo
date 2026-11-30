@@ -13,7 +13,8 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": {
-    "APP_ENV": "staging"
+    "APP_ENV": "staging",
+    "ANIMESCHEDULE_CATALOGUE_ENABLED": "false"
   },
   "services": [
     {
