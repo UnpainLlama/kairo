@@ -445,6 +445,14 @@ export async function handleKitsuRequest(request: Request): Promise<Response | n
       include: "mappings,categories",
       sort: "popularityRank",
     });
+    if (route === "search") {
+      const filters = buildCollectionQuery(source, page);
+      if (filters instanceof Response) return filters;
+      for (const key of ["filter[categories]", "filter[seasonYear]", "filter[season]", "filter[subtype]", "filter[status]", "sort"]) {
+        const value = filters.get(key);
+        if (value) query.set(key, value);
+      }
+    }
     const result = await fetchCollection(query);
     if (!result.result) return upstreamError({ status: result.status, payload: {}, retryAfter: result.retryAfter }, "search");
     return collectionResponse(result.result, route === "suggestions" ? 20 : 60);
