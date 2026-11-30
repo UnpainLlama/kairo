@@ -1,4 +1,5 @@
 import { getKitsuAnimeForPlayback } from "./kitsu";
+import { getAnimeScheduleAnimeByRoute, type AnimeScheduleEnv } from "./animeschedule";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -200,11 +201,12 @@ async function findAnimeParadiseMedia(kitsuId: string, anime: JsonRecord): Promi
   }
 }
 
-async function handleEpisodes(kitsuId: string): Promise<Response> {
-  const anime = await getKitsuAnimeForPlayback(kitsuId);
-  if (!anime) return error(404, "KITSU_NOT_FOUND", "This Kitsu anime could not be loaded for playback.");
-
-  const media = await findAnimeParadiseMedia(kitsuId, anime);
+async function handleEpisodesForAnime(
+  cacheId: string,
+  anime: JsonRecord,
+  identifiers: { kitsuId?: string; animeScheduleRoute?: string },
+): Promise<Response> {
+  const media = await findAnimeParadiseMedia(cacheId, anime);
   if (!media) {
     return error(404, "ANIMEPARADISE_NO_MATCH", "No sufficiently close AnimeParadise title match was found.");
   }
@@ -239,11 +241,28 @@ async function handleEpisodes(kitsuId: string): Promise<Response> {
       providerTitle: media.title,
       mediaId: media.id,
       matchedTitleScore: Math.round(media.similarity * 100),
-      kitsuId,
-      mappingSource: anime.mappingSource ?? "unmapped",
+      ...(identifiers.kitsuId ? { kitsuId: identifiers.kitsuId } : {}),
+      ...(identifiers.animeScheduleRoute ? { animeScheduleRoute: identifiers.animeScheduleRoute } : {}),
+      mappingSource: string(anime.mappingSource) ?? "unmapped",
       episodes,
     },
   }, 200, 30);
+}
+
+async function handleEpisodes(kitsuId: string): Promise<Response> {
+  const anime = await getKitsuAnimeForPlayback(kitsuId);
+  if (!anime) return error(404, "KITSU_NOT_FOUND", "This Kitsu anime could not be loaded for playback.");
+  return handleEpisodesForAnime("kitsu:" + kitsuId, anime, { kitsuId });
+}
+
+async function handleAnimeScheduleEpisodes(route: string, env: AnimeScheduleEnv): Promise<Response> {
+  const anime = await getAnimeScheduleAnimeByRoute(route, env);
+  if (!anime) return error(404, "ANIMESCHEDULE_NOT_FOUND", "This AnimeSchedule anime could not be loaded for playback.");
+  const kitsuId = string(anime.kitsuId);
+  return handleEpisodesForAnime("animeschedule:" + route, anime, {
+    animeScheduleRoute: route,
+    ...(kitsuId ? { kitsuId } : {}),
+  });
 }
 
 async function handleStream(request: Request): Promise<Response> {
@@ -392,7 +411,7 @@ async function handleStreamProxy(request: Request): Promise<Response> {
   }
 }
 
-export async function handleAnimeParadiseRequest(request: Request): Promise<Response | null> {
+export async function handleAnimeParadiseRequest(request: Request, env?: AnimeScheduleEnv): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/anime/")) return null;
 
