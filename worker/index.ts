@@ -121,7 +121,15 @@ app.use('/api/v1/auth/youtube/*', youtubeRouteGuard);
 
 /** The original Kairo interface uses its stable /api/v1 contract. */
 app.all('/api/v1/catalog/*', (c) => handleKairoAnimeApi(c.req.raw, c.env.ANIME_SERVICE));
-app.all('/api/v1/anime/*', (c) => handleKairoAnimeApi(c.req.raw, c.env.ANIME_SERVICE));
+app.use('/api/v1/anime/*', async (c, next) => {
+  // Kitsu's canonical ID is numeric. Keep legacy slug-based routes available to
+  // the existing live metadata handler for compatibility with saved bookmarks.
+  const pathname = new URL(c.req.url).pathname;
+  if (/^\\/api\\/v1\\/anime\\/\\d+(?:\\/|$)/.test(pathname)) {
+    return handleKairoAnimeApi(c.req.raw, c.env.ANIME_SERVICE);
+  }
+  await next();
+});
 
 /** Keep the newer standalone Anime API available on the same main Kairo origin. */
 async function proxyAnimeApiRequest(c: AppContext): Promise<Response> {
