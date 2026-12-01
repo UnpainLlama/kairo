@@ -101,7 +101,7 @@ jobs:
           url="https://anime.unpainllama.workers.dev"
           for attempt in 1 2 3 4 5 6; do
             code=$(curl --silent --show-error -o body.json -w '%{http_code}' "$url/api/health" || true)
-            if [ "$code" = "200" ] && jq -e '.success == true and .data.service == "kairo-anime" and .data.catalogueProvider == "animeschedule" and .data.animeScheduleConfigured == true and .data.animeScheduleEnabled == true' body.json >/dev/null; then
+            if [ "$code" = "200" ] && jq -e '.success == true and .data.service == "kairo-anime" and .data.catalogueProvider == "animeschedule" and .data.animeScheduleConfigured == true and .data.animeScheduleEnabled == true and .data.countryOfOriginFilter == "JP" and .data.latestEpisodesProvider == "animeschedule-sub-timetable"' body.json >/dev/null; then
               echo "Anime Worker health check passed: $url"
               cat body.json
               if ! jq -e '.data.tmdbConfigured == true' body.json >/dev/null; then
@@ -124,7 +124,7 @@ jobs:
           search_file="animeschedule-search.json"
           for attempt in 1 2 3 4 5 6; do
             code=$(curl --silent --show-error -o "$search_file" -w '%{http_code}' "$base/animeschedule/catalogue?q=naruto&page=1" || true)
-            if [ "$code" = "200" ] && jq -e '.success == true and (.data.results | type == "array" and length > 0) and (.data.results[0].id | type == "string" and length > 0)' "$search_file" >/dev/null; then
+            if [ "$code" = "200" ] && jq -e '.success == true and (.data.results | type == "array" and length > 0) and (.data.results[0].id | type == "string" and length > 0) and .data.results[0].countryOfOrigin == "JP"' "$search_file" >/dev/null; then
               break
             fi
             echo "AnimeSchedule catalogue returned HTTP $code (attempt $attempt); retrying in 10 seconds."
@@ -138,7 +138,7 @@ jobs:
 
           route="$(jq -r '.data.results[0].id' "$search_file")"
           detail_code=$(curl --silent --show-error -o animeschedule-detail.json -w '%{http_code}' "$base/animeschedule/detail/$route" || true)
-          if [ "$detail_code" != "200" ] || ! jq -e --arg route "$route" '.success == true and .data.id == $route' animeschedule-detail.json >/dev/null; then
+          if [ "$detail_code" != "200" ] || ! jq -e --arg route "$route" '.success == true and .data.id == $route and .data.countryOfOrigin == "JP"' animeschedule-detail.json >/dev/null; then
             cat animeschedule-detail.json || true
             echo "::error::AnimeSchedule slug detail smoke test failed."
             exit 1
@@ -147,16 +147,24 @@ jobs:
           week_year="$(TZ=Africa/Johannesburg date +%G)"
           week_number="$(TZ=Africa/Johannesburg date +%V)"
           timetable_code=$(curl --silent --show-error -o animeschedule-timetable.json -w '%{http_code}' "$base/animeschedule/timetables/all?year=$week_year&week=$week_number&tz=Africa%2FJohannesburg" || true)
-          if [ "$timetable_code" != "200" ] || ! jq -e '.success == true and .data.timezone == "Africa/Johannesburg" and (.data.events | type == "array")' animeschedule-timetable.json >/dev/null; then
+          if [ "$timetable_code" != "200" ] || ! jq -e '.success == true and .data.timezone == "Africa/Johannesburg" and (.data.events | type == "array" and all(.[]; .countryOfOrigin == "JP" and .donghua == false))' animeschedule-timetable.json >/dev/null; then
             cat animeschedule-timetable.json || true
             echo "::error::AnimeSchedule Johannesburg timetable smoke test failed."
             exit 1
           fi
 
-          echo "AnimeSchedule catalogue, slug detail and Johannesburg timetable smoke tests passed."
-          jq '{results:(.data.results|length),firstTitle:.data.results[0].title,firstRoute:.data.results[0].id}' "$search_file"
-          jq '{id:.data.id,title:.data.title,coverImage:.data.coverImage}' animeschedule-detail.json
+          latest_code=$(curl --silent --show-error -o animeschedule-latest-episodes.json -w '%{http_code}' "$base/animeschedule/latest-episodes?limit=4&tz=Africa%2FJohannesburg" || true)
+          if [ "$latest_code" != "200" ] || ! jq -e '.success == true and .data.airType == "sub" and (.data.episodes | type == "array" and length <= 4 and all(.[]; .countryOfOrigin == "JP" and .donghua == false))' animeschedule-latest-episodes.json >/dev/null; then
+            cat animeschedule-latest-episodes.json || true
+            echo "::error::AnimeSchedule latest-episode feed or Japanese-only filter smoke test failed."
+            exit 1
+          fi
+
+          echo "AnimeSchedule Japan-only catalogue, detail, timetable and latest-episode smoke tests passed."
+          jq '{results:(.data.results|length),firstTitle:.data.results[0].title,firstRoute:.data.results[0].id,origin:.data.results[0].countryOfOrigin}' "$search_file"
+          jq '{id:.data.id,title:.data.title,origin:.data.countryOfOrigin,coverImage:.data.coverImage}' animeschedule-detail.json
           jq '{timezone:.data.timezone,events:(.data.events|length)}' animeschedule-timetable.json
+          jq '{episodes:(.data.episodes|length),firstEpisode:.data.episodes[0]}' animeschedule-latest-episodes.json
 
       - name: Smoke-test Kitsu catalogue, detail, and seasonal routes
         shell: bash
