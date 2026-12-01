@@ -67,16 +67,22 @@ export function WatchGuidePage() {
 
   // Keep the AnimeSchedule catalogue independent. Megavid consumes its MAL mapping;
   // AnimeParadise retains its own provider-native episode IDs as the alternate source.
-  const fallbackEpisodeCount = Math.min(
-    500,
-    Math.max(1, Math.floor(anime?.episodes ?? selectedNumber)),
-  );
-  const fallbackEpisodes: Row[] = Array.from({ length: fallbackEpisodeCount }, (_, index) => ({
-    id: "episode-" + (index + 1),
-    number: index + 1,
-    title: "Episode " + (index + 1),
-  }));
-  const episodes = providerEpisodes.length > 0 ? providerEpisodes : fallbackEpisodes;
+  const providerMaxEpisode = providerEpisodes.reduce((maximum, item) => {
+    const number = Number(item.number);
+    return Number.isSafeInteger(number) && number > maximum ? number : maximum;
+  }, 0);
+  const catalogueEpisodeCount = Math.floor(anime?.episodes ?? 0);
+  const queueEpisodeCount = Math.min(500, Math.max(1, catalogueEpisodeCount, providerMaxEpisode, selectedNumber));
+  const episodes: Row[] = Array.from({ length: queueEpisodeCount }, (_, index) => {
+    const number = index + 1;
+    const matched = providerEpisodes.find((item) => Number(item.number) === number);
+    return {
+      ...(matched ?? {}),
+      id: str(matched?.id) || "episode-" + number,
+      number,
+      title: str(matched?.title) || "Episode " + number,
+    };
+  });
   const selectedEpisode = episodes.find((item) => Number(item.number) === selectedNumber) ?? null;
   const animeParadiseEpisode = providerEpisodes.find((item) => Number(item.number) === selectedNumber) ?? null;
   const animeParadiseEpisodeId = str(animeParadiseEpisode?.id);
