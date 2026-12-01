@@ -265,6 +265,11 @@ async function lookupAniListCountries(items: JsonRecord[]): Promise<Map<string, 
         if (!countryCache.has(key)) countryCache.set(key, { value: null, expiresAt: Date.now() + 30 * 60 * 1000 });
       }
     } catch {
+      // Avoid hammering AniList during a temporary outage. Missing country remains
+      // non-blocking for the catalogue until this short negative cache expires.
+      for (const key of requested) {
+        countryCache.set(key, { value: null, expiresAt: Date.now() + 5 * 60 * 1000 });
+      }
       throw new Error("AniList could not verify anime country of origin.");
     }
   }
@@ -805,7 +810,8 @@ export async function handleAnimeScheduleRequest(
         seen.add(key);
         return true;
       })
-      .sort((left, right) => new Date(string(right.episodeDate) ?? 0).getTime() - new Date(string(left.episodeDate) ?? 0).getTime());
+      .sort((left, right) => new Date(string(right.episodeDate) ?? 0).getTime() - new Date(string(left.episodeDate) ?? 0).getTime())
+      .slice(0, Math.min(240, Math.max(120, limit * 10)));
 
     // Resolve origin once per title, rather than once per episode.
     const seriesByRoute = new Map<string, JsonRecord>();
