@@ -4,6 +4,12 @@ import Hls from "hls.js";
 import { ArrowLeft, ListVideo, Play, Radio, ShieldCheck } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { normalizeAnimeDetail, stripHtml } from "../lib/normalize";
+import {
+  buildMegavidEmbedUrl,
+  defaultPlaybackProvider,
+  type AudioLanguage,
+  type PlaybackProvider,
+} from "../lib/playbackProviders";
 import { RequestState } from "./StateViews";
 import { recordWatchProgress } from "../lib/watchHistory";
 
@@ -37,7 +43,7 @@ function HlsPlayer({ src, title, onProgress }: { src: string; title: string; onP
 export function WatchGuidePage() {
   const { id = "", episode = "1" } = useParams();
   const navigate = useNavigate();
-  const legacyKitsuId = /^\d+$/.test(id);
+  const legacyKitsuId = /^\\d+$/.test(id);
   const titlePath = !id
     ? null
     : legacyKitsuId
@@ -52,22 +58,51 @@ export function WatchGuidePage() {
       : `/episodes/animeschedule/${encodeURIComponent(id)}`;
   const request = useAnimeData<unknown>(episodePath);
   const providerData = row(request.data);
-  const episodes = Array.isArray(providerData?.episodes) ? providerData.episodes.map(row).filter((item): item is Row => item !== null) : [];
+  const providerEpisodes = Array.isArray(providerData?.episodes)
+    ? providerData.episodes.map(row).filter((item): item is Row => item !== null)
+    : [];
   const mediaId = str(providerData?.mediaId);
-  const provider = str(providerData?.provider) || "animeparadise";
+  const providerTitle = str(providerData?.providerTitle);
   const selectedNumber = Math.max(1, Number(episode) || 1);
+
+  // Keep the AnimeSchedule catalogue independent. Megavid consumes its MAL mapping;
+  // AnimeParadise retains its own provider-native episode IDs as the alternate source.
+  const fallbackEpisodeCount = Math.min(
+    500,
+    Math.max(1, Math.floor(anime?.episodes ?? selectedNumber)),
+  );
+  const fallbackEpisodes: Row[] = Array.from({ length: fallbackEpisodeCount }, (_, index) => ({
+    id: "episode-" + (index + 1),
+    number: index + 1,
+    title: "Episode " + (index + 1),
+  }));
+  const episodes = providerEpisodes.length > 0 ? providerEpisodes : fallbackEpisodes;
   const selectedEpisode = episodes.find((item) => Number(item.number) === selectedNumber) ?? null;
-  const selectedEpisodeId = str(selectedEpisode?.id);
+  const animeParadiseEpisode = providerEpisodes.find((item) => Number(item.number) === selectedNumber) ?? null;
+  const animeParadiseEpisodeId = str(animeParadiseEpisode?.id);
+  const hasMegavid = Boolean(anime?.malId);
+  const hasAnimeParadise = Boolean(mediaId && animeParadiseEpisodeId);
+
+  const [providerOverride, setProviderOverride] = useState<PlaybackProvider | null>(null);
+  const [audioLanguage, setAudioLanguage] = useState<AudioLanguage>("sub");
   const [playbackRequested, setPlaybackRequested] = useState(false);
   const lastHistoryWriteRef = useRef(0);
-  const streamPath = playbackRequested && mediaId && selectedEpisodeId
-    ? "/stream?provider=" + encodeURIComponent(provider) + "&mediaId=" + encodeURIComponent(mediaId) + "&episodeId=" + encodeURIComponent(selectedEpisodeId)
+  const selectedProvider = providerOverride ?? defaultPlaybackProvider(anime?.malId);
+  const streamPath = playbackRequested && selectedProvider === "animeparadise" && mediaId && animeParadiseEpisodeId
+    ? "/stream?provider=animeparadise&mediaId=" + encodeURIComponent(mediaId) + "&episodeId=" + encodeURIComponent(animeParadiseEpisodeId)
     : null;
   const streamRequest = useAnimeData<unknown>(streamPath);
   const streamUrl = str(row(streamRequest.data)?.url);
-  const providerTitle = str(providerData?.providerTitle);
+  const megavidUrl = selectedProvider === "megavid" && playbackRequested
+    ? buildMegavidEmbedUrl(anime?.malId, selectedNumber, audioLanguage)
+    : null;
 
-  useEffect(() => { lastHistoryWriteRef.current = 0; }, [id, selectedNumber]);
+  useEffect(() => {
+    lastHistoryWriteRef.current = 0;
+    setProviderOverride(null);
+    setAudioLanguage("sub");
+    setPlaybackRequested(false);
+  }, [id, selectedNumber]);
 
   const persistProgress = (currentTime: number, duration: number) => {
     if (!anime || currentTime < lastHistoryWriteRef.current + 10) return;
@@ -80,12 +115,20 @@ export function WatchGuidePage() {
     if (anime) recordWatchProgress(anime, selectedNumber, str(selectedEpisode?.title) || "Episode " + selectedNumber, 0, 0);
   };
 
+  const selectProvider = (next: PlaybackProvider) => {
+    setProviderOverride(next);
+    setPlaybackRequested(false);
+    if (next === "animeparadise") setAudioLanguage("sub");
+  };
+
   const chooseEpisode = (number: number) => {
     const target = episodes.find((item) => Number(item.number) === number);
     if (anime) recordWatchProgress(anime, number, str(target?.title) || "Episode " + number, 0, 0);
-    setPlaybackRequested(true);
     navigate("/watch/" + id + "/" + number);
   };
+
+  const playerTitle = (anime?.title ?? providerTitle ?? "Anime") + " episode " + selectedNumber;
+  const canLoadSelected = selectedProvider === "megavid" ? hasMegavid : hasAnimeParadise;
 
   return (
     <main className="anime-watch-page">
@@ -95,24 +138,64 @@ export function WatchGuidePage() {
           <section className="anime-watch-player-card">
             <div className="anime-watch-player-heading">
               <div><span>NOW WATCHING</span><h1>{anime?.title ?? providerTitle ?? "Anime episode"}</h1><p>Episode {selectedNumber}{selectedEpisode ? ` · ${str(selectedEpisode.title) || "Untitled episode"}` : ""}</p></div>
-              <span className="anime-watch-provider"><Radio size={13} /> ANIMEPARADISE</span>
+              <span className="anime-watch-provider"><Radio size={13} /> {selectedProvider === "megavid" ? "MEGAVID · PRIMARY" : "ANIMEPARADISE · ALTERNATE"}</span>
             </div>
-            <div className="anime-player">
-              {streamUrl ? <HlsPlayer src={streamUrl} title={(anime?.title ?? providerTitle ?? "Anime") + " episode " + selectedNumber} onProgress={persistProgress} /> : <div className="anime-watch-placeholder">
-                <span className="anime-watch-placeholder__play"><Play size={24} fill="currentColor" /></span>
-                {streamRequest.loading ? <strong>Resolving stream...</strong> : streamRequest.error ? <strong>Stream unavailable</strong> : <strong>Ready when you are</strong>}
-                <p>{streamRequest.error ?? (playbackRequested ? "The provider did not return a playable stream." : "Playback is requested only after you choose an episode.")}</p>
-                {!playbackRequested && <button type="button" onClick={loadSelectedEpisode} disabled={!selectedEpisodeId || !mediaId}>Load episode {selectedNumber}</button>}
+
+            <div className="anime-watch-source-controls" aria-label="Playback source">
+              <span>PLAYBACK SOURCE</span>
+              <div className="anime-watch-source-options">
+                <button type="button" className={selectedProvider === "megavid" ? "is-active" : ""} onClick={() => selectProvider("megavid")} disabled={!hasMegavid} aria-pressed={selectedProvider === "megavid"}>
+                  Megavid <small>Primary</small>
+                </button>
+                <button type="button" className={selectedProvider === "animeparadise" ? "is-active" : ""} onClick={() => selectProvider("animeparadise")} disabled={!hasAnimeParadise} aria-pressed={selectedProvider === "animeparadise"}>
+                  AnimeParadise <small>Alternate</small>
+                </button>
+              </div>
+              {selectedProvider === "megavid" && <div className="anime-watch-language-options" aria-label="Audio language">
+                <span>LANGUAGE</span>
+                <button type="button" className={audioLanguage === "sub" ? "is-active" : ""} onClick={() => { setAudioLanguage("sub"); setPlaybackRequested(false); }} aria-pressed={audioLanguage === "sub"}>Sub</button>
+                <button type="button" className={audioLanguage === "dub" ? "is-active" : ""} onClick={() => { setAudioLanguage("dub"); setPlaybackRequested(false); }} aria-pressed={audioLanguage === "dub"}>Dub</button>
               </div>}
+              {selectedProvider === "animeparadise" && <p className="anime-watch-source-note">AnimeParadise currently provides its Sub stream through KAIRO.</p>}
+              {!hasMegavid && <p className="anime-watch-source-note">Megavid needs a MAL ID mapping from AnimeSchedule for this title.</p>}
+              {!hasAnimeParadise && !request.loading && <p className="anime-watch-source-note">AnimeParadise has no matched episode source for this episode.</p>}
             </div>
-            <RequestState loading={streamRequest.loading} error={streamRequest.error} />
+
+            <div className="anime-player">
+              {megavidUrl ? <iframe
+                className="anime-watch-embed"
+                src={megavidUrl}
+                title={playerTitle + " · Megavid"}
+                allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              /> : selectedProvider === "animeparadise" && streamUrl
+                ? <HlsPlayer src={streamUrl} title={playerTitle} onProgress={persistProgress} />
+                : <div className="anime-watch-placeholder">
+                  <span className="anime-watch-placeholder__play"><Play size={24} fill="currentColor" /></span>
+                  {selectedProvider === "animeparadise" && streamRequest.loading
+                    ? <strong>Resolving AnimeParadise stream...</strong>
+                    : streamRequest.error
+                      ? <strong>Alternate stream unavailable</strong>
+                      : <strong>{playbackRequested ? "Preparing player..." : "Ready when you are"}</strong>}
+                  <p>{selectedProvider === "animeparadise"
+                    ? streamRequest.error ?? (playbackRequested ? "AnimeParadise did not return a playable stream." : "Load this episode from the alternate AnimeParadise source.")
+                    : "Megavid will load in the player after you choose Play."}</p>
+                  {!playbackRequested && <button type="button" onClick={loadSelectedEpisode} disabled={!canLoadSelected}>
+                    Play episode {selectedNumber} with {selectedProvider === "megavid" ? "Megavid" : "AnimeParadise"}
+                  </button>}
+                </div>}
+            </div>
+            {selectedProvider === "animeparadise" && <RequestState loading={streamRequest.loading} error={streamRequest.error} />}
           </section>
+
           <section className="anime-watch-description">
             <div className="anime-watch-description__heading"><div><span>EPISODE GUIDE</span><h2>Episode {selectedNumber}</h2></div><Link to={`/${id}`}>Anime details <ArrowLeft size={13} /></Link></div>
             <p>{str(selectedEpisode?.description) || (anime?.description ? stripHtml(anime.description) : "Episode information is not available for this title.")}</p>
-            {providerTitle && <small>Matched provider title: {providerTitle}</small>}
+            {providerTitle && <small>Matched alternate provider title: {providerTitle}</small>}
           </section>
         </div>
+
         <aside className="anime-watch-sidebar">
           <div className="anime-watch-queue-heading"><div><span>PLAYBACK QUEUE</span><h2><ListVideo size={17} /> Episodes</h2></div><strong>{episodes.length}</strong></div>
           <div className="anime-watch-queue">
@@ -122,7 +205,7 @@ export function WatchGuidePage() {
               const selected = number === selectedNumber;
               return <button className={`anime-watch-episode${selected ? " is-active" : ""}`} key={str(item.id) || number} type="button" onClick={() => chooseEpisode(number)} aria-current={selected ? "true" : undefined}>
                 <span className="anime-watch-episode__number">{String(number).padStart(2, "0")}</span>
-                <span className="anime-watch-episode__copy"><strong>{str(item.title) || "Episode " + number}</strong><small>{selected ? "Selected episode" : "AnimeParadise · Sub"}</small></span>
+                <span className="anime-watch-episode__copy"><strong>{str(item.title) || "Episode " + number}</strong><small>{hasMegavid ? "Megavid · Sub / Dub" : "AnimeParadise · Sub"}</small></span>
                 <Play size={14} />
               </button>;
             })}
@@ -134,7 +217,7 @@ export function WatchGuidePage() {
         <div><span>ABOUT THIS SERIES</span><h2>{anime.title}</h2><p>{anime.description ? stripHtml(anime.description).slice(0, 380) : "Synopsis not available."}</p><div>{[anime.format, anime.seasonYear, anime.status].filter(Boolean).map((value) => <small key={String(value)}>{value}</small>)}</div></div>
         <Link className="anime-button anime-button--secondary" to={`/${id}`}>Details</Link>
       </section>}
-      <p className="anime-watch-footnote">Catalogue details are provided by AnimeSchedule. Episode discovery and playback are provided by AnimeParadise; stream URLs are requested on demand and proxied through the Anime Worker.</p>
+      <p className="anime-watch-footnote">Catalogue details and MAL identifiers come from AnimeSchedule. Megavid is the default Sub/Dub player; AnimeParadise remains available as an alternate Sub source when its episode match exists.</p>
     </main>
   );
 }
