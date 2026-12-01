@@ -24,7 +24,7 @@ export function SeasonalPage() {
 
   return (
     <main className="anime-content-page">
-      <PageHeading title="Seasonal anime" description="Browse the AnimeSchedule catalogue by release season." />
+      <PageHeading title="Seasonal anime" description="Browse Japanese anime by release season." />
       <div className="anime-season-controls">
         <label>Year<select value={year} onChange={(event) => setYear(event.target.value)}>{Array.from({ length: 20 }, (_, index) => String(new Date().getFullYear() + 1 - index)).map((value) => <option key={value}>{value}</option>)}</select></label>
         <label>Season<select value={season} onChange={(event) => setSeason(event.target.value)}>{["WINTER","SPRING","SUMMER","FALL"].map((value) => <option key={value}>{value}</option>)}</select></label>
