@@ -80,6 +80,8 @@ if (providersResponse.status !== 200 || providersResponse.body?.success !== true
 }
 
 const providerConfig = providersResponse.body.data.providers;
+const healthResponse = await getJson("/miruro/health", 15_000);
+const healthData = healthResponse.body?.data ?? {};
 
 for (const anilistId of ids) {
   let response;
@@ -96,6 +98,9 @@ for (const anilistId of ids) {
       anilistId,
       status: response.status,
       error: response.body?.error?.code || response.body?.error?.message || "No provider episode map returned",
+      upstreamStatus: response.body?.error?.upstreamStatus ?? null,
+      upstreamContentType: response.body?.error?.upstreamContentType ?? null,
+      upstreamMessage: response.body?.error?.upstreamMessage ?? null,
     });
     continue;
   }
@@ -177,6 +182,13 @@ console.log(JSON.stringify({
   service: "miruro-live-playback-diagnostic",
   checkedAt: new Date().toISOString(),
   apiBase: base,
+  miruroHealth: {
+    httpStatus: healthResponse.status,
+    status: healthData.status ?? null,
+    version: healthData.version ?? null,
+    endpoints: healthData.endpoints ?? null,
+    platform: healthData.platform ?? null,
+  },
   providerCatalogue: {
     declaredTotal: providersResponse.body.data.total ?? configuredProviders.length,
     providerCount: configuredProviders.length,
