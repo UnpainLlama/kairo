@@ -665,3 +665,26 @@ body { background:#080808; }
   .anime-home-episodes-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .anime-home__below--miruro .anime-home__aside { grid-template-columns:1fr; }
 }
+
+/* Keep the green/orange status dot beside a two-line episode title. */
+.anime-latest-episode-card>strong {
+  display:grid;
+  grid-template-columns:7px minmax(0,1fr);
+  align-items:start;
+  gap:6px;
+  min-height:27px;
+}
+.anime-latest-episode-card>strong>span {
+  display:-webkit-box;
+  overflow:hidden;
+  color:#e8e8e8;
+  font-size:10px;
+  font-weight:650;
+  line-height:1.35;
+  white-space:normal;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.anime-latest-episode-card>strong .anime-status-dot {
+  margin-top:3px;
+}
