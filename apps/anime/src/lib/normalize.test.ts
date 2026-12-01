@@ -23,10 +23,10 @@ describe("Miruro response normalization", () => {
     });
   });
 
-  it("normalizes Kitsu metadata and keeps the AniList playback mapping separate", () => {
+  it("normalizes external metadata and keeps the Miruro compatibility mapping separate", () => {
     expect(normalizeAnime({
       id: "11",
-      anilistId: "20",
+      miruroId: "20",
       title: { english: "Naruto", romaji: "NARUTO", native: "ナルト" },
       coverImage: { large: "https://images.example/naruto.jpg" },
       averageScore: "80.12",
