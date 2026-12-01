@@ -180,6 +180,21 @@ body { background:#080808; }
 }
 
 
+/* Latest episodes powered by AnimeSchedule's recent sub timetable. */
+.anime-home-episodes-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.anime-latest-episode-card { display:flex; min-width:0; flex-direction:column; gap:6px; color:inherit; text-decoration:none; }
+.anime-latest-episode-card__poster { position:relative; display:block; overflow:hidden; aspect-ratio:16/10; border-radius:7px; background:#151515; }
+.anime-latest-episode-card__poster>img { width:100%; height:100%; object-fit:cover; transition:transform .25s ease; }
+.anime-latest-episode-card:hover .anime-latest-episode-card__poster>img { transform:scale(1.04); }
+.anime-latest-episode-card__poster>span { display:flex; height:100%; align-items:center; justify-content:center; color:#777; font-size:8px; }
+.anime-latest-episode-card__poster>i { position:absolute; inset:0; display:grid; place-items:center; color:#fff; opacity:0; background:rgba(0,0,0,.32); transition:opacity .18s ease; }
+.anime-latest-episode-card:hover .anime-latest-episode-card__poster>i { opacity:1; }
+.anime-latest-episode-card__poster>b { position:absolute; right:6px; bottom:6px; padding:3px 6px; border-radius:4px; background:rgba(0,0,0,.82); color:#eee; font-size:8px; font-weight:700; }
+.anime-latest-episode-card>strong { overflow:hidden; color:#e7e7e7; font-size:10px; line-height:1.4; text-overflow:ellipsis; white-space:nowrap; }
+.anime-latest-episode-card>small { color:#858585; font-size:8px; }
+@media (max-width:1180px) { .anime-home-episodes-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:480px) { .anime-home-episodes-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
 /* Live AnimeSchedule timetable entries */
 .anime-schedule-event { display:grid; grid-template-columns:68px 48px minmax(0,1fr) auto; align-items:center; gap:13px; margin:8px 0; padding:11px 13px; border:1px solid rgba(255,255,255,.07); border-radius:9px; background:rgba(13,13,13,.76); }
 .anime-schedule-event__time { display:flex; flex-direction:column; gap:4px; align-items:flex-start; }

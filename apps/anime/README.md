@@ -12,6 +12,9 @@ AnimeSchedule is the primary catalogue provider for homepage discovery, search, 
 - AnimeSchedule website values are parsed into optional AniList, MyAnimeList, AniDB and Kitsu cross-reference IDs. They are metadata, not the canonical KAIRO route identity.
 - Kitsu endpoints remain available for legacy numeric routes and fallback compatibility. The current frontend does not depend on Kitsu numeric IDs for AnimeSchedule title detail or playback.
 - The AnimeSchedule API adapter supports paginated catalogue queries, slug-based detail, category discovery and weekly timetable queries.
+- Visible catalogue content is Japan-only: AnimeSchedule records are cross-checked against AniList's `countryOfOrigin` using the supplied AniList/MAL IDs. Only `JP` is accepted; unknown or unverifiable origin is excluded. AniList results are cached in the Worker for seven days.
+- Timetable rows explicitly marked as donghua are excluded. The same country check is applied to catalogue, search, browse, seasonal, detail, related-title, weekly schedule and playback identity routes.
+- The homepage's **Latest Episodes** section is derived from the last three weeks of AnimeSchedule's `/timetables/sub` feed. It keeps already-aired subtitled episodes from the most recent 21 days, orders them newest first, removes duplicates, and shows up to 12 verified Japanese-origin releases. It does not invent an AnimeSchedule-only latest-episode endpoint.
 - The AnimeSchedule timetable defaults to Africa/Johannesburg. The UI renders the returned dates/times in South African time and allows All, Sub and Dub views.
 - The app includes visible AnimeSchedule attribution linking to https://animeschedule.net.
 
@@ -67,7 +70,7 @@ The Anime deployment workflow uploads ANIMESCHEDULE_API_TOKEN to the anime Worke
 
 TMDB_ACCESS_TOKEN is configured separately on the Cloudflare anime Worker using the Wrangler command above. It is intentionally not required by GitHub Actions; TMDB fallback is optional and fails open when the secret is absent.
 
-The Anime Worker workflow runs adapter tests, typechecking and build checks, then on deployment verifies health, AnimeSchedule catalogue/detail/timetable routes and the independent AnimeParadise playback path. The main KAIRO Worker continues to proxy /anime/* and /api/anime/* to the anime Worker.
+The Anime Worker workflow runs adapter tests, typechecking and build checks, then on deployment verifies health, Japan-only AnimeSchedule catalogue/detail/timetable and latest-episode routes, plus the independent AnimeParadise playback path. The main KAIRO Worker continues to proxy /anime/* and /api/anime/* to the anime Worker.
 
 ## API terms and data handling
 

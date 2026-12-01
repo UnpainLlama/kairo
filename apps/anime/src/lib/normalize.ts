@@ -1,4 +1,4 @@
-import type { AnimeList, AnimeTitle, TitleText } from "./types";
+import type { AnimeEpisodeRelease, AnimeList, AnimeTitle, TitleText } from "./types";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -100,6 +100,8 @@ export function normalizeAnime(value: unknown): AnimeTitle | null {
     seasonYear,
     year,
     siteUrl: text(item.siteUrl) ?? text(item.url),
+    countryOfOrigin: text(item.countryOfOrigin)?.toUpperCase(),
+    donghua: item.donghua === true,
   };
 }
 
@@ -147,6 +149,27 @@ export function normalizeAnimeList(payload: unknown): AnimeList {
       : total !== undefined ? page * perPage < total : items.length >= perPage;
 
   return { items, page, perPage, total, hasNextPage };
+}
+
+export function normalizeLatestEpisodes(payload: unknown): import("./types").AnimeEpisodeRelease[] {
+  const root = record(unwrap(payload));
+  const rows = Array.isArray(root?.episodes) ? root.episodes : Array.isArray(root?.results) ? root.results : [];
+  return rows.map((value): AnimeEpisodeRelease | null => {
+    const item = record(value);
+    if (!item) return null;
+    const id = text(item.id) ?? text(item.route);
+    const route = text(item.route) ?? id;
+    const title = text(item.title) ?? text(item.english) ?? text(item.romaji);
+    const episodeNumber = number(item.episodeNumber);
+    if (!id || !route || !title || !episodeNumber) return null;
+    return {
+      id, route, title, episodeNumber,
+      subtractedEpisodeNumber: number(item.subtractedEpisodeNumber),
+      episodeDate: text(item.episodeDate),
+      coverImage: image(item.coverImage) ?? image(item.poster),
+      airingStatus: text(item.airingStatus),
+    };
+  }).filter((item): item is AnimeEpisodeRelease => item !== null);
 }
 
 export function normalizeNameList(payload: unknown): string[] {

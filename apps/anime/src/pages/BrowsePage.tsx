@@ -81,7 +81,7 @@ export function BrowsePage() {
         </div>
       ) : (
         <div className="anime-page-heading anime-page-heading--split">
-          <div><span><Flame size={13} /> KAIRO DISCOVERY</span><h1>{title}</h1><p>Explore the AnimeSchedule catalogue by season, format, status or genre.</p></div>
+          <div><span><Flame size={13} /> KAIRO DISCOVERY</span><h1>{title}</h1><p>Explore Japanese anime by season, format, status or genre.</p></div>
           <Link className="anime-heading-link" to="/search">Advanced search</Link>
         </div>
       )}
