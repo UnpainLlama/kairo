@@ -4,7 +4,7 @@ import { ArrowRight, CalendarDays, Check, Flame, Info, Play, Plus, TrendingUp } 
 import { useAnimeData } from "../hooks/useAnimeData";
 import { AnimeCard } from "../components/AnimeCard";
 import { RequestState } from "./StateViews";
-import { normalizeAnimeDetail, normalizeAnimeList, stripHtml } from "../lib/normalize";
+import { normalizeAnimeDetail, normalizeAnimeList, normalizeLatestEpisodes, stripHtml } from "../lib/normalize";
 import type { AnimeTitle } from "../lib/types";
 import { isAnimeSaved, toggleSavedAnime } from "../lib/watchHistory";
 
@@ -31,12 +31,12 @@ export function HomePage() {
   const featuredRequest = useAnimeData<unknown>("/animeschedule/catalogue?page=1&sort=POPULARITY_DESC");
   const airingRequest = useAnimeData<unknown>("/animeschedule/catalogue?status=RELEASING&sort=POPULARITY_DESC&page=1");
   const upcomingRequest = useAnimeData<unknown>("/animeschedule/catalogue?status=NOT_YET_RELEASED&sort=START_DATE_DESC&page=1");
-  const recentRequest = useAnimeData<unknown>("/animeschedule/catalogue?sort=START_DATE_DESC&page=1");
+  const latestEpisodesRequest = useAnimeData<unknown>("/animeschedule/latest-episodes?limit=12&tz=Africa%2FJohannesburg");
 
   const featured = useMemo(() => normalizeAnimeList(featuredRequest.data).items, [featuredRequest.data]);
   const airing = useMemo(() => normalizeAnimeList(airingRequest.data).items, [airingRequest.data]);
   const upcoming = useMemo(() => normalizeAnimeList(upcomingRequest.data).items, [upcomingRequest.data]);
-  const recent = useMemo(() => normalizeAnimeList(recentRequest.data).items, [recentRequest.data]);
+  const latestEpisodes = useMemo(() => normalizeLatestEpisodes(latestEpisodesRequest.data), [latestEpisodesRequest.data]);
 
   const heroItems = useMemo(() => {
     const seen = new Set<string>();
@@ -110,12 +110,29 @@ export function HomePage() {
       <div className="anime-home__below anime-home__below--miruro">
         <section className="anime-home__main">
           <div className="anime-home-latest-heading">
-            <h2>Latest releases</h2>
-            <Link to="/browse/recent">View all <ArrowRight size={13} /></Link>
+            <h2>Latest Episodes</h2>
+            <Link to="/schedule">View schedule <ArrowRight size={13} /></Link>
           </div>
-          <RequestState loading={recentRequest.loading} error={recentRequest.error} empty={!recentRequest.loading && !recentRequest.error && recent.length === 0} emptyText="Recently released titles will appear here." />
-          {recent.length > 0 && <div className="anime-home-latest-grid">
-            {recent.slice(0, 12).map((anime) => <AnimeCard key={anime.id} anime={anime} />)}
+          <RequestState loading={latestEpisodesRequest.loading} error={latestEpisodesRequest.error} empty={!latestEpisodesRequest.loading && !latestEpisodesRequest.error && latestEpisodes.length === 0} emptyText="Recently aired episodes will appear here." />
+          {latestEpisodes.length > 0 && <div className="anime-home-latest-grid anime-home-episodes-grid">
+            {latestEpisodes.map((episode) => {
+              const episodeLabel = episode.subtractedEpisodeNumber && episode.subtractedEpisodeNumber < episode.episodeNumber
+                ? "Episodes " + episode.subtractedEpisodeNumber + "–" + episode.episodeNumber
+                : "Episode " + episode.episodeNumber;
+              const date = episode.episodeDate ? new Date(episode.episodeDate) : null;
+              const dateLabel = date && Number.isFinite(date.getTime())
+                ? new Intl.DateTimeFormat("en-ZA", { timeZone: "Africa/Johannesburg", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(date)
+                : "Recently aired";
+              return <Link className="anime-latest-episode-card" key={episode.route + "-" + episode.episodeNumber} to={"/watch/" + encodeURIComponent(episode.route) + "/" + episode.episodeNumber}>
+                <span className="anime-latest-episode-card__poster">
+                  {episode.coverImage ? <img src={episode.coverImage} alt={episode.title + " poster"} loading="lazy" decoding="async" /> : <span>NO ARTWORK</span>}
+                  <i><Play size={17} fill="currentColor" /></i>
+                  <b>{episodeLabel}</b>
+                </span>
+                <strong>{episode.title}</strong>
+                <small>{dateLabel}</small>
+              </Link>;
+            })}
           </div>}
         </section>
         <aside className="anime-home__aside">
