@@ -83,7 +83,7 @@ describe("AnimeSchedule API adapter", () => {
       data: {
         page: number;
         perPage: number;
-        total: number;
+        total?: number;
         hasNextPage: boolean;
         results: Array<Record<string, unknown>>;
       };
@@ -326,6 +326,8 @@ describe("AnimeSchedule API adapter", () => {
       title: "One Piece",
       episodeNumber: 1150,
       airingStatus: "aired",
+      countryOfOrigin: "JP",
+      donghua: false,
     });
     expect(mockFetch.mock.calls.filter(([input]) => new URL(String(input)).pathname === "/api/v3/timetables/sub")).toHaveLength(3);
   });
@@ -378,6 +380,6 @@ describe("AnimeSchedule API adapter", () => {
     const body = await response?.json() as { data: { enabled: boolean; configured: boolean; tmdbConfigured: boolean } };
 
     expect(response?.status).toBe(200);
-    expect(body.data).toEqual({ enabled: true, configured: true, tmdbConfigured: false });
+    expect(body.data).toEqual({ enabled: true, configured: true, tmdbConfigured: false, countryOfOriginProvider: "anilist", countryOfOriginFilter: "JP", latestEpisodesProvider: "animeschedule-sub-timetable" });
   });
 });
