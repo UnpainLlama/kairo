@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeAnime, normalizeAnimeList, stripHtml } from "./normalize";
+import { normalizeAnime, normalizeAnimeList, normalizeLatestEpisodeFeed, stripHtml } from "./normalize";
 
 describe("Miruro response normalization", () => {
   it("normalizes AniList-style title fields and artwork", () => {
@@ -79,6 +79,40 @@ describe("Miruro response normalization", () => {
       hasNextPage: false,
       items: [{ id: "20", title: "Naruto" }],
     });
+  });
+
+  it("normalizes paginated Sub and Dub latest-episode feed payloads", () => {
+    const sub = normalizeLatestEpisodeFeed({
+      airType: "sub",
+      timezone: "Africa/Johannesburg",
+      page: 2,
+      perPage: 12,
+      total: 13,
+      totalPages: 2,
+      hasNextPage: false,
+      episodes: [{
+        id: "one-piece", route: "one-piece", title: "One Piece",
+        episodeNumber: 1150, episodeDate: "2026-12-01T19:00:00+02:00",
+        airType: "sub", format: "TV", year: 1999, averageScore: 86.4,
+        coverImage: "https://img.example/one-piece.jpg",
+      }],
+    });
+    expect(sub).toMatchObject({
+      airType: "sub", page: 2, perPage: 12, total: 13, totalPages: 2,
+      hasNextPage: false,
+      episodes: [{
+        route: "one-piece", episodeNumber: 1150, airType: "sub",
+        format: "TV", year: 1999, averageScore: 86.4,
+      }],
+    });
+
+    const dub = normalizeLatestEpisodeFeed({
+      airType: "dub",
+      page: 1,
+      episodes: [{ id: "frieren", route: "frieren", title: "Frieren", episodeNumber: 4, airType: "dub" }],
+    });
+    expect(dub.airType).toBe("dub");
+    expect(dub.episodes[0]).toMatchObject({ route: "frieren", episodeNumber: 4, airType: "dub" });
   });
 
   it("strips markup from provider descriptions before rendering", () => {
