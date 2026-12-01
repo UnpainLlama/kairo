@@ -329,7 +329,7 @@ describe("AnimeSchedule API adapter", () => {
       countryOfOrigin: "JP",
       donghua: false,
     });
-    expect(mockFetch.mock.calls.filter(([input]) => new URL(String(input)).pathname === "/api/v3/timetables/sub")).toHaveLength(3);
+    expect(mockFetch.mock.calls.filter(([input]) => new URL(String(input)).pathname === "/api/v3/timetables/sub")).toHaveLength(2);
   });
 
   it("validates filters before making an upstream request", async () => {
