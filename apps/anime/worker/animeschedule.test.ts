@@ -395,21 +395,9 @@ describe("AnimeSchedule API adapter", () => {
     expect(body.data.episodes[0]).toMatchObject({ route: "dub-series", episodeNumber: 8, airType: "dub" });
   });
 
-  it("serves homepage hero artwork from TMDB instead of AnimeSchedule images", async () => {
-    const heroAnime = {
-      ...sampleAnime("97771", "tmdb-hero-series"),
-      names: { english: "One Piece", romaji: "ONE PIECE", native: "ワンピース" },
-      bannerImage: "anime/should-not-be-used.webp",
-    };
+  it("serves homepage hero artwork from TMDB using the selected catalogue metadata", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
-      if (url.hostname === "graphql.anilist.co") {
-        return Response.json({ data: { byAniList: { media: [{ id: 97771, idMal: 97771, countryOfOrigin: "JP" }] } } });
-      }
-      if (url.hostname === "animeschedule.net") {
-        expect(url.pathname).toBe("/api/v3/anime/tmdb-hero-series");
-        return Response.json({ data: heroAnime });
-      }
       if (url.hostname === "api.themoviedb.org" && url.pathname === "/3/search/tv") {
         expect(url.searchParams.get("query")).toBe("One Piece");
         expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer tmdb-test-token");
@@ -438,8 +426,15 @@ describe("AnimeSchedule API adapter", () => {
     });
     vi.stubGlobal("fetch", mockFetch);
 
+    const query = new URLSearchParams({
+      title: "One Piece",
+      romaji: "ONE PIECE",
+      native: "ワンピース",
+      year: "1999",
+      format: "TV",
+    });
     const response = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/anime/animeschedule/hero/tmdb-hero-series"),
+      new Request("https://anime.example/api/anime/animeschedule/hero/tmdb-hero-series?" + query.toString()),
       { ...env, TMDB_ACCESS_TOKEN: "tmdb-test-token" },
     );
     const body = await response?.json() as { data: Record<string, unknown> };
@@ -450,8 +445,9 @@ describe("AnimeSchedule API adapter", () => {
       heroArtworkProvider: "tmdb",
       bannerImage: "https://image.tmdb.org/t/p/w1280/tmdb-one-piece-backdrop.jpg",
     });
-    expect(body.data.bannerImage).not.toBe("https://img.animeschedule.net/production/assets/public/img/anime/should-not-be-used.webp");
+    expect(mockFetch.mock.calls.every(([input]) => new URL(String(input)).hostname === "api.themoviedb.org")).toBe(true);
   });
+
 
   it("validates filters before making an upstream request", async () => {
     const mockFetch = vi.fn();
