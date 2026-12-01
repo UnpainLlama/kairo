@@ -71,6 +71,7 @@ async function requestMiruro(
   endpoint: string,
   query?: URLSearchParams,
   cacheSeconds = 120,
+  timeoutMs = 12_000,
 ): Promise<ApiResult> {
   if (!env.MIRURO_API) {
     return {
@@ -87,7 +88,7 @@ async function requestMiruro(
     const response = await env.MIRURO_API.fetch(new Request(url, {
       method: "GET",
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(timeoutMs),
     }));
     const payload = await response.json().catch(() => null) as unknown;
     if (!response.ok || !isRecord(payload) || payload.success === false) {
@@ -149,6 +150,34 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
   const route = url.pathname.slice("/api/anime/".length).replace(/\/+$/, "");
   const source = url.searchParams;
   let target: { endpoint: string; query?: URLSearchParams; cacheSeconds: number } | null = null;
+
+  // Keep Miruro playback diagnostics separate from AnimeParadise's legacy numeric episode routes.
+  const miruroEpisodeMatch = route.match(/^miruro\/episodes\/(\d+)$/);
+  if (route === "miruro/providers") {
+    target = simpleEndpoint("providers", new URLSearchParams(), 600);
+  } else if (miruroEpisodeMatch) {
+    target = simpleEndpoint(`episodes/${miruroEpisodeMatch[1]}`, new URLSearchParams(), 15);
+  } else if (route === "miruro/stream") {
+    const provider = source.get("provider") ?? "";
+    const id = source.get("anilistId") ?? "";
+    const category = source.get("category") ?? "sub";
+    const slug = source.get("slug") ?? "";
+    if (!/^[a-z0-9_-]{1,32}$/i.test(provider)
+      || !/^\d+$/.test(id)
+      || !/^[a-z][a-z0-9_-]{0,15}$/i.test(category)
+      || !/^[a-z0-9._-]{1,100}$/i.test(slug)) {
+      return error(400, "INVALID_MIRURO_STREAM_REQUEST", "Provider, AniList ID, category or episode slug is invalid.");
+    }
+    target = simpleEndpoint("stream", new URLSearchParams({ provider, anilistId: id, category, slug }), 0);
+  }
+
+  if (target) {
+    const timeoutMs = target.endpoint === "stream" || target.endpoint.startsWith("episodes/")
+      ? 45_000
+      : 12_000;
+    const result = await requestMiruro(env, target.endpoint, target.query, target.cacheSeconds, timeoutMs);
+    return json(result.body, result.status, result.cacheSeconds);
+  }
 
   if (route === "home") {
     const results = await Promise.all([
