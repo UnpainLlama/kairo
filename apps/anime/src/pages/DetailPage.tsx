@@ -86,8 +86,12 @@ export function DetailPage() {
             </section>
             <section className="anime-detail-block anime-episodes-block">
               <div className="anime-block-heading"><div><span>WATCH THE SERIES</span><h2>Episodes</h2></div><span className="anime-block-count">{episodes.length ? episodes.length + " available" : "Provider list"}</span></div>
-              <div className="anime-provider-label"><Clapperboard size={14} /> AnimeParadise <span>SUB</span></div>
-              <RequestState loading={episodeRequest.loading} error={episodeRequest.error} empty={!episodeRequest.loading && !episodeRequest.error && episodes.length === 0} emptyText="No AnimeParadise episodes were matched for this title." />
+              <div className="anime-provider-label"><Clapperboard size={14} /> Playback sources
+                {anime.malId && <span>MEGAVID · PRIMARY · SUB / DUB</span>}
+                {str(episodeData?.mediaId) && <span>ANIMEPARADISE · ALTERNATE · SUB</span>}
+                {!anime.malId && !str(episodeData?.mediaId) && <span>NO SOURCE MATCH</span>}
+              </div>
+              <RequestState loading={episodeRequest.loading} error={episodeRequest.error} empty={!episodeRequest.loading && !episodeRequest.error && episodes.length === 0} emptyText="No AnimeParadise episode list was matched. Megavid can still play by MAL ID when available." />
               {episodes.length > 0 && <div className="anime-episode-grid">{episodes.map((episode) => {
                 const number = Number(episode.number);
                 return <Link className="anime-detail-episode" key={str(episode.id) || number} to={"/watch/" + encodeURIComponent(anime.id) + "/" + number}>
@@ -96,7 +100,7 @@ export function DetailPage() {
                   <Play size={15} />
                 </Link>;
               })}</div>}
-              <p className="anime-note">Catalogue details and poster artwork come from AnimeSchedule, with TMDB artwork used when AnimeSchedule imagery is unavailable. Episodes and streams are supplied by AnimeParadise.</p>
+              <p className="anime-note">Catalogue details and MAL mappings come from AnimeSchedule. Megavid is the primary Sub/Dub player; AnimeParadise is an additional Sub source when an episode match is available.</p>
             </section>
             {related.length > 0 && <section className="anime-detail-block"><div className="anime-block-heading"><div><span>YOU MAY ALSO LIKE</span><h2>Related titles</h2></div></div><div className="anime-poster-grid anime-poster-grid--related">{related.map((item) => <AnimeCard key={item.id} anime={item} />)}</div></section>}
           </div>
