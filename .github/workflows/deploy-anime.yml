@@ -167,7 +167,12 @@ jobs:
             exit 1
           fi
 
-          hero_code=$(curl --silent --show-error -o animeschedule-hero.json -w '%{http_code}' "$base/animeschedule/hero/$route" || true)
+          hero_title="$(jq -r '.data.results[0].title.english // .data.results[0].title.userPreferred // .data.results[0].title // ""' "$search_file")"
+          hero_romaji="$(jq -r '.data.results[0].title.romaji // ""' "$search_file")"
+          hero_native="$(jq -r '.data.results[0].title.native // ""' "$search_file")"
+          hero_year="$(jq -r '.data.results[0].year // .data.results[0].seasonYear // ""' "$search_file")"
+          hero_format="$(jq -r '.data.results[0].format // "TV"' "$search_file")"
+          hero_code=$(curl --silent --show-error -o animeschedule-hero.json -w '%{http_code}' --get --data-urlencode "title=$hero_title" --data-urlencode "romaji=$hero_romaji" --data-urlencode "native=$hero_native" --data-urlencode "year=$hero_year" --data-urlencode "format=$hero_format" "$base/animeschedule/hero/$route" || true)
           if [ "$hero_code" != "200" ] || ! jq -e '.success == true and .data.heroArtworkProvider == "tmdb" and (.data.bannerImage == null or (.data.bannerImage | startswith("https://image.tmdb.org/")))' animeschedule-hero.json >/dev/null; then
             cat animeschedule-hero.json || true
             echo "::error::Homepage hero must use TMDB artwork only."

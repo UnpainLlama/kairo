@@ -860,11 +860,29 @@ export async function handleAnimeScheduleRequest(
   const heroMatch = route.match(/^hero\/([a-z0-9][a-z0-9-]{0,119})$/i);
   if (heroMatch) {
     const slugValue = heroMatch[1]!;
-    const anime = await fetchAnimeScheduleAnimeByRoute(slugValue, env);
-    if (!anime) return error(404, "ANIMESCHEDULE_NOT_FOUND", "AnimeSchedule could not find the featured title.");
-    const visible = await filterJapaneseAnime([anime], env, false);
-    if (!visible.length) return error(404, "ANIMESCHEDULE_NOT_FOUND", "This title is excluded by the catalogue origin policy.");
-    const hero = await withTmdbHeroArtwork(visible[0]!, env);
+    const title = (url.searchParams.get("title") ?? "").trim();
+    if (!title || title.length > 200) {
+      return error(400, "INVALID_HERO_TITLE", "A valid catalogue title is required for the TMDB hero artwork lookup.");
+    }
+    const rawYear = url.searchParams.get("year");
+    const year = rawYear && /^\d{4}$/.test(rawYear) && Number(rawYear) >= 1900 && Number(rawYear) <= 2100
+      ? Number(rawYear)
+      : undefined;
+    const anime: JsonRecord = {
+      id: slugValue,
+      route: slugValue,
+      title: {
+        english: title,
+        userPreferred: title,
+        romaji: string(url.searchParams.get("romaji")),
+        native: string(url.searchParams.get("native")),
+      },
+      year,
+      format: formatValue(url.searchParams.get("format")) ?? "TV",
+    };
+    // The homepage already selected this title from its filtered catalogue payload.
+    // Only artwork is resolved here; no second AnimeSchedule detail lookup is needed.
+    const hero = await withTmdbHeroArtwork(anime, env);
     return json({ success: true, data: hero }, 200, 300);
   }
 
