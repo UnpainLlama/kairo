@@ -9,11 +9,11 @@ The Anime Worker is a React/Vite application and playback service. Its frontend 
 AnimeSchedule is the primary catalogue provider for homepage discovery, search, browse, seasonal pages, title details and the weekly airing schedule. All provider requests are made by the Anime Worker; the browser only calls same-origin /api/anime/* routes.
 
 - AnimeSchedule route slugs are the canonical catalogue IDs and frontend detail/watch route IDs.
-- AnimeSchedule website values are parsed into optional AniList, MyAnimeList, AniDB and Kitsu cross-reference IDs. They are metadata, not the canonical KAIRO route identity.
+- AnimeSchedule route slugs remain the only canonical KAIRO title IDs. MyAnimeList, AniDB and Kitsu references are optional external metadata. AnimeSchedule also exposes a legacy Miruro-compatible numeric mapping; KAIRO stores it as `miruroId` and never queries the AniList API.
 - Kitsu endpoints remain available for legacy numeric routes and fallback compatibility. The current frontend does not depend on Kitsu numeric IDs for AnimeSchedule title detail or playback.
 - The AnimeSchedule API adapter supports paginated catalogue queries, slug-based detail, category discovery and weekly timetable queries.
-- AnimeSchedule does not consistently provide a country-of-origin field. AniList `countryOfOrigin` is therefore used as an optional cross-check through the supplied AniList/MAL IDs, not as a dependency. Explicitly marked donghua and titles with a known non-Japanese origin are excluded. Titles with no country value, missing cross-reference, or a temporary AniList outage remain available rather than failing the catalogue. This is a best-effort Japanese catalogue policy, not a guarantee that every title with unknown origin is Japanese.
-- The same best-effort check is applied to catalogue, search, browse, seasonal, detail, related-title, weekly schedule, latest-episode and AnimeSchedule playback identity routes.
+- AnimeSchedule v3 does not document `countryOfOrigin` on its Anime object. KAIRO makes no AniList or other catalogue-origin lookup. Unknown origin is allowed; records are excluded only when AnimeSchedule explicitly marks them as donghua or supplies an explicit non-Japanese origin value. This is not a guarantee that every title with unknown origin is Japanese.
+- The same explicit-only origin policy is applied to catalogue, search, browse, detail and latest-episode routes. AnimeSchedule is the source of truth; there is no external country cross-check.
 - The homepage's **Latest Episodes** section reads AnimeSchedule's separate `/timetables/sub` and `/timetables/dub` feeds. It keeps already-aired episodes from the most recent 21 days, orders newest first, removes duplicates, and exposes separate Sub and Dub views. The feed includes 12 cards per page, episode numbers, relative release age and format/year/rating metadata when supplied by the source, plus previous/next pagination.
 - The Dub feed is a discovery list only for now. AnimeParadise, KAIRO's current playback provider, supplies subtitled episodes; Dub cards lead to anime details instead of incorrectly routing to a subtitle-only player.
 - The weekly timetable defaults to Africa/Johannesburg. The schedule page supports All, Sub and Dub views and renders release times in South African time.
@@ -57,7 +57,7 @@ The SDK documents its REST endpoints and notes that signed stream links may be r
 
 The vendored Miruro Worker remains deployed behind the MIRURO_API Service Binding for legacy compatibility. It is not the default catalogue or playback provider.
 
-The Miruro source is vendored in apps/miruro-api, including its MIT license.
+The Miruro source is vendored in apps/miruro-api, including its MIT license. Its 12 pipe providers require a numeric identity field in their upstream request contract. KAIRO obtains the compatibility mapping from the AnimeSchedule `websites.aniList` field, exposes it internally as `miruroId`, and translates it to MiruroAPI’s legacy `anilistId` parameter only at the service-binding boundary. KAIRO does not call `graphql.anilist.co`, use AniList for catalogue records, or expose AniList as the user-facing identity. A Miruro deployment without that AnimeSchedule mapping cannot resolve the 12 pipe providers; the MAL-based Megavid direct embed is tested as a separate fallback.
 
 ## Worker secrets and deployment
 
