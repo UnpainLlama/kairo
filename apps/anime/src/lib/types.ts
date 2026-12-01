@@ -34,6 +34,19 @@ export type AnimeTitle = {
   seasonYear?: number;
   year?: number;
   siteUrl?: string;
+  countryOfOrigin?: string;
+  donghua?: boolean;
+};
+
+export type AnimeEpisodeRelease = {
+  id: string;
+  route: string;
+  title: string;
+  episodeNumber: number;
+  subtractedEpisodeNumber?: number;
+  episodeDate?: string;
+  coverImage?: string;
+  airingStatus?: string;
 };
 
 export type AnimeList = {
