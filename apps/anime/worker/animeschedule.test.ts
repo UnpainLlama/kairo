@@ -10,11 +10,11 @@ const env = {
   ANIMESCHEDULE_CATALOGUE_ENABLED: "true",
 };
 
-function sampleAnime() {
+function sampleAnime(id = "21", route = "one-piece") {
   return {
-    id: "as-1",
-    route: "one-piece",
-    title: "ONE PIECE",
+    id: "as-" + id,
+    route,
+    title: route.toUpperCase(),
     year: 1999,
     season: { title: "Fall 1999", year: 1999, season: "Fall", route: "fall-1999" },
     status: "Ongoing",
@@ -24,13 +24,13 @@ function sampleAnime() {
     mediaTypes: [{ name: "TV", route: "tv" }],
     genres: [{ name: "Action", route: "action" }, { name: "Adventure", route: "adventure" }],
     studios: [{ name: "Toei Animation", route: "toei-animation" }],
-    imageVersionRoute: "anime/one-piece/poster.webp",
+    imageVersionRoute: "anime/" + route + "/poster.webp",
     stats: { averageScore: 86.4, trackedCount: 120000 },
-    names: { english: "One Piece", romaji: "ONE PIECE", native: "ワンピース", synonyms: [] },
+    names: { english: route, romaji: route.toUpperCase(), native: "ワンピース", synonyms: [] },
     websites: {
-      aniList: "https://anilist.co/anime/21",
-      mal: "https://myanimelist.net/anime/21/One_Piece",
-      anidb: "https://anidb.net/anime/22",
+      aniList: "https://anilist.co/anime/" + id,
+      mal: "https://myanimelist.net/anime/" + id + "/" + route,
+      anidb: "https://anidb.net/anime/" + (Number(id) + 1),
       kitsu: "https://kitsu.io/anime/12",
     },
   };
@@ -55,6 +55,9 @@ describe("AnimeSchedule API adapter", () => {
   it("authenticates catalogue requests and normalizes AnimeSchedule IDs, artwork and metadata", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
+      if (url.hostname === "graphql.anilist.co") {
+        return Response.json({ data: { byAniList: { media: [{ id: 21, idMal: 21, countryOfOrigin: "JP" }] } } });
+      }
       expect(url.origin).toBe("https://animeschedule.net");
       expect(url.pathname).toBe("/api/v3/anime");
       expect(url.searchParams.get("q")).toBe("one piece");
@@ -116,15 +119,18 @@ describe("AnimeSchedule API adapter", () => {
         siteUrl: "https://animeschedule.net/anime/one-piece",
       }],
     });
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
   it("fills missing catalogue posters with confident TMDB artwork when configured", async () => {
-    const anime = { ...sampleAnime(), imageVersionRoute: undefined };
+    const anime = { ...sampleAnime("1234"), imageVersionRoute: undefined };
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
       if (url.hostname === "animeschedule.net") {
         return Response.json({ data: { anime: [anime], page: 1, total: 1 } });
+      }
+      if (url.hostname === "graphql.anilist.co") {
+        return Response.json({ data: { byAniList: { media: [{ id: 1234, idMal: 1234, countryOfOrigin: "JP" }] } } });
       }
       if (url.hostname === "api.themoviedb.org" && url.pathname === "/3/search/tv") {
         expect(url.searchParams.get("query")).toBe("One Piece");
@@ -166,7 +172,7 @@ describe("AnimeSchedule API adapter", () => {
       coverImage: "https://image.tmdb.org/t/p/w500/one-piece-poster.jpg",
       bannerImage: "https://image.tmdb.org/t/p/w1280/one-piece-backdrop.jpg",
     });
-    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
   });
 
   it("uses reverse sorting for newest release-date collections", async () => {
@@ -189,9 +195,12 @@ describe("AnimeSchedule API adapter", () => {
   it("loads a title by the AnimeSchedule route slug", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
+      if (url.hostname === "graphql.anilist.co") {
+        return Response.json({ data: { byAniList: { media: [{ id: 2233, idMal: 2233, countryOfOrigin: "JP" }] } } });
+      }
       expect(url.pathname).toBe("/api/v3/anime/one-piece");
       expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-application-token");
-      return Response.json({ data: sampleAnime() });
+      return Response.json({ data: sampleAnime("2233") });
     });
     vi.stubGlobal("fetch", mockFetch);
 
@@ -208,6 +217,12 @@ describe("AnimeSchedule API adapter", () => {
   it("requests the correct week and Johannesburg timezone for the timetable", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
+      if (url.hostname === "graphql.anilist.co") {
+        return Response.json({ data: { byAniList: { media: [{ id: 3344, idMal: 3344, countryOfOrigin: "JP" }] } } });
+      }
+      if (url.pathname === "/api/v3/anime/one-piece") {
+        return Response.json({ data: sampleAnime("3344") });
+      }
       expect(url.pathname).toBe("/api/v3/timetables/sub");
       expect(url.searchParams.get("year")).toBe("2026");
       expect(url.searchParams.get("week")).toBe("49");
@@ -219,6 +234,7 @@ describe("AnimeSchedule API adapter", () => {
         episodeNumber: 1150,
         airType: "sub",
         airingStatus: "unaired",
+        donghua: false,
         imageVersionRoute: "anime/one-piece/poster.webp",
       }] });
     });
@@ -242,6 +258,77 @@ describe("AnimeSchedule API adapter", () => {
         coverImage: "https://img.animeschedule.net/production/assets/public/img/anime/one-piece/poster.webp",
       }],
     });
+  });
+
+  it("keeps only Japanese-origin anime and excludes Chinese donghua from catalogue results", async () => {
+    const japanese = sampleAnime("8451", "japanese-series");
+    const chinese = sampleAnime("8452", "chinese-series");
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.hostname === "graphql.anilist.co") {
+        return Response.json({ data: { byAniList: { media: [
+          { id: 8451, idMal: 8451, countryOfOrigin: "JP" },
+          { id: 8452, idMal: 8452, countryOfOrigin: "CN" },
+        ] } } });
+      }
+      return Response.json({ data: { anime: [japanese, chinese], page: 1, total: 2 } });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/anime/animeschedule/catalogue?page=1"),
+      env,
+    );
+    const body = await response?.json() as { data: { results: Array<Record<string, unknown>>; total?: number } };
+
+    expect(response?.status).toBe(200);
+    expect(body.data.results).toHaveLength(1);
+    expect(body.data.results[0]).toMatchObject({ id: "japanese-series", anilistId: "8451" });
+    expect(body.data.total).toBeUndefined();
+  });
+
+  it("builds Latest Episodes from recently aired subtitled timetable entries", async () => {
+    const recentDate = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.hostname === "graphql.anilist.co") {
+        return Response.json({ data: { byAniList: { media: [{ id: 9561, idMal: 9561, countryOfOrigin: "JP" }] } } });
+      }
+      if (url.pathname === "/api/v3/anime/one-piece") {
+        return Response.json({ data: sampleAnime("9561") });
+      }
+      expect(url.pathname).toBe("/api/v3/timetables/sub");
+      expect(url.searchParams.get("tz")).toBe("Africa/Johannesburg");
+      return Response.json({ data: [{
+        title: "One Piece",
+        route: "one-piece",
+        episodeDate: recentDate,
+        episodeNumber: 1150,
+        airType: "sub",
+        airingStatus: "aired",
+        donghua: false,
+        imageVersionRoute: "anime/one-piece/poster.webp",
+      }] });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/anime/animeschedule/latest-episodes?limit=12&tz=Africa%2FJohannesburg"),
+      env,
+    );
+    const body = await response?.json() as { data: { airType: string; episodes: Array<Record<string, unknown>> } };
+
+    expect(response?.status).toBe(200);
+    expect(body.data.airType).toBe("sub");
+    expect(body.data.episodes).toHaveLength(1);
+    expect(body.data.episodes[0]).toMatchObject({
+      id: "one-piece",
+      route: "one-piece",
+      title: "One Piece",
+      episodeNumber: 1150,
+      airingStatus: "aired",
+    });
+    expect(mockFetch.mock.calls.filter(([input]) => new URL(String(input)).pathname === "/api/v3/timetables/sub")).toHaveLength(3);
   });
 
   it("validates filters before making an upstream request", async () => {
