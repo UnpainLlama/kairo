@@ -150,6 +150,70 @@ describe("Miruro Worker adapter", () => {
     expect(await response?.json()).toMatchObject({ success: true, data: { url: "https://cdn.example/video.m3u8" } });
   });
 
+  it("exposes Miruro provider configuration through a namespaced route", async () => {
+    const serviceFetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      expect(url.pathname).toBe("/api/providers");
+      return new Response(JSON.stringify({
+        success: true,
+        results: { total: 12, providers: { kiwi: { player: "native" } } },
+      }), { status: 200 });
+    });
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/miruro/providers"),
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toMatchObject({
+      success: true,
+      data: { total: 12, providers: { kiwi: { player: "native" } } },
+    });
+  });
+
+  it("exposes Miruro episodes without colliding with AnimeParadise numeric episode routes", async () => {
+    const serviceFetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      expect(url.pathname).toBe("/api/episodes/20");
+      return new Response(JSON.stringify({
+        success: true,
+        results: { providers: { kiwi: { episodes: { sub: [{ id: "watch/kiwi/20/sub/123-1", number: 1 }] } } } },
+      }), { status: 200 });
+    });
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/miruro/episodes/20"),
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toMatchObject({
+      success: true,
+      data: { providers: { kiwi: { episodes: { sub: [{ number: 1 }] } } } },
+    });
+  });
+
+  it("resolves Miruro streams through its namespaced route and accepts soft-sub categories", async () => {
+    const serviceFetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      expect(url.pathname).toBe("/api/stream");
+      expect(url.searchParams.get("provider")).toBe("bonk");
+      expect(url.searchParams.get("anilistId")).toBe("20");
+      expect(url.searchParams.get("category")).toBe("ssub");
+      expect(url.searchParams.get("slug")).toBe("123-1");
+      return new Response(JSON.stringify({
+        success: true,
+        results: { streams: [{ url: "https://cdn.example/episode.m3u8" }], bestStream: { url: "https://cdn.example/episode.m3u8" } },
+      }), { status: 200 });
+    });
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/miruro/stream?provider=bonk&anilistId=20&category=ssub&slug=123-1"),
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toMatchObject({
+      success: true,
+      data: { streams: [{ url: "https://cdn.example/episode.m3u8" }] },
+    });
+  });
+
   it("marks direct embed routes unavailable in the pinned Worker version", async () => {
     const serviceFetch = vi.fn(async () => new Response("unexpected"));
     const response = await handleMiruroRequest(
