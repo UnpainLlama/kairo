@@ -21,8 +21,8 @@ const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_PAGE = 500;
 const PAGE_SIZE = 18;
 const cache = new Map<string, CachedResponse>();
-const artworkCache = new Map<string, { value: { posterUrl: string | null; bannerUrl: string | null } | null; expiresAt: number }>();
-const pendingArtwork = new Map<string, Promise<{ posterUrl: string | null; bannerUrl: string | null } | null>>();
+const artworkCache = new Map<string, { value: { posterUrl: string | null; bannerUrl: string | null; originCountryCodes: string[] } | null; expiresAt: number }>();
+const pendingArtwork = new Map<string, Promise<{ posterUrl: string | null; bannerUrl: string | null; originCountryCodes: string[] } | null>>();
 const COUNTRY_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const countryCache = new Map<string, { value: string | null; expiresAt: number }>();
 
@@ -323,15 +323,33 @@ async function filterJapaneseAnime(
     });
   }
 
-  const countries = await lookupAniListCountries(candidates);
-  return candidates
-    .filter((item) => {
-      const direct = string(item.countryOfOrigin)?.toUpperCase();
-      if (direct) return direct === "JP";
-      const key = animeCountryKey(item);
-      return key !== null && countries.get(key) === "JP";
-    })
-    .map((item) => ({ ...item, countryOfOrigin: "JP", donghua: false }));
+  let countries = new Map<string, string | null>();
+  try {
+    countries = await lookupAniListCountries(candidates);
+  } catch {
+    // AniList may be temporarily unavailable or heavily rate-limited. TMDB origin metadata
+    // is used as a fallback below; unknown titles still fail closed.
+  }
+
+  const verified = await mapWithConcurrency(candidates, 3, async (item) => {
+    const direct = string(item.countryOfOrigin)?.toUpperCase();
+    if (direct) return direct === "JP" ? { ...item, countryOfOrigin: "JP", donghua: false } : null;
+
+    const key = animeCountryKey(item);
+    const aniListCountry = key ? countries.get(key) : undefined;
+    if (aniListCountry) {
+      return aniListCountry === "JP" ? { ...item, countryOfOrigin: "JP", donghua: false } : null;
+    }
+
+    // AniList did not return a usable country (or was unavailable). TMDB's matched
+    // TV origin_country / movie production_countries can verify the title instead.
+    const fallback = await tmdbFallback(item, env);
+    if (fallback?.originCountryCodes.includes("JP")) {
+      return { ...item, countryOfOrigin: "JP", donghua: false };
+    }
+    return null;
+  });
+  return verified.filter((item): item is JsonRecord => item !== null);
 }
 
 function unwrap(value: unknown): unknown {
@@ -537,7 +555,7 @@ function artworkLookup(anime: JsonRecord): ArtworkLookup | null {
 async function tmdbFallback(
   anime: JsonRecord,
   env: AnimeScheduleEnv,
-): Promise<{ posterUrl: string | null; bannerUrl: string | null } | null> {
+): Promise<{ posterUrl: string | null; bannerUrl: string | null; originCountryCodes: string[] } | null> {
   const token = env.TMDB_ACCESS_TOKEN?.trim();
   if (!token) return null;
   const route = string(anime.id);
@@ -553,7 +571,7 @@ async function tmdbFallback(
     try {
       const provider = createTmdbArtworkProvider(fetch, token);
       const result = await provider.lookup(lookup, AbortSignal.timeout(12_000));
-      const value = result ? { posterUrl: result.posterUrl, bannerUrl: result.bannerUrl } : null;
+      const value = result ? { posterUrl: result.posterUrl, bannerUrl: result.bannerUrl, originCountryCodes: result.originCountryCodes } : null;
       if (artworkCache.size >= 300) {
         const oldest = artworkCache.keys().next().value;
         if (oldest) artworkCache.delete(oldest);
