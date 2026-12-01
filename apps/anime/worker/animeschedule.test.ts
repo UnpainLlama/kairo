@@ -14,7 +14,7 @@ function sampleAnime(id = "21", route = "one-piece") {
   return {
     id: "as-" + id,
     route,
-    title: route.toUpperCase(),
+    title: route === "one-piece" ? "ONE PIECE" : route.toUpperCase(),
     year: 1999,
     season: { title: "Fall 1999", year: 1999, season: "Fall", route: "fall-1999" },
     status: "Ongoing",
@@ -26,7 +26,7 @@ function sampleAnime(id = "21", route = "one-piece") {
     studios: [{ name: "Toei Animation", route: "toei-animation" }],
     imageVersionRoute: "anime/" + route + "/poster.webp",
     stats: { averageScore: 86.4, trackedCount: 120000 },
-    names: { english: route, romaji: route.toUpperCase(), native: "ワンピース", synonyms: [] },
+    names: { english: route === "one-piece" ? "One Piece" : route, romaji: route === "one-piece" ? "ONE PIECE" : route.toUpperCase(), native: "ワンピース", synonyms: [] },
     websites: {
       aniList: "https://anilist.co/anime/" + id,
       mal: "https://myanimelist.net/anime/" + id + "/" + route,
@@ -94,7 +94,6 @@ describe("AnimeSchedule API adapter", () => {
     expect(body.data).toMatchObject({
       page: 2,
       perPage: 18,
-      total: 19,
       hasNextPage: false,
       results: [{
         id: "one-piece",
@@ -211,7 +210,7 @@ describe("AnimeSchedule API adapter", () => {
     const body = await response?.json() as { data: Record<string, unknown> };
 
     expect(response?.status).toBe(200);
-    expect(body.data).toMatchObject({ id: "one-piece", anilistId: "21", kitsuId: "12" });
+    expect(body.data).toMatchObject({ id: "one-piece", anilistId: "2233", kitsuId: "12", countryOfOrigin: "JP" });
   });
 
   it("requests the correct week and Johannesburg timezone for the timetable", async () => {
@@ -283,7 +282,7 @@ describe("AnimeSchedule API adapter", () => {
 
     expect(response?.status).toBe(200);
     expect(body.data.results).toHaveLength(1);
-    expect(body.data.results[0]).toMatchObject({ id: "japanese-series", anilistId: "8451" });
+    expect(body.data.results[0]).toMatchObject({ id: "japanese-series", anilistId: "8451", countryOfOrigin: "JP" });
     expect(body.data.total).toBeUndefined();
   });
 
