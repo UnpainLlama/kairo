@@ -399,7 +399,7 @@ describe("AnimeSchedule API adapter", () => {
     const heroAnime = {
       ...sampleAnime("97771", "tmdb-hero-series"),
       names: { english: "One Piece", romaji: "ONE PIECE", native: "ワンピース" },
-      bannerImage: "https://img.animeschedule.net/should-not-be-used.jpg",
+      bannerImage: "anime/should-not-be-used.webp",
     };
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
@@ -450,7 +450,7 @@ describe("AnimeSchedule API adapter", () => {
       heroArtworkProvider: "tmdb",
       bannerImage: "https://image.tmdb.org/t/p/w1280/tmdb-one-piece-backdrop.jpg",
     });
-    expect(body.data.bannerImage).not.toBe(heroAnime.bannerImage);
+    expect(body.data.bannerImage).not.toBe("https://img.animeschedule.net/production/assets/public/img/anime/should-not-be-used.webp");
   });
 
   it("validates filters before making an upstream request", async () => {
