@@ -65,7 +65,7 @@ export default {
           animeScheduleConfigured: Boolean(env.ANIMESCHEDULE_API_TOKEN?.trim()),
           animeScheduleEnabled: env.ANIMESCHEDULE_CATALOGUE_ENABLED === "true",
           tmdbConfigured: Boolean(env.TMDB_ACCESS_TOKEN?.trim()),
-          countryOfOriginProvider: "anilist",
+          countryOfOriginProvider: "anilist+tmdb-fallback",
           countryOfOriginFilter: "JP",
           latestEpisodesProvider: "animeschedule-sub-timetable",
           idMappingProvider: "animeschedule-websites",
