@@ -43,7 +43,7 @@ function HlsPlayer({ src, title, onProgress }: { src: string; title: string; onP
 export function WatchGuidePage() {
   const { id = "", episode = "1" } = useParams();
   const navigate = useNavigate();
-  const legacyKitsuId = /^\\d+$/.test(id);
+  const legacyKitsuId = /^\d+$/.test(id);
   const titlePath = !id
     ? null
     : legacyKitsuId
@@ -187,8 +187,8 @@ export function WatchGuidePage() {
                   <p>{selectedProvider === "animeparadise"
                     ? streamRequest.error ?? (playbackRequested ? "AnimeParadise did not return a playable stream." : "Load this episode from the alternate AnimeParadise source.")
                     : "Megavid will load in the player after you choose Play."}</p>
-                  {!playbackRequested && <button type="button" onClick={loadSelectedEpisode} disabled={!canLoadSelected}>
-                    Play episode {selectedNumber} with {selectedProvider === "megavid" ? "Megavid" : "AnimeParadise"}
+                  {(!playbackRequested || (selectedProvider === "animeparadise" && Boolean(streamRequest.error))) && <button type="button" onClick={loadSelectedEpisode} disabled={!canLoadSelected}>
+                    {playbackRequested ? "Retry" : "Play"} episode {selectedNumber} with {selectedProvider === "megavid" ? "Megavid" : "AnimeParadise"}
                   </button>}
                 </div>}
             </div>
