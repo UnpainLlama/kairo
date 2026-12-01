@@ -741,8 +741,8 @@ export async function handleAnimeScheduleRequest(
         const date = string(item.episodeDate);
         const timestamp = date ? new Date(date).getTime() : NaN;
         const route = string(item.route);
-        const number = number(item.episodeNumber);
-        if (!route || !number || item.airingStatus !== "aired" || !Number.isFinite(timestamp)
+        const episodeNumber = number(item.episodeNumber);
+        if (!route || !episodeNumber || item.airingStatus !== "aired" || !Number.isFinite(timestamp)
           || timestamp > now || timestamp < cutoff || item.donghua === true) return false;
         const key = route + ":" + number + ":" + timestamp;
         if (seen.has(key)) return false;
