@@ -269,12 +269,13 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "This endpoint is not included in upstream Miruro Worker v2.3.2.");
   } else if (route === "stream") {
     const provider = source.get("provider") ?? "";
-    const id = source.get("anilistId") ?? "";
+    const id = source.get("miruroId") ?? "";
     const category = source.get("category") ?? "sub";
     const slug = source.get("slug") ?? "";
     if (!/^[a-z0-9_-]{1,32}$/i.test(provider) || !/^\d+$/.test(id) || !["sub", "dub"].includes(category) || !/^[a-z0-9._-]{1,100}$/i.test(slug)) {
-      return error(400, "INVALID_STREAM_REQUEST", "Provider, anime ID, category or episode identifier is invalid.");
+      return error(400, "INVALID_STREAM_REQUEST", "Provider, AnimeSchedule-sourced Miruro ID, category or episode identifier is invalid.");
     }
+    // Translate AnimeSchedule-mapped Miruro ID to the field required by upstream MiruroAPI.
     target = simpleEndpoint("stream", new URLSearchParams({ provider, anilistId: id, category, slug }), 0);
   } else if (route === "characters" || route === "staff/search" || route.startsWith("character/") || route.startsWith("staff/") || route.startsWith("compare/")) {
     return error(501, "MIRURO_WORKER_ENDPOINT_UNAVAILABLE", "This endpoint is not included in upstream Miruro Worker v2.3.2.");
