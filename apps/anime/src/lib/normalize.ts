@@ -70,12 +70,12 @@ export function normalizeAnime(value: unknown): AnimeTitle | null {
   const startDate = record(item.startDate);
   const seasonYear = number(item.seasonYear) ?? number(startDate?.year);
   const year = number(item.year) ?? seasonYear;
-  const id = item.id ?? item.anilistId ?? item.malId ?? item.mediaId;
+  const id = item.id ?? item.malId ?? item.mediaId;
   if (id === undefined || id === null) return null;
 
   return {
     id: String(id),
-    anilistId: text(item.anilistId),
+    miruroId: text(item.miruroId),
     malId: text(item.malId),
     anidbId: text(item.anidbId),
     kitsuId: text(item.kitsuId),
