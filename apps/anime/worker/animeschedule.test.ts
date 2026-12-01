@@ -253,7 +253,7 @@ describe("AnimeSchedule API adapter", () => {
     const japanese = { ...sampleAnime("8451", "japanese-series"), countryOfOrigin: "JP" };
     const chinese = { ...sampleAnime("8452", "chinese-series"), countryOfOrigin: "CN" };
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
-      const url = new URL(String(input));
+      expect(new URL(String(input)).hostname).toBe("animeschedule.net");
       return Response.json({ data: { anime: [japanese, chinese], page: 1, total: 2 } });
     });
     vi.stubGlobal("fetch", mockFetch);
@@ -275,7 +275,7 @@ describe("AnimeSchedule API adapter", () => {
     const knownChinese = { ...sampleAnime("7302", "known-chinese-series"), countryOfOrigin: "CN" };
     const donghua = { ...sampleAnime("7303", "explicit-donghua"), donghua: true };
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
-      const url = new URL(String(input));
+      expect(new URL(String(input)).hostname).toBe("animeschedule.net");
       return Response.json({ data: { anime: [unknownOrigin, knownChinese, donghua], page: 1, total: 3 } });
     });
     vi.stubGlobal("fetch", mockFetch);
