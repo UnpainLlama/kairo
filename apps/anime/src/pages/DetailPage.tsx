@@ -29,9 +29,24 @@ export function DetailPage() {
     : null;
   const episodeRequest = useAnimeData<unknown>(episodePath);
   const episodeData = row(episodeRequest.data);
-  const episodes = Array.isArray(episodeData?.episodes)
+  const providerEpisodes = Array.isArray(episodeData?.episodes)
     ? episodeData.episodes.map(row).filter((item): item is Row => item !== null)
     : [];
+  const providerMaxEpisode = providerEpisodes.reduce((maximum, item) => {
+    const number = Number(item.number);
+    return Number.isSafeInteger(number) && number > maximum ? number : maximum;
+  }, 0);
+  const episodeCount = Math.min(500, Math.max(Math.floor(anime?.episodes ?? 0), providerMaxEpisode));
+  const episodes: Row[] = Array.from({ length: episodeCount }, (_, index) => {
+    const number = index + 1;
+    const matched = providerEpisodes.find((item) => Number(item.number) === number);
+    return {
+      ...(matched ?? {}),
+      id: str(matched?.id) || "episode-" + number,
+      number,
+      title: str(matched?.title) || "Episode " + number,
+    };
+  });
   const genre = anime?.genres[0];
   const relatedRequest = useAnimeData<unknown>(
     genre && anime
@@ -91,7 +106,8 @@ export function DetailPage() {
                 {str(episodeData?.mediaId) && <span>ANIMEPARADISE · ALTERNATE · SUB</span>}
                 {!anime.malId && !str(episodeData?.mediaId) && <span>NO SOURCE MATCH</span>}
               </div>
-              <RequestState loading={episodeRequest.loading} error={episodeRequest.error} empty={!episodeRequest.loading && !episodeRequest.error && episodes.length === 0} emptyText="No AnimeParadise episode list was matched. Megavid can still play by MAL ID when available." />
+              {!episodeCount && <RequestState loading={episodeRequest.loading} error={anime.malId ? undefined : episodeRequest.error} empty={!episodeRequest.loading && !episodeRequest.error} emptyText="No episode list was matched by either playback source." />}
+              {episodeRequest.error && anime.malId && <p className="anime-note">AnimeParadise is unavailable for this title right now; Megavid remains available by MAL ID.</p>}
               {episodes.length > 0 && <div className="anime-episode-grid">{episodes.map((episode) => {
                 const number = Number(episode.number);
                 return <Link className="anime-detail-episode" key={str(episode.id) || number} to={"/watch/" + encodeURIComponent(anime.id) + "/" + number}>
