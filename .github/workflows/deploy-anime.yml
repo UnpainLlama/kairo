@@ -130,7 +130,7 @@ jobs:
             echo "AnimeSchedule catalogue returned HTTP $code (attempt $attempt); retrying in 10 seconds."
             sleep 10
           done
-          if [ "$code" != "200" ] || ! jq -e '.success == true and (.data.results | type == "array" and length > 0)' "$search_file" >/dev/null; then
+          if [ "$code" != "200" ] || ! jq -e '.success == true and (.data.results | type == "array" and length > 0) and .data.results[0].countryOfOrigin == "JP"' "$search_file" >/dev/null; then
             cat "$search_file" || true
             echo "::error::AnimeSchedule catalogue smoke test failed."
             exit 1
