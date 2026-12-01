@@ -7,8 +7,8 @@ export type TitleText = string | {
 
 export type AnimeTitle = {
   id: string;
-  /** AniList ID used only when resolving Miruro episodes and streams. */
-  anilistId?: string;
+  /** Numeric compatibility key that AnimeSchedule exposes for Miruro pipe resolution. */
+  miruroId?: string;
   /** MyAnimeList ID, resolved for other independent metadata/playback providers. */
   malId?: string;
   /** AniDB ID, resolved for other independent metadata/playback providers. */
