@@ -159,6 +159,7 @@ function normalizeAnime(value: unknown): JsonRecord | null {
     romajiTitle: string(names.romaji),
     nativeTitle: string(names.native),
     coverImage: imageUrl(anime.imageVersionRoute),
+    bannerImage: imageUrl(anime.bannerImage),
     description: string(anime.description),
     format: formatValue(anime.mediaTypes),
     status: statusValue(anime.status),
