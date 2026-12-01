@@ -67,7 +67,7 @@ export function WatchGuidePage() {
 
   // Keep the AnimeSchedule catalogue independent. Megavid consumes its MAL mapping;
   // AnimeParadise retains its own provider-native episode IDs as the alternate source.
-  const episodes = useMemo(() => {
+  const episodes = useMemo<Row[]>(() => {
     const providerMaxEpisode = providerEpisodes.reduce((maximum, item) => {
       const number = Number(item.number);
       return Number.isSafeInteger(number) && number > maximum ? number : maximum;
