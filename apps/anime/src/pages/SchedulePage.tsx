@@ -124,7 +124,7 @@ export function SchedulePage() {
   return (
     <main className="anime-content-page anime-content-page--miruro anime-schedule-page">
       <div className="anime-page-heading anime-page-heading--split anime-schedule-heading">
-        <div><span><CalendarDays size={13} /> KAIRO AIRING GUIDE</span><h1>Schedule</h1><p>Weekly anime releases, converted to South African time.</p></div>
+        <div><span><CalendarDays size={13} /> KAIRO AIRING GUIDE</span><h1>Schedule</h1><p>Weekly Japanese anime releases, converted to South African time.</p></div>
         <div className="anime-schedule-controls">
           <div className="anime-segmented" aria-label="Audio filter">
             {(["All", "Sub", "Dub"] as const).map((value) => <button key={value} className={filter === value ? "is-active" : ""} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>)}
