@@ -328,7 +328,7 @@ async function filterJapaneseAnime(
         format: item.format ?? detail.format,
         averageScore: item.averageScore ?? detail.averageScore,
         popularity: item.popularity ?? detail.popularity,
-        mediaTypes: item.mediaTypes?.length ? item.mediaTypes : detail.mediaTypes,
+        mediaTypes: Array.isArray(item.mediaTypes) && item.mediaTypes.length > 0 ? item.mediaTypes : detail.mediaTypes,
       };
     });
   }
