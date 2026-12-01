@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Hls from "hls.js";
 import { ArrowLeft, ListVideo, Play, Radio, ShieldCheck } from "lucide-react";
@@ -50,7 +50,7 @@ export function WatchGuidePage() {
       ? `/detail/${encodeURIComponent(id)}`
       : `/animeschedule/detail/${encodeURIComponent(id)}`;
   const titleRequest = useAnimeData<unknown>(titlePath);
-  const anime = normalizeAnimeDetail(titleRequest.data);
+  const anime = useMemo(() => normalizeAnimeDetail(titleRequest.data), [titleRequest.data]);
   const episodePath = !anime
     ? null
     : legacyKitsuId
@@ -58,33 +58,41 @@ export function WatchGuidePage() {
       : `/episodes/animeschedule/${encodeURIComponent(id)}`;
   const request = useAnimeData<unknown>(episodePath);
   const providerData = row(request.data);
-  const providerEpisodes = Array.isArray(providerData?.episodes)
+  const providerEpisodes = useMemo(() => Array.isArray(providerData?.episodes)
     ? providerData.episodes.map(row).filter((item): item is Row => item !== null)
-    : [];
+    : [], [providerData?.episodes]);
   const mediaId = str(providerData?.mediaId);
   const providerTitle = str(providerData?.providerTitle);
   const selectedNumber = Math.max(1, Number(episode) || 1);
 
   // Keep the AnimeSchedule catalogue independent. Megavid consumes its MAL mapping;
   // AnimeParadise retains its own provider-native episode IDs as the alternate source.
-  const providerMaxEpisode = providerEpisodes.reduce((maximum, item) => {
-    const number = Number(item.number);
-    return Number.isSafeInteger(number) && number > maximum ? number : maximum;
-  }, 0);
-  const catalogueEpisodeCount = Math.floor(anime?.episodes ?? 0);
-  const queueEpisodeCount = Math.min(500, Math.max(1, catalogueEpisodeCount, providerMaxEpisode, selectedNumber));
-  const episodes: Row[] = Array.from({ length: queueEpisodeCount }, (_, index) => {
-    const number = index + 1;
-    const matched = providerEpisodes.find((item) => Number(item.number) === number);
-    return {
-      ...(matched ?? {}),
-      id: str(matched?.id) || "episode-" + number,
-      number,
-      title: str(matched?.title) || "Episode " + number,
-    };
-  });
-  const selectedEpisode = episodes.find((item) => Number(item.number) === selectedNumber) ?? null;
-  const animeParadiseEpisode = providerEpisodes.find((item) => Number(item.number) === selectedNumber) ?? null;
+  const episodes = useMemo(() => {
+    const providerMaxEpisode = providerEpisodes.reduce((maximum, item) => {
+      const number = Number(item.number);
+      return Number.isSafeInteger(number) && number > maximum ? number : maximum;
+    }, 0);
+    const catalogueEpisodeCount = Math.floor(anime?.episodes ?? 0);
+    const queueEpisodeCount = Math.min(500, Math.max(1, catalogueEpisodeCount, providerMaxEpisode, selectedNumber));
+    return Array.from({ length: queueEpisodeCount }, (_, index) => {
+      const number = index + 1;
+      const matched = providerEpisodes.find((item) => Number(item.number) === number);
+      return {
+        ...(matched ?? {}),
+        id: str(matched?.id) || "episode-" + number,
+        number,
+        title: str(matched?.title) || "Episode " + number,
+      };
+    });
+  }, [providerEpisodes, anime?.episodes, selectedNumber]);
+  const selectedEpisode = useMemo(
+    () => episodes.find((item) => Number(item.number) === selectedNumber) ?? null,
+    [episodes, selectedNumber],
+  );
+  const animeParadiseEpisode = useMemo(
+    () => providerEpisodes.find((item) => Number(item.number) === selectedNumber) ?? null,
+    [providerEpisodes, selectedNumber],
+  );
   const animeParadiseEpisodeId = str(animeParadiseEpisode?.id);
   const hasMegavid = Boolean(anime?.malId);
   const hasAnimeParadise = Boolean(mediaId && animeParadiseEpisodeId);
