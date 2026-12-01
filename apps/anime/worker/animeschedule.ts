@@ -744,13 +744,8 @@ export async function handleAnimeScheduleRequest(
     if (result.status < 200 || result.status >= 300) return upstreamFailure(result, "catalogue");
     const rows = collectionRows(result.payload);
     const normalized = rows.map(normalizeAnime).filter((item): item is JsonRecord => item !== null);
-    let japanese: JsonRecord[];
-    try {
-      japanese = await filterJapaneseAnime(normalized, env);
-    } catch {
-      return error(502, "ANIME_COUNTRY_LOOKUP_FAILED", "Anime country of origin could not be verified. Please retry shortly.");
-    }
-    const items = await withArtworkFallbackBatch(japanese, env);
+    const visible = await filterJapaneseAnime(normalized, env);
+    const items = await withArtworkFallbackBatch(visible, env);
     const meta = collectionMeta(result.payload);
     const page = number(meta.page) ?? (Number(query.get("page")) || 1);
     const total = number(meta.total) ?? number(meta.count) ?? number(meta.amount) ?? number(meta.totalCount);
@@ -759,7 +754,7 @@ export async function handleAnimeScheduleRequest(
       : typeof meta.hasNext === "boolean"
         ? meta.hasNext
         : total !== undefined ? page * PAGE_SIZE < total : rows.length === PAGE_SIZE;
-    // AnimeSchedule's total includes non-Japanese titles, so omit it rather than display an incorrect count.
+    // AnimeSchedule's total includes entries excluded by the best-effort origin filter, so omit the raw count.
     return json({
       success: true,
       data: { page, perPage: PAGE_SIZE, hasNextPage, results: items },
@@ -767,24 +762,32 @@ export async function handleAnimeScheduleRequest(
   }
 
   if (route === "latest-episodes") {
+    const airType = (url.searchParams.get("airType") ?? "sub").toLowerCase();
+    if (!["sub", "dub"].includes(airType)) {
+      return error(400, "INVALID_AIR_TYPE", "Latest episode feed airType must be sub or dub.");
+    }
     const rawLimit = url.searchParams.get("limit");
     const limit = rawLimit === null ? 12 : Number(rawLimit);
     if (!Number.isInteger(limit) || limit < 1 || limit > 24) {
       return error(400, "INVALID_LIMIT", "limit must be between 1 and 24.");
     }
+    const page = validPage(url.searchParams.get("page"));
+    if (page === null) return error(400, "INVALID_PAGINATION", "page must be between 1 and " + MAX_PAGE + ".");
     const timezone = url.searchParams.get("tz") ?? "Africa/Johannesburg";
     try {
       new Intl.DateTimeFormat("en", { timeZone: timezone });
     } catch {
       return error(400, "INVALID_TIMEZONE", "tz must be a valid IANA timezone.");
     }
+
     const weeks = recentIsoWeeks(3);
     const results = await Promise.all(weeks.map(({ year, week }) => {
       const query = new URLSearchParams({ year: String(year), week: String(week), tz: timezone });
-      return requestApi("timetables/sub", query, token, 30);
+      return requestApi("timetables/" + airType, query, token, 30);
     }));
     const failed = results.find((result) => result.status < 200 || result.status >= 300);
     if (failed) return upstreamFailure(failed, "latest episode feed");
+
     const now = Date.now();
     const cutoff = now - 21 * 24 * 60 * 60 * 1000;
     const seen = new Set<string>();
@@ -796,24 +799,66 @@ export async function handleAnimeScheduleRequest(
         const episodeNumber = number(item.episodeNumber);
         if (!route || !episodeNumber || item.airingStatus !== "aired" || !Number.isFinite(timestamp)
           || timestamp > now || timestamp < cutoff || item.donghua === true) return false;
-        const key = route + ":" + episodeNumber + ":" + timestamp;
+        const key = route + ":" + episodeNumber + ":" + airType;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       })
-      .sort((left, right) => new Date(string(right.episodeDate) ?? 0).getTime() - new Date(string(left.episodeDate) ?? 0).getTime())
-      .slice(0, Math.min(48, limit * 4));
-    let japanese: JsonRecord[];
-    try {
-      japanese = await filterJapaneseAnime(episodes, env);
-    } catch {
-      return error(502, "ANIME_COUNTRY_LOOKUP_FAILED", "Anime country of origin could not be verified. Please retry shortly.");
+      .sort((left, right) => new Date(string(right.episodeDate) ?? 0).getTime() - new Date(string(left.episodeDate) ?? 0).getTime());
+
+    // Resolve origin once per title, rather than once per episode.
+    const seriesByRoute = new Map<string, JsonRecord>();
+    for (const episode of episodes) {
+      const route = string(episode.route);
+      if (route && !seriesByRoute.has(route)) seriesByRoute.set(route, episode);
     }
-    const withArtwork = await withArtworkFallbackBatch(japanese.slice(0, limit), env);
+    const allowedSeries = await filterJapaneseAnime([...seriesByRoute.values()], env);
+    const allowedByRoute = new Map(allowedSeries.map((anime) => [string(anime.route) ?? string(anime.id) ?? "", anime]));
+    const visibleEpisodes = episodes.flatMap((episode) => {
+      const route = string(episode.route) ?? "";
+      const series = allowedByRoute.get(route);
+      if (!series) return [];
+      return [{
+        ...series,
+        ...episode,
+        countryOfOrigin: series.countryOfOrigin,
+        donghua: false,
+        year: episode.year ?? series.year ?? series.seasonYear,
+        format: episode.format ?? series.format,
+        averageScore: episode.averageScore ?? series.averageScore,
+        coverImage: episode.coverImage ?? series.coverImage,
+      }];
+    });
+
+    const total = visibleEpisodes.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const offset = (page - 1) * limit;
+    const pageItems = visibleEpisodes.slice(offset, offset + limit);
+    const withArtwork = await withArtworkFallbackBatch(pageItems, env);
     return json({
       success: true,
-      data: { airType: "sub", timezone, episodes: withArtwork },
+      data: {
+        airType,
+        timezone,
+        page,
+        perPage: limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        episodes: withArtwork,
+      },
     }, 200, 30);
+  }
+
+  const heroMatch = route.match(/^hero\/([a-z0-9][a-z0-9-]{0,119})$/i);
+  if (heroMatch) {
+    const slugValue = heroMatch[1]!;
+    const anime = await fetchAnimeScheduleAnimeByRoute(slugValue, env);
+    if (!anime) return error(404, "ANIMESCHEDULE_NOT_FOUND", "AnimeSchedule could not find the featured title.");
+    const visible = await filterJapaneseAnime([anime], env, false);
+    if (!visible.length) return error(404, "ANIMESCHEDULE_NOT_FOUND", "This title is excluded by the catalogue origin policy.");
+    const hero = await withTmdbHeroArtwork(visible[0]!, env);
+    return json({ success: true, data: hero }, 200, 300);
   }
 
   const detailMatch = route.match(/^(?:detail|anime)\/([a-z0-9][a-z0-9-]{0,119})$/i);
@@ -823,14 +868,9 @@ export async function handleAnimeScheduleRequest(
     if (result.status < 200 || result.status >= 300) return upstreamFailure(result, "detail");
     const anime = await fetchAnimeScheduleAnimeByRoute(slugValue, env);
     if (!anime) return error(502, "ANIMESCHEDULE_INVALID_RESPONSE", "AnimeSchedule returned an invalid anime record.");
-    let japanese: JsonRecord[];
-    try {
-      japanese = await filterJapaneseAnime([anime], env, false);
-    } catch {
-      return error(502, "ANIME_COUNTRY_LOOKUP_FAILED", "Anime country of origin could not be verified. Please retry shortly.");
-    }
-    if (!japanese.length) return error(404, "ANIMESCHEDULE_NOT_JAPANESE", "Only anime originating in Japan is available in this catalogue.");
-    return json({ success: true, data: await withArtworkFallback(japanese[0]!, env, true) }, 200, 300);
+    const visible = await filterJapaneseAnime([anime], env, false);
+    if (!visible.length) return error(404, "ANIMESCHEDULE_NOT_JAPANESE", "This title is marked as originating outside Japan or as donghua.");
+    return json({ success: true, data: await withArtworkFallback(visible[0]!, env, true) }, 200, 300);
   }
 
   if (route === "timetable" || route.startsWith("timetables/")) {
@@ -861,12 +901,7 @@ export async function handleAnimeScheduleRequest(
     const result = await requestApi("timetables/" + airType, query, token, 30);
     if (result.status < 200 || result.status >= 300) return upstreamFailure(result, "timetable");
     const normalized = collectionRows(result.payload).map(normalizeTimetableItem);
-    let events: JsonRecord[];
-    try {
-      events = await filterJapaneseAnime(normalized, env);
-    } catch {
-      return error(502, "ANIME_COUNTRY_LOOKUP_FAILED", "Anime country of origin could not be verified. Please retry shortly.");
-    }
+    const events = await filterJapaneseAnime(normalized, env);
     return json({ success: true, data: { airType, timezone, events } }, 200, 30);
   }
 
