@@ -1,4 +1,4 @@
-import type { AnimeList, AnimeTitle, TitleText } from "./types";
+import type { AnimeEpisodeRelease, AnimeList, AnimeTitle, TitleText } from "./types";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -154,7 +154,7 @@ export function normalizeAnimeList(payload: unknown): AnimeList {
 export function normalizeLatestEpisodes(payload: unknown): import("./types").AnimeEpisodeRelease[] {
   const root = record(unwrap(payload));
   const rows = Array.isArray(root?.episodes) ? root.episodes : Array.isArray(root?.results) ? root.results : [];
-  return rows.map((value) => {
+  return rows.map((value): AnimeEpisodeRelease | null => {
     const item = record(value);
     if (!item) return null;
     const id = text(item.id) ?? text(item.route);
@@ -169,7 +169,7 @@ export function normalizeLatestEpisodes(payload: unknown): import("./types").Ani
       coverImage: image(item.coverImage) ?? image(item.poster),
       airingStatus: text(item.airingStatus),
     };
-  }).filter((item): item is import("./types").AnimeEpisodeRelease => item !== null);
+  }).filter((item): item is AnimeEpisodeRelease => item !== null);
 }
 
 export function normalizeNameList(payload: unknown): string[] {
