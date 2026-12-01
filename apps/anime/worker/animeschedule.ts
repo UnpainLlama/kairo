@@ -698,6 +698,9 @@ export async function handleAnimeScheduleRequest(
         enabled,
         configured: Boolean(env.ANIMESCHEDULE_API_TOKEN?.trim()),
         tmdbConfigured: Boolean(env.TMDB_ACCESS_TOKEN?.trim()),
+        countryOfOriginProvider: "anilist",
+        countryOfOriginFilter: "JP",
+        latestEpisodesProvider: "animeschedule-sub-timetable",
       },
     });
   }
