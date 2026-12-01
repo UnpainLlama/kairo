@@ -53,7 +53,7 @@ export function SearchPage() {
   return (
     <main className="anime-content-page anime-content-page--miruro anime-search-page">
       <div className="anime-page-heading anime-search-heading">
-        <div><h1>Search</h1><p>Search the AnimeSchedule catalogue and narrow results with detailed filters.</p></div>
+        <div><h1>Search</h1><p>Search Japanese anime and narrow results with detailed filters.</p></div>
         <div className="anime-search-tabs" aria-label="Search type">
           <button className="is-active" type="button" aria-current="page"><Search size={12} /> Anime</button>
           <button type="button" disabled title="Staff search is not available from AnimeSchedule">Staff</button>
