@@ -727,7 +727,7 @@ export async function handleAnimeScheduleRequest(
     if (result.status < 200 || result.status >= 300) return upstreamFailure(result, "detail");
     const anime = await fetchAnimeScheduleAnimeByRoute(slugValue, env);
     if (!anime) return error(502, "ANIMESCHEDULE_INVALID_RESPONSE", "AnimeSchedule returned an invalid anime record.");
-    const visible = await filterJapaneseAnime([anime], env, false);
+    const visible = await filterJapaneseAnime([anime]);
     if (!visible.length) return error(404, "ANIMESCHEDULE_NOT_JAPANESE", "This title is marked as originating outside Japan or as donghua.");
     return json({ success: true, data: await withArtworkFallback(visible[0]!, env, true) }, 200, 300);
   }
@@ -760,7 +760,7 @@ export async function handleAnimeScheduleRequest(
     const result = await requestApi("timetables/" + airType, query, token, 30);
     if (result.status < 200 || result.status >= 300) return upstreamFailure(result, "timetable");
     const normalized = collectionRows(result.payload).map(normalizeTimetableItem);
-    const events = await filterJapaneseAnime(normalized, env);
+    const events = await filterJapaneseAnime(normalized);
     return json({ success: true, data: { airType, timezone, events } }, 200, 30);
   }
 
