@@ -12,10 +12,11 @@ AnimeSchedule is the primary catalogue provider for homepage discovery, search, 
 - AnimeSchedule website values are parsed into optional AniList, MyAnimeList, AniDB and Kitsu cross-reference IDs. They are metadata, not the canonical KAIRO route identity.
 - Kitsu endpoints remain available for legacy numeric routes and fallback compatibility. The current frontend does not depend on Kitsu numeric IDs for AnimeSchedule title detail or playback.
 - The AnimeSchedule API adapter supports paginated catalogue queries, slug-based detail, category discovery and weekly timetable queries.
-- Visible catalogue content is Japan-only: AnimeSchedule records are cross-checked against AniList's `countryOfOrigin` using the supplied AniList/MAL IDs. Only `JP` is accepted; unknown or unverifiable origin is excluded. AniList results are cached in the Worker for seven days.
-- Timetable rows explicitly marked as donghua are excluded. The same country check is applied to catalogue, search, browse, seasonal, detail, related-title, weekly schedule and playback identity routes.
-- The homepage's **Latest Episodes** section is derived from the last three weeks of AnimeSchedule's `/timetables/sub` feed. It keeps already-aired subtitled episodes from the most recent 21 days, orders them newest first, removes duplicates, and shows up to 12 verified Japanese-origin releases. It does not invent an AnimeSchedule-only latest-episode endpoint.
-- The AnimeSchedule timetable defaults to Africa/Johannesburg. The UI renders the returned dates/times in South African time and allows All, Sub and Dub views.
+- AnimeSchedule does not consistently provide a country-of-origin field. AniList `countryOfOrigin` is therefore used as an optional cross-check through the supplied AniList/MAL IDs, not as a dependency. Explicitly marked donghua and titles with a known non-Japanese origin are excluded. Titles with no country value, missing cross-reference, or a temporary AniList outage remain available rather than failing the catalogue. This is a best-effort Japanese catalogue policy, not a guarantee that every title with unknown origin is Japanese.
+- The same best-effort check is applied to catalogue, search, browse, seasonal, detail, related-title, weekly schedule, latest-episode and AnimeSchedule playback identity routes.
+- The homepage's **Latest Episodes** section reads AnimeSchedule's separate `/timetables/sub` and `/timetables/dub` feeds. It keeps already-aired episodes from the most recent 21 days, orders newest first, removes duplicates, and exposes separate Sub and Dub views. The feed includes 12 cards per page, episode numbers, relative release age and format/year/rating metadata when supplied by the source, plus previous/next pagination.
+- The Dub feed is a discovery list only for now. AnimeParadise, KAIRO's current playback provider, supplies subtitled episodes; Dub cards lead to anime details instead of incorrectly routing to a subtitle-only player.
+- The weekly timetable defaults to Africa/Johannesburg. The schedule page supports All, Sub and Dub views and renders release times in South African time.
 - The app includes visible AnimeSchedule attribution linking to https://animeschedule.net.
 
 AnimeSchedule v3 documentation: https://animeschedule.net/api/v3/documentation  
@@ -26,7 +27,7 @@ Anime endpoints and data objects: https://animeschedule.net/api/v3/documentation
 AnimeSchedule imageVersionRoute is the preferred poster source. KAIRO appends that route to the documented AnimeSchedule image CDN base:
 https://img.animeschedule.net/production/assets/public/img/
 
-When an AnimeSchedule image is missing, the Anime Worker uses the existing KAIRO TMDB title-matching artwork provider as a fallback for poster and banner/backdrop images. It matches title variants and release year, rejects weak matches, and keeps catalogue responses available when TMDB is not configured or unavailable. Catalogue artwork misses are cached briefly; successful lookup results are cached for six hours in the Worker isolate.
+When an AnimeSchedule poster is missing, the Anime Worker uses the existing KAIRO TMDB title-matching artwork provider as a fallback. For the homepage featured hero, KAIRO calls a dedicated hero endpoint that always replaces the backdrop with the confident TMDB backdrop match; it never uses an AnimeSchedule banner or poster as the hero background. If TMDB cannot confidently match a backdrop or the TMDB secret is unavailable, the hero renders without a backdrop. The matcher compares title variants and release year and rejects weak matches. Artwork lookup results are cached for six hours in the Worker isolate.
 
 Configure TMDB directly as a Cloudflare Worker secret on the anime Worker:
 
@@ -70,7 +71,7 @@ The Anime deployment workflow uploads ANIMESCHEDULE_API_TOKEN to the anime Worke
 
 TMDB_ACCESS_TOKEN is configured separately on the Cloudflare anime Worker using the Wrangler command above. It is intentionally not required by GitHub Actions; TMDB fallback is optional and fails open when the secret is absent.
 
-The Anime Worker workflow runs adapter tests, typechecking and build checks, then on deployment verifies health, Japan-only AnimeSchedule catalogue/detail/timetable and latest-episode routes, plus the independent AnimeParadise playback path. The main KAIRO Worker continues to proxy /anime/* and /api/anime/* to the anime Worker.
+The Anime Worker workflow runs adapter tests, typechecking and build checks, then on deployment verifies health, the non-blocking origin policy, AnimeSchedule catalogue/detail/timetable and Sub/Dub latest-episode routes, the TMDB-only hero endpoint, and the independent AnimeParadise playback path. The main KAIRO Worker continues to proxy /anime/* and /api/anime/* to the anime Worker.
 
 ## API terms and data handling
 
