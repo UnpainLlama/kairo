@@ -204,7 +204,7 @@ export function HomePage() {
                   {episode.format && <i>{episode.format}</i>}
                   {episode.year && <i>{episode.year}</i>}
                 </span>
-                <strong><i className={"anime-status-dot " + (episode.airType === "sub" ? "is-live" : "is-upcoming")} />{episode.title}</strong>
+                <strong><i className={"anime-status-dot " + (episode.airType === "sub" ? "is-live" : "is-upcoming")} /><span>{episode.title}</span></strong>
               </Link>;
             })}
           </div>}
