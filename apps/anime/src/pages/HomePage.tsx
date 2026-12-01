@@ -91,7 +91,7 @@ export function HomePage() {
     setSaved(hero ? isAnimeSaved(hero.id) : false);
   }, [hero?.id]);
 
-  const heroBackground = detailedHero?.id === heroCandidate?.id ? detailedHero.bannerImage : undefined;
+  const heroBackground = detailedHero && heroCandidate && detailedHero.id === heroCandidate.id ? detailedHero.bannerImage : undefined;
   const heroDescription = hero?.description ? stripHtml(hero.description).replace(/\s+/g, " ").slice(0, 260) : "";
   const heroFacts = hero ? [
     hero.episodes && hero.episodes > 0 ? hero.episodes.toLocaleString() + " Episodes" : null,
