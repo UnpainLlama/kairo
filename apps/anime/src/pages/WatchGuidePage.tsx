@@ -92,6 +92,8 @@ export function WatchGuidePage() {
   const [providerOverride, setProviderOverride] = useState<PlaybackProvider | null>(null);
   const [audioLanguage, setAudioLanguage] = useState<AudioLanguage>("sub");
   const [playbackRequested, setPlaybackRequested] = useState(false);
+  const [megavidError, setMegavidError] = useState(false);
+  const megavidFrameRef = useRef<HTMLIFrameElement | null>(null);
   const lastHistoryWriteRef = useRef(0);
   const selectedProvider = providerOverride ?? defaultPlaybackProvider(anime?.malId);
   const streamPath = playbackRequested && selectedProvider === "animeparadise" && mediaId && animeParadiseEpisodeId
@@ -99,7 +101,7 @@ export function WatchGuidePage() {
     : null;
   const streamRequest = useAnimeData<unknown>(streamPath);
   const streamUrl = str(row(streamRequest.data)?.url);
-  const megavidUrl = selectedProvider === "megavid" && playbackRequested
+  const megavidUrl = selectedProvider === "megavid" && playbackRequested && !megavidError
     ? buildMegavidEmbedUrl(anime?.malId, selectedNumber, audioLanguage)
     : null;
 
@@ -108,6 +110,7 @@ export function WatchGuidePage() {
     setProviderOverride(null);
     setAudioLanguage("sub");
     setPlaybackRequested(false);
+    setMegavidError(false);
   }, [id, selectedNumber]);
 
   const persistProgress = (currentTime: number, duration: number) => {
@@ -117,13 +120,62 @@ export function WatchGuidePage() {
   };
 
   const loadSelectedEpisode = () => {
+    setMegavidError(false);
     setPlaybackRequested(true);
     if (anime) recordWatchProgress(anime, selectedNumber, str(selectedEpisode?.title) || "Episode " + selectedNumber, 0, 0);
   };
+  useEffect(() => {
+    if (selectedProvider !== "megavid" || !playbackRequested || !megavidUrl) return;
+
+    const handleMegavidMessage = (event: MessageEvent<unknown>) => {
+      if (event.origin !== "https://megavid.buzz"
+        || event.source !== megavidFrameRef.current?.contentWindow) return;
+
+      let payload: unknown = event.data;
+      if (typeof payload === "string") {
+        try { payload = JSON.parse(payload) as unknown; } catch { return; }
+      }
+      const data = row(payload);
+      if (!data) return;
+
+      const eventName = str(data.event);
+      const watchingLog = data.type === "watching-log";
+      if (!watchingLog && (data.channel !== "kisskh"
+        || !["time", "complete", "error"].includes(eventName))) return;
+
+      if (eventName === "error") {
+        setMegavidError(true);
+        return;
+      }
+      if (!anime) return;
+
+      const duration = Number(data.duration);
+      const currentTime = eventName === "complete"
+        ? duration
+        : Number(watchingLog ? data.currentTime : data.time);
+      if (!Number.isFinite(currentTime) || !Number.isFinite(duration)
+        || currentTime < 0 || duration <= 0
+        || currentTime < lastHistoryWriteRef.current + 10) return;
+
+      lastHistoryWriteRef.current = currentTime;
+      recordWatchProgress(
+        anime,
+        selectedNumber,
+        str(selectedEpisode?.title) || "Episode " + selectedNumber,
+        currentTime,
+        duration,
+      );
+    };
+
+    window.addEventListener("message", handleMegavidMessage);
+    return () => window.removeEventListener("message", handleMegavidMessage);
+  }, [selectedProvider, playbackRequested, megavidUrl, anime, selectedNumber, selectedEpisode]);
+
 
   const selectProvider = (next: PlaybackProvider) => {
     setProviderOverride(next);
     setPlaybackRequested(false);
+    setMegavidError(false);
     if (next === "animeparadise") setAudioLanguage("sub");
   };
 
@@ -159,8 +211,8 @@ export function WatchGuidePage() {
               </div>
               {selectedProvider === "megavid" && <div className="anime-watch-language-options" aria-label="Audio language">
                 <span>LANGUAGE</span>
-                <button type="button" className={audioLanguage === "sub" ? "is-active" : ""} onClick={() => { setAudioLanguage("sub"); setPlaybackRequested(false); }} aria-pressed={audioLanguage === "sub"}>Sub</button>
-                <button type="button" className={audioLanguage === "dub" ? "is-active" : ""} onClick={() => { setAudioLanguage("dub"); setPlaybackRequested(false); }} aria-pressed={audioLanguage === "dub"}>Dub</button>
+                <button type="button" className={audioLanguage === "sub" ? "is-active" : ""} onClick={() => { setAudioLanguage("sub"); setPlaybackRequested(false); setMegavidError(false); }} aria-pressed={audioLanguage === "sub"}>Sub</button>
+                <button type="button" className={audioLanguage === "dub" ? "is-active" : ""} onClick={() => { setAudioLanguage("dub"); setPlaybackRequested(false); setMegavidError(false); }} aria-pressed={audioLanguage === "dub"}>Dub</button>
               </div>}
               {selectedProvider === "animeparadise" && <p className="anime-watch-source-note">AnimeParadise currently provides its Sub stream through KAIRO.</p>}
               {!hasMegavid && <p className="anime-watch-source-note">Megavid needs a MAL ID mapping from AnimeSchedule for this title.</p>}
@@ -169,6 +221,7 @@ export function WatchGuidePage() {
 
             <div className="anime-player">
               {megavidUrl ? <iframe
+                ref={megavidFrameRef}
                 className="anime-watch-embed"
                 src={megavidUrl}
                 title={playerTitle + " · Megavid"}
@@ -183,11 +236,11 @@ export function WatchGuidePage() {
                     ? <strong>Resolving AnimeParadise stream...</strong>
                     : streamRequest.error
                       ? <strong>Alternate stream unavailable</strong>
-                      : <strong>{playbackRequested ? "Preparing player..." : "Ready when you are"}</strong>}
+                      : <strong>{megavidError ? "Megavid could not play this episode" : playbackRequested ? "Preparing player..." : "Ready when you are"}</strong>}
                   <p>{selectedProvider === "animeparadise"
                     ? streamRequest.error ?? (playbackRequested ? "AnimeParadise did not return a playable stream." : "Load this episode from the alternate AnimeParadise source.")
-                    : "Megavid will load in the player after you choose Play."}</p>
-                  {(!playbackRequested || (selectedProvider === "animeparadise" && Boolean(streamRequest.error))) && <button type="button" onClick={loadSelectedEpisode} disabled={!canLoadSelected}>
+                    : megavidError ? "Megavid reported a playback error. Switch to AnimeParadise when an alternate episode match is available." : "Megavid will load in the player after you choose Play."}</p>
+                  {(!playbackRequested || megavidError || (selectedProvider === "animeparadise" && Boolean(streamRequest.error))) && <button type="button" onClick={loadSelectedEpisode} disabled={!canLoadSelected}>
                     {playbackRequested ? "Retry" : "Play"} episode {selectedNumber} with {selectedProvider === "megavid" ? "Megavid" : "AnimeParadise"}
                   </button>}
                 </div>}
