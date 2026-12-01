@@ -143,7 +143,7 @@ describe("Miruro Worker adapter", () => {
       return new Response(JSON.stringify({ success: true, results: { url: "https://cdn.example/video.m3u8" } }), { status: 200 });
     });
     const response = await handleMiruroRequest(
-      new Request("https://anime.example/api/anime/stream?provider=kiwi&anilistId=20&category=sub&slug=example-1"),
+      new Request("https://anime.example/api/anime/stream?provider=kiwi&miruroId=20&category=sub&slug=example-1"),
       envFor(serviceFetch),
     );
     expect(response?.status).toBe(200);
@@ -210,7 +210,7 @@ describe("Miruro Worker adapter", () => {
     });
   });
 
-  it("resolves Miruro streams through its namespaced route and accepts soft-sub categories", async () => {
+  it("resolves Miruro streams using the AnimeSchedule-sourced mapping and accepts soft-sub categories", async () => {
     const serviceFetch = vi.fn(async (request: Request) => {
       const url = new URL(request.url);
       expect(url.pathname).toBe("/api/stream");
@@ -224,7 +224,7 @@ describe("Miruro Worker adapter", () => {
       }), { status: 200 });
     });
     const response = await handleMiruroRequest(
-      new Request("https://anime.example/api/anime/miruro/stream?provider=bonk&anilistId=20&category=ssub&slug=123-1"),
+      new Request("https://anime.example/api/anime/miruro/stream?provider=bonk&miruroId=20&category=ssub&slug=123-1"),
       envFor(serviceFetch),
     );
     expect(response?.status).toBe(200);
