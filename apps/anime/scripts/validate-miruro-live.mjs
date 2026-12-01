@@ -1,7 +1,12 @@
-const base = (process.env.ANIME_WORKER_BASE_URL || "https://anime.unpainllama.workers.dev").replace(/\/+$/, "");
+const base = (process.env.ANIME_WORKER_BASE_URL || "https://anime.unpainllama.workers.dev").replace(/\\/+$/, "");
 const api = base + "/api/anime";
-const ids = ["20", "1", "5114"];
-const USER_AGENT = "Mozilla/5.0 (compatible; KairoMiruroLiveCheck/1.0)";
+const USER_AGENT = "Mozilla/5.0 (compatible; KairoMiruroLiveCheck/2.0)";
+
+const sampleQueries = [
+  { query: "naruto", label: "Naruto" },
+  { query: "cowboy bebop", label: "Cowboy Bebop" },
+  { query: "fullmetal alchemist brotherhood", label: "Fullmetal Alchemist: Brotherhood" },
+];
 
 async function getJson(path, timeoutMs = 50_000) {
   const response = await fetch(api + path, {
@@ -26,6 +31,11 @@ function urlInfo(value) {
   } catch {
     return null;
   }
+}
+
+function animeTitle(anime) {
+  const title = isObject(anime?.title) ? anime.title : {};
+  return title.english || title.userPreferred || title.romaji || title.native || "Untitled Anime";
 }
 
 async function probeSource(value) {
@@ -61,22 +71,6 @@ async function probeSource(value) {
     };
   } catch (error) {
     return { checked: true, host: info.host, error: String(error).slice(0, 140), reachable: false };
-  }
-}
-
-
-async function getExternalJson(url, timeoutMs = 20_000) {
-  try {
-    const response = await fetch(url, {
-      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    const text = await response.text();
-    let body;
-    try { body = JSON.parse(text); } catch { body = { raw: text.slice(0, 240) }; }
-    return { status: response.status, body };
-  } catch (error) {
-    return { status: 0, error: String(error).slice(0, 180) };
   }
 }
 
@@ -118,64 +112,66 @@ async function probeEmbedPage(value) {
   }
 }
 
-async function validateDirectEmbedFallback() {
-  const results = [];
-  for (const language of ["sub", "dub"]) {
-    const endpoint = await getExternalJson(
-      `https://mirurotvapi.vercel.app/api/embed/20/1?lang=${language}`,
-    );
-    const data = endpoint.body?.results ?? endpoint.body?.data ?? {};
-    const providers = Array.isArray(data.providers) ? data.providers.filter(isObject) : [];
-    const providerChecks = await Promise.all(providers.map(async (provider) => ({
-      id: String(provider.id || "unknown"),
-      name: String(provider.name || provider.id || "unknown"),
-      cors: provider.cors === true,
-      page: await probeEmbedPage(provider.url),
-    })));
-    results.push({
-      language,
-      endpointStatus: endpoint.status,
-      endpointSuccess: endpoint.body?.success === true,
-      providersReturned: providers.length,
-      providers: providerChecks,
-      error: endpoint.body?.message || endpoint.body?.error?.message || endpoint.error || null,
-    });
-  }
-  return results;
-}
-
 const inventory = new Map();
 const titleResults = [];
+const resolvedTitles = [];
 
-const providersResponse = await getJson("/miruro/providers", 20_000);
-if (providersResponse.status !== 200 || providersResponse.body?.success !== true
-  || !isObject(providersResponse.body?.data?.providers)) {
-  console.log(JSON.stringify({
-    service: "miruro",
-    providersEndpoint: { status: providersResponse.status, error: providersResponse.body?.error ?? "invalid provider envelope" },
-    episodeLookups: [],
-    warning: "Could not read Miruro provider configuration through the deployed Service Binding.",
-  }, null, 2));
-  process.exit(0);
-}
+for (const sample of sampleQueries) {
+  let search;
+  try {
+    search = await getJson("/animeschedule/catalogue?q=" + encodeURIComponent(sample.query) + "&page=1", 25_000);
+  } catch (error) {
+    titleResults.push({ requestedTitle: sample.label, error: String(error).slice(0, 160) });
+    continue;
+  }
 
-const providerConfig = providersResponse.body.data.providers;
-const healthResponse = await getJson("/miruro/health", 15_000);
-const healthData = healthResponse.body?.data ?? {};
+  const rows = search.body?.data?.results;
+  if (search.status !== 200 || search.body?.success !== true || !Array.isArray(rows) || rows.length === 0) {
+    titleResults.push({
+      requestedTitle: sample.label,
+      catalogueStatus: search.status,
+      error: search.body?.error?.code || search.body?.error?.message || "AnimeSchedule returned no search results",
+    });
+    continue;
+  }
 
-for (const anilistId of ids) {
+  const anime = rows.find((row) => isObject(row) && /^\\d+$/.test(String(row.miruroId || ""))) || rows[0];
+  const animeScheduleRoute = String(anime?.id || "");
+  const miruroId = String(anime?.miruroId || "");
+  const malId = String(anime?.malId || "");
+  const title = animeTitle(anime);
+
+  if (!animeScheduleRoute) {
+    titleResults.push({ requestedTitle: sample.label, catalogueStatus: search.status, error: "AnimeSchedule result did not contain its route ID" });
+    continue;
+  }
+
+  const resolved = {
+    requestedTitle: sample.label,
+    title,
+    animeScheduleRoute,
+    miruroId: /^\\d+$/.test(miruroId) ? miruroId : null,
+    malId: /^\\d+$/.test(malId) ? malId : null,
+  };
+  resolvedTitles.push(resolved);
+
+  if (!/^\\d+$/.test(miruroId)) {
+    titleResults.push({ ...resolved, status: "no-miruro-mapping", note: "AnimeSchedule did not return its Miruro compatibility mapping for this title." });
+    continue;
+  }
+
   let response;
   try {
-    response = await getJson("/miruro/episodes/" + anilistId, 50_000);
+    response = await getJson("/miruro/episodes/" + encodeURIComponent(miruroId), 50_000);
   } catch (error) {
-    titleResults.push({ anilistId, error: String(error).slice(0, 160) });
+    titleResults.push({ ...resolved, error: String(error).slice(0, 160) });
     continue;
   }
 
   const providerRows = response.body?.data?.providers;
   if (response.status !== 200 || response.body?.success !== true || !isObject(providerRows)) {
     titleResults.push({
-      anilistId,
+      ...resolved,
       status: response.status,
       error: response.body?.error?.code || response.body?.error?.message || "No provider episode map returned",
       upstreamStatus: response.body?.error?.upstreamStatus ?? null,
@@ -189,31 +185,65 @@ for (const anilistId of ids) {
   let titleEpisodeCount = 0;
   for (const [provider, providerData] of Object.entries(providerRows)) {
     if (!isObject(providerData) || !isObject(providerData.episodes)) continue;
-    for (const [category, rows] of Object.entries(providerData.episodes)) {
-      if (!Array.isArray(rows) || rows.length === 0) continue;
+    for (const [category, episodeRows] of Object.entries(providerData.episodes)) {
+      if (!Array.isArray(episodeRows) || episodeRows.length === 0) continue;
       titleProviderCount += 1;
-      titleEpisodeCount += rows.length;
-      const first = rows.find((row) => isObject(row) && typeof row.id === "string");
+      titleEpisodeCount += episodeRows.length;
+      const first = episodeRows.find((row) => isObject(row) && typeof row.id === "string");
       if (!first) continue;
       const rawId = String(first.id);
       const slug = rawId.includes("/") ? rawId.split("/").at(-1) : rawId;
       if (!slug || !/^[a-z0-9._-]{1,100}$/i.test(slug)) continue;
       const key = provider + "|" + category;
-      if (!inventory.has(key)) inventory.set(key, { provider, category, anilistId, slug, episodeCount: rows.length });
+      if (!inventory.has(key)) inventory.set(key, {
+        provider,
+        category,
+        title,
+        animeScheduleRoute,
+        miruroId,
+        slug,
+        episodeCount: episodeRows.length,
+      });
     }
   }
-  titleResults.push({ anilistId, status: response.status, providerTracks: titleProviderCount, episodes: titleEpisodeCount });
+  titleResults.push({
+    ...resolved,
+    status: response.status,
+    providerTracks: titleProviderCount,
+    episodes: titleEpisodeCount,
+  });
 }
 
+const providersResponse = await getJson("/miruro/providers", 20_000);
+if (providersResponse.status !== 200 || providersResponse.body?.success !== true
+  || !isObject(providersResponse.body?.data?.providers)) {
+  console.log(JSON.stringify({
+    service: "miruro-live-playback-diagnostic",
+    checkedAt: new Date().toISOString(),
+    identityProvider: "animeschedule",
+    providersEndpoint: {
+      status: providersResponse.status,
+      error: providersResponse.body?.error ?? "invalid provider envelope",
+    },
+    titleLookups: titleResults,
+    warning: "Could not read Miruro provider configuration through the deployed Service Binding.",
+  }, null, 2));
+  process.exit(0);
+}
+
+const providerConfig = providersResponse.body.data.providers;
+const healthResponse = await getJson("/miruro/health", 15_000);
+const healthData = healthResponse.body?.data ?? {};
 const candidates = [...inventory.values()].slice(0, 36);
 const streamResults = [];
 let cursor = 0;
+
 async function worker() {
   while (cursor < candidates.length) {
     const item = candidates[cursor++];
     const query = new URLSearchParams({
       provider: item.provider,
-      anilistId: item.anilistId,
+      miruroId: item.miruroId,
       category: item.category,
       slug: item.slug,
     });
@@ -226,13 +256,17 @@ async function worker() {
       const config = providerConfig[item.provider] || {};
       let probe = { checked: false, reason: "no stream URL" };
       if (bestUrl && config.player !== "iframe") probe = await probeSource(bestUrl);
-      else if (bestUrl && config.player === "iframe") probe = { checked: false, reason: "iframe source; browser embed validation required", host: urlInfo(bestUrl)?.host || null };
+      else if (bestUrl && config.player === "iframe") {
+        probe = { checked: false, reason: "iframe source; browser embed validation required", host: urlInfo(bestUrl)?.host || null };
+      }
 
       streamResults.push({
         provider: item.provider,
         player: config.player || "unknown",
         category: item.category,
-        anilistId: item.anilistId,
+        title: item.title,
+        animeScheduleRoute: item.animeScheduleRoute,
+        miruroId: item.miruroId,
         episodeCount: item.episodeCount,
         httpStatus: response.status,
         success: response.body?.success === true,
@@ -248,7 +282,8 @@ async function worker() {
       streamResults.push({
         provider: item.provider,
         category: item.category,
-        anilistId: item.anilistId,
+        title: item.title,
+        miruroId: item.miruroId,
         error: String(error).slice(0, 180),
       });
     }
@@ -256,7 +291,21 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: 3 }, () => worker()));
 
-const directEmbedChecks = await validateDirectEmbedFallback();
+const directEmbedChecks = [];
+for (const anime of resolvedTitles.filter((item) => item.malId)) {
+  for (const language of ["sub", "dub"]) {
+    const url = `https://megavid.buzz/mal/${anime.malId}/1/${language}?autoplay=true`;
+    directEmbedChecks.push({
+      title: anime.title,
+      animeScheduleRoute: anime.animeScheduleRoute,
+      identityProvider: "animeschedule",
+      malId: anime.malId,
+      language,
+      provider: "megavid",
+      page: await probeEmbedPage(url),
+    });
+  }
+}
 
 const configuredProviders = Object.keys(providerConfig);
 const returnedProviders = [...new Set([...inventory.values()].map((item) => item.provider))];
@@ -264,6 +313,7 @@ console.log(JSON.stringify({
   service: "miruro-live-playback-diagnostic",
   checkedAt: new Date().toISOString(),
   apiBase: base,
+  identityProvider: "animeschedule",
   miruroHealth: {
     httpStatus: healthResponse.status,
     status: healthData.status ?? null,
@@ -285,16 +335,17 @@ console.log(JSON.stringify({
       capabilities: providerConfig[name]?.capabilities || {},
     })),
   },
-  episodeLookups: titleResults,
-  directEmbedFallback: directEmbedChecks,
+  titleLookups: titleResults,
   streamChecks: streamResults.sort((a, b) => a.provider.localeCompare(b.provider) || a.category.localeCompare(b.category)),
+  directEmbedFallback: directEmbedChecks,
   totals: {
+    titlesResolved: resolvedTitles.length,
+    titlesWithMiruroMapping: resolvedTitles.filter((item) => Boolean(item.miruroId)).length,
     providerTracksFound: inventory.size,
-    directEmbedEndpointsWith200: directEmbedChecks.filter((item) => item.endpointStatus === 200 && item.endpointSuccess).length,
-    directEmbedPagesReachable: directEmbedChecks.reduce((sum, item) => sum + item.providers.filter((provider) => provider.page?.reachable).length, 0),
     streamChecks: streamResults.length,
     streamEndpointsWith200: streamResults.filter((item) => item.httpStatus === 200 && item.success).length,
     sourceProbesReachable: streamResults.filter((item) => item.sourceProbe?.reachable).length,
     hlsManifests: streamResults.filter((item) => item.sourceProbe?.hlsManifest).length,
+    directEmbedPagesReachable: directEmbedChecks.filter((item) => item.page?.reachable).length,
   },
 }, null, 2));
