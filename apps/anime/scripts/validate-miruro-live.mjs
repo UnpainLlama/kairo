@@ -64,6 +64,86 @@ async function probeSource(value) {
   }
 }
 
+
+async function getExternalJson(url, timeoutMs = 20_000) {
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const text = await response.text();
+    let body;
+    try { body = JSON.parse(text); } catch { body = { raw: text.slice(0, 240) }; }
+    return { status: response.status, body };
+  } catch (error) {
+    return { status: 0, error: String(error).slice(0, 180) };
+  }
+}
+
+async function probeEmbedPage(value) {
+  const info = urlInfo(value);
+  if (!info) return { checked: false, reason: "not-an-https-url" };
+  try {
+    const response = await fetch(value, {
+      method: "GET",
+      headers: {
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        Referer: "https://www.miruro.to/",
+        "User-Agent": USER_AGENT,
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const contentType = response.headers.get("content-type") || "unknown";
+    const xFrameOptions = response.headers.get("x-frame-options");
+    const csp = response.headers.get("content-security-policy") || "";
+    const frameAncestors = csp.match(/frame-ancestors[^;]*/i)?.[0] || null;
+    if (response.body) {
+      const reader = response.body.getReader();
+      await reader.read();
+      await reader.cancel().catch(() => {});
+    }
+    return {
+      checked: true,
+      status: response.status,
+      host: urlInfo(response.url)?.host || info.host,
+      contentType,
+      reachable: response.ok,
+      htmlDocument: contentType.includes("text/html"),
+      xFrameOptions,
+      frameAncestors,
+    };
+  } catch (error) {
+    return { checked: true, host: info.host, error: String(error).slice(0, 160), reachable: false };
+  }
+}
+
+async function validateDirectEmbedFallback() {
+  const results = [];
+  for (const language of ["sub", "dub"]) {
+    const endpoint = await getExternalJson(
+      `https://mirurotvapi.vercel.app/api/embed/20/1?lang=${language}`,
+    );
+    const data = endpoint.body?.results ?? endpoint.body?.data ?? {};
+    const providers = Array.isArray(data.providers) ? data.providers.filter(isObject) : [];
+    const providerChecks = await Promise.all(providers.map(async (provider) => ({
+      id: String(provider.id || "unknown"),
+      name: String(provider.name || provider.id || "unknown"),
+      cors: provider.cors === true,
+      page: await probeEmbedPage(provider.url),
+    })));
+    results.push({
+      language,
+      endpointStatus: endpoint.status,
+      endpointSuccess: endpoint.body?.success === true,
+      providersReturned: providers.length,
+      providers: providerChecks,
+      error: endpoint.body?.message || endpoint.body?.error?.message || endpoint.error || null,
+    });
+  }
+  return results;
+}
+
 const inventory = new Map();
 const titleResults = [];
 
@@ -176,6 +256,8 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: 3 }, () => worker()));
 
+const directEmbedChecks = await validateDirectEmbedFallback();
+
 const configuredProviders = Object.keys(providerConfig);
 const returnedProviders = [...new Set([...inventory.values()].map((item) => item.provider))];
 console.log(JSON.stringify({
@@ -204,9 +286,12 @@ console.log(JSON.stringify({
     })),
   },
   episodeLookups: titleResults,
+  directEmbedFallback: directEmbedChecks,
   streamChecks: streamResults.sort((a, b) => a.provider.localeCompare(b.provider) || a.category.localeCompare(b.category)),
   totals: {
     providerTracksFound: inventory.size,
+    directEmbedEndpointsWith200: directEmbedChecks.filter((item) => item.endpointStatus === 200 && item.endpointSuccess).length,
+    directEmbedPagesReachable: directEmbedChecks.reduce((sum, item) => sum + item.providers.filter((provider) => provider.page?.reachable).length, 0),
     streamChecks: streamResults.length,
     streamEndpointsWith200: streamResults.filter((item) => item.httpStatus === 200 && item.success).length,
     sourceProbesReachable: streamResults.filter((item) => item.sourceProbe?.reachable).length,
