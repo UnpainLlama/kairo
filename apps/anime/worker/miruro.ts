@@ -161,15 +161,17 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
     target = simpleEndpoint(`episodes/${miruroEpisodeMatch[1]}`, new URLSearchParams(), 15);
   } else if (route === "miruro/stream") {
     const provider = source.get("provider") ?? "";
-    const id = source.get("anilistId") ?? "";
+    const id = source.get("miruroId") ?? "";
     const category = source.get("category") ?? "sub";
     const slug = source.get("slug") ?? "";
     if (!/^[a-z0-9_-]{1,32}$/i.test(provider)
       || !/^\d+$/.test(id)
       || !/^[a-z][a-z0-9_-]{0,15}$/i.test(category)
       || !/^[a-z0-9._-]{1,100}$/i.test(slug)) {
-      return error(400, "INVALID_MIRURO_STREAM_REQUEST", "Provider, AniList ID, category or episode slug is invalid.");
+      return error(400, "INVALID_MIRURO_STREAM_REQUEST", "Provider, AnimeSchedule-sourced Miruro ID, category or episode slug is invalid.");
     }
+    // The upstream MiruroAPI contract calls its required numeric mapping anilistId.
+    // KAIRO accepts miruroId sourced from AnimeSchedule and translates only at this boundary.
     target = simpleEndpoint("stream", new URLSearchParams({ provider, anilistId: id, category, slug }), 0);
   }
 
