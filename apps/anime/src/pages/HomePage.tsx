@@ -78,11 +78,19 @@ export function HomePage() {
 
   const [activeSlide, setActiveSlide] = useState(0);
   const heroCandidate = heroItems.length ? heroItems[activeSlide % heroItems.length] : undefined;
-  const heroDetailRequest = useAnimeData<unknown>(
-    heroCandidate ? "/animeschedule/hero/" + encodeURIComponent(heroCandidate.id) : null,
-  );
+  const heroArtworkPath = heroCandidate
+    ? "/animeschedule/hero/" + encodeURIComponent(heroCandidate.id) + "?" + new URLSearchParams({
+      title: heroCandidate.title,
+      romaji: heroCandidate.romajiTitle ?? "",
+      native: heroCandidate.nativeTitle ?? "",
+      year: String(heroCandidate.year ?? heroCandidate.seasonYear ?? ""),
+      format: heroCandidate.format ?? "",
+    }).toString()
+    : null;
+  const heroDetailRequest = useAnimeData<unknown>(heroArtworkPath);
   const detailedHero = normalizeAnimeDetail(heroDetailRequest.data);
-  const hero = detailedHero?.id === heroCandidate?.id ? detailedHero : heroCandidate;
+  // Keep catalogue metadata for the hero copy; the dedicated endpoint supplies backdrop art only.
+  const hero = heroCandidate;
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
