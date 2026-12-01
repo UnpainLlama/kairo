@@ -55,9 +55,6 @@ describe("AnimeSchedule API adapter", () => {
   it("authenticates catalogue requests and normalizes AnimeSchedule IDs, artwork and metadata", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
-      if (url.hostname === "graphql.anilist.co") {
-        return Response.json({ data: { byAniList: { media: [{ id: 21, idMal: 21, countryOfOrigin: "JP" }] } } });
-      }
       expect(url.origin).toBe("https://animeschedule.net");
       expect(url.pathname).toBe("/api/v3/anime");
       expect(url.searchParams.get("q")).toBe("one piece");
@@ -97,7 +94,7 @@ describe("AnimeSchedule API adapter", () => {
       hasNextPage: false,
       results: [{
         id: "one-piece",
-        anilistId: "21",
+        miruroId: "21",
         malId: "21",
         anidbId: "22",
         kitsuId: "12",
@@ -118,7 +115,8 @@ describe("AnimeSchedule API adapter", () => {
         siteUrl: "https://animeschedule.net/anime/one-piece",
       }],
     });
-    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch.mock.calls.every(([input]) => new URL(String(input)).hostname !== "graphql.anilist.co")).toBe(true);
   });
 
   it("fills missing catalogue posters with confident TMDB artwork when configured", async () => {
@@ -127,9 +125,6 @@ describe("AnimeSchedule API adapter", () => {
       const url = new URL(String(input));
       if (url.hostname === "animeschedule.net") {
         return Response.json({ data: { anime: [anime], page: 1, total: 1 } });
-      }
-      if (url.hostname === "graphql.anilist.co") {
-        return Response.json({ data: { byAniList: { media: [{ id: 1234, idMal: 1234, countryOfOrigin: "JP" }] } } });
       }
       if (url.hostname === "api.themoviedb.org" && url.pathname === "/3/search/tv") {
         expect(url.searchParams.get("query")).toBe("One Piece");
@@ -171,7 +166,7 @@ describe("AnimeSchedule API adapter", () => {
       coverImage: "https://image.tmdb.org/t/p/w500/one-piece-poster.jpg",
       bannerImage: "https://image.tmdb.org/t/p/w1280/one-piece-backdrop.jpg",
     });
-    expect(mockFetch).toHaveBeenCalledTimes(4);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 
   it("uses reverse sorting for newest release-date collections", async () => {
@@ -194,9 +189,6 @@ describe("AnimeSchedule API adapter", () => {
   it("loads a title by the AnimeSchedule route slug", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
-      if (url.hostname === "graphql.anilist.co") {
-        return Response.json({ data: { byAniList: { media: [{ id: 2233, idMal: 2233, countryOfOrigin: "JP" }] } } });
-      }
       expect(url.pathname).toBe("/api/v3/anime/one-piece");
       expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-application-token");
       return Response.json({ data: sampleAnime("2233") });
@@ -210,15 +202,13 @@ describe("AnimeSchedule API adapter", () => {
     const body = await response?.json() as { data: Record<string, unknown> };
 
     expect(response?.status).toBe(200);
-    expect(body.data).toMatchObject({ id: "one-piece", anilistId: "2233", kitsuId: "12", countryOfOrigin: "JP" });
+    expect(body.data).toMatchObject({ id: "one-piece", miruroId: "2233", kitsuId: "12" });
+    expect(body.data.countryOfOrigin).toBeUndefined();
   });
 
   it("requests the correct week and Johannesburg timezone for the timetable", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
-      if (url.hostname === "graphql.anilist.co") {
-        return Response.json({ data: { byAniList: { media: [{ id: 3344, idMal: 3344, countryOfOrigin: "JP" }] } } });
-      }
       if (url.pathname === "/api/v3/anime/one-piece") {
         return Response.json({ data: sampleAnime("3344") });
       }
@@ -259,17 +249,11 @@ describe("AnimeSchedule API adapter", () => {
     });
   });
 
-  it("keeps only Japanese-origin anime and excludes Chinese donghua from catalogue results", async () => {
-    const japanese = sampleAnime("8451", "japanese-series");
-    const chinese = sampleAnime("8452", "chinese-series");
+  it("filters only explicitly identified non-Japanese titles while allowing Japanese origin records", async () => {
+    const japanese = { ...sampleAnime("8451", "japanese-series"), countryOfOrigin: "JP" };
+    const chinese = { ...sampleAnime("8452", "chinese-series"), countryOfOrigin: "CN" };
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
-      if (url.hostname === "graphql.anilist.co") {
-        return Response.json({ data: { byAniList: { media: [
-          { id: 8451, idMal: 8451, countryOfOrigin: "JP" },
-          { id: 8452, idMal: 8452, countryOfOrigin: "CN" },
-        ] } } });
-      }
       return Response.json({ data: { anime: [japanese, chinese], page: 1, total: 2 } });
     });
     vi.stubGlobal("fetch", mockFetch);
@@ -282,22 +266,16 @@ describe("AnimeSchedule API adapter", () => {
 
     expect(response?.status).toBe(200);
     expect(body.data.results).toHaveLength(1);
-    expect(body.data.results[0]).toMatchObject({ id: "japanese-series", anilistId: "8451", countryOfOrigin: "JP" });
+    expect(body.data.results[0]).toMatchObject({ id: "japanese-series", miruroId: "8451", countryOfOrigin: "JP" });
     expect(body.data.total).toBeUndefined();
   });
 
-  it("keeps the catalogue available when AniList cannot verify missing country metadata", async () => {
+  it("does not call AniList and keeps titles with unknown origin while excluding explicit non-JP and donghua flags", async () => {
     const unknownOrigin = sampleAnime("7301", "unknown-origin-series");
     const knownChinese = { ...sampleAnime("7302", "known-chinese-series"), countryOfOrigin: "CN" };
     const donghua = { ...sampleAnime("7303", "explicit-donghua"), donghua: true };
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
-      if (url.hostname === "graphql.anilist.co") {
-        return Response.json({
-          data: null,
-          errors: [{ message: "AniList is temporarily unavailable.", status: 403 }],
-        }, { status: 403 });
-      }
       return Response.json({ data: { anime: [unknownOrigin, knownChinese, donghua], page: 1, total: 3 } });
     });
     vi.stubGlobal("fetch", mockFetch);
@@ -319,9 +297,6 @@ describe("AnimeSchedule API adapter", () => {
     const previous = new Date(Date.now() - 90 * 60 * 1000).toISOString();
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
-      if (url.hostname === "graphql.anilist.co") {
-        return Response.json({ data: { byAniList: { media: [{ id: 95611, idMal: 95611, countryOfOrigin: "JP" }] } } });
-      }
       if (url.pathname === "/api/v3/anime/one-piece") {
         return Response.json({ data: sampleAnime("95611") });
       }
@@ -367,9 +342,6 @@ describe("AnimeSchedule API adapter", () => {
     const airedDate = new Date(Date.now() - 25 * 60 * 1000).toISOString();
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
-      if (url.hostname === "graphql.anilist.co") {
-        return Response.json({ data: { byAniList: { media: [{ id: 96611, idMal: 96611, countryOfOrigin: "JP" }] } } });
-      }
       if (url.pathname === "/api/v3/anime/dub-series") {
         return Response.json({ data: sampleAnime("96611", "dub-series") });
       }
@@ -497,6 +469,6 @@ describe("AnimeSchedule API adapter", () => {
     const body = await response?.json() as { data: { enabled: boolean; configured: boolean; tmdbConfigured: boolean } };
 
     expect(response?.status).toBe(200);
-    expect(body.data).toEqual({ enabled: true, configured: true, tmdbConfigured: false, countryOfOriginProvider: "animeschedule+anilist-optional", countryOfOriginPolicy: "exclude-known-non-jp-and-explicit-donghua", latestEpisodesProvider: "animeschedule-sub-dub-timetables", heroArtworkProvider: "tmdb" });
+    expect(body.data).toEqual({ enabled: true, configured: true, tmdbConfigured: false, countryOfOriginProvider: "not-provided-by-animeschedule", countryOfOriginPolicy: "unknown-allowed; exclude-explicit-non-jp-and-donghua-only", latestEpisodesProvider: "animeschedule-sub-dub-timetables", heroArtworkProvider: "tmdb" });
   });
 });
