@@ -261,3 +261,9 @@ jobs:
               echo "::warning::AnimeParadise HLS manifest was not playable through the same-origin proxy for Kitsu ID $kitsu_id (HTTP $manifest_code). Playback diagnostic is non-blocking."
             fi
           done
+
+      - name: Diagnose live Miruro provider playback (non-blocking)
+        working-directory: apps/anime
+        env:
+          ANIME_WORKER_BASE_URL: https://anime.unpainllama.workers.dev
+        run: node scripts/validate-miruro-live.mjs
