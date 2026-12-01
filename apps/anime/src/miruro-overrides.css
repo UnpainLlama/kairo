@@ -180,6 +180,27 @@ body { background:#080808; }
 }
 
 
+/* Homepage latest-episode audio filter, release metadata and pagination. */
+.anime-home-latest-heading { align-items:center; }
+.anime-latest-episode-controls { display:flex; align-items:center; gap:14px; }
+.anime-latest-episode-controls .anime-segmented { display:flex; gap:2px; padding:2px; border:1px solid rgba(255,255,255,.1); border-radius:6px; background:#101010; }
+.anime-latest-episode-controls .anime-segmented button { min-width:35px; min-height:24px; padding:0 7px; border:0; border-radius:4px; background:transparent; color:#888; font-size:9px; font-weight:750; }
+.anime-latest-episode-controls .anime-segmented button.is-active { background:#e8e8e8; color:#111; }
+.anime-latest-episode-controls>a { display:inline-flex; align-items:center; gap:4px; color:#858585; font-size:9px; }
+.anime-latest-episode-note { margin:-5px 0 12px; color:#8f8f8f; font-size:9px; line-height:1.5; }
+.anime-latest-episode-card__facts { display:flex; flex-wrap:wrap; gap:4px; }
+.anime-latest-episode-card__facts i { padding:2px 4px; border-radius:3px; background:#171717; color:#999; font-size:8px; font-style:normal; }
+.anime-latest-episode-card__facts i.is-sub { background:rgba(71,128,190,.16); color:#91b9dc; }
+.anime-latest-episode-card__facts i.is-dub { background:rgba(170,125,67,.16); color:#d4b17d; }
+.anime-latest-episode-pagination { display:flex; align-items:center; justify-content:center; gap:13px; margin:17px 0 0; }
+.anime-latest-episode-pagination button { display:grid; width:28px; height:27px; place-items:center; border:1px solid rgba(255,255,255,.1); border-radius:5px; background:#111; color:#ddd; }
+.anime-latest-episode-pagination button:disabled { opacity:.35; cursor:not-allowed; }
+.anime-latest-episode-pagination span { color:#999; font-size:9px; font-variant-numeric:tabular-nums; }
+@media (max-width:620px) {
+  .anime-home-latest-heading { flex-wrap:wrap; }
+  .anime-latest-episode-controls { gap:8px; }
+}
+
 /* Latest episodes powered by AnimeSchedule's recent sub timetable. */
 .anime-home-episodes-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 .anime-latest-episode-card { display:flex; min-width:0; flex-direction:column; gap:6px; color:inherit; text-decoration:none; }
