@@ -213,12 +213,27 @@ async function lookupAniListCountries(items: JsonRecord[]): Promise<Map<string, 
 
   if (requested.size) {
     const fields: string[] = [];
-    if (aniListIds.size) {
-      fields.push("byAniList: Page(perPage: 50) { media(id_in: [" + [...aniListIds].join(",") + "], type: ANIME) { id idMal countryOfOrigin } }");
-    }
-    if (malIds.size) {
-      fields.push("byMal: Page(perPage: 50) { media(idMal_in: [" + [...malIds].join(",") + "], type: ANIME) { id idMal countryOfOrigin } }");
-    }
+    const aliases: string[] = [];
+    const aniListGroups = [...aniListIds].reduce<string[][]>((groups, id) => {
+      if (!groups.length || groups[groups.length - 1]!.length >= 40) groups.push([]);
+      groups[groups.length - 1]!.push(id);
+      return groups;
+    }, []);
+    const malGroups = [...malIds].reduce<string[][]>((groups, id) => {
+      if (!groups.length || groups[groups.length - 1]!.length >= 40) groups.push([]);
+      groups[groups.length - 1]!.push(id);
+      return groups;
+    }, []);
+    aniListGroups.forEach((group, index) => {
+      const alias = index === 0 ? "byAniList" : "byAniList" + index;
+      aliases.push(alias);
+      fields.push(alias + ": Page(perPage: 50) { media(id_in: [" + group.join(",") + "], type: ANIME) { id idMal countryOfOrigin } }");
+    });
+    malGroups.forEach((group, index) => {
+      const alias = index === 0 ? "byMal" : "byMal" + index;
+      aliases.push(alias);
+      fields.push(alias + ": Page(perPage: 50) { media(idMal_in: [" + group.join(",") + "], type: ANIME) { id idMal countryOfOrigin } }");
+    });
     try {
       const response = await fetch("https://graphql.anilist.co", {
         method: "POST",
@@ -232,7 +247,7 @@ async function lookupAniListCountries(items: JsonRecord[]): Promise<Map<string, 
         throw new Error("AniList country lookup failed.");
       }
       const data = record(root.data);
-      for (const alias of ["byAniList", "byMal"]) {
+      for (const alias of aliases) {
         const page = record(data[alias]);
         for (const row of array(page.media)) {
           const media = record(row);
@@ -609,7 +624,8 @@ export async function getAnimeScheduleAnimeByRoute(
   const anime = await fetchAnimeScheduleAnimeByRoute(route, env);
   if (!anime) return null;
   try {
-    return (await filterJapaneseAnime([anime], env, false)).length ? anime : null;
+    const japanese = await filterJapaneseAnime([anime], env, false);
+    return japanese[0] ?? null;
   } catch {
     return null;
   }
@@ -754,7 +770,7 @@ export async function handleAnimeScheduleRequest(
         return true;
       })
       .sort((left, right) => new Date(string(right.episodeDate) ?? 0).getTime() - new Date(string(left.episodeDate) ?? 0).getTime())
-      .slice(0, Math.min(72, limit * 6));
+      .slice(0, Math.min(48, limit * 4));
     let japanese: JsonRecord[];
     try {
       japanese = await filterJapaneseAnime(episodes, env);
@@ -782,7 +798,7 @@ export async function handleAnimeScheduleRequest(
       return error(502, "ANIME_COUNTRY_LOOKUP_FAILED", "Anime country of origin could not be verified. Please retry shortly.");
     }
     if (!japanese.length) return error(404, "ANIMESCHEDULE_NOT_JAPANESE", "Only anime originating in Japan is available in this catalogue.");
-    return json({ success: true, data: await withArtworkFallback(anime, env, true) }, 200, 300);
+    return json({ success: true, data: await withArtworkFallback(japanese[0]!, env, true) }, 200, 300);
   }
 
   if (route === "timetable" || route.startsWith("timetables/")) {
