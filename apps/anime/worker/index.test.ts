@@ -23,7 +23,7 @@ describe("Anime Worker canonical-host redirect", () => {
 
     expect(response.status).toBe(200);
     const payload = await response.json() as { data?: { enabled?: boolean; configured?: boolean; tmdbConfigured?: boolean } };
-    expect(payload.data).toEqual({ enabled: false, configured: true, tmdbConfigured: false, countryOfOriginProvider: "anilist", countryOfOriginFilter: "JP", latestEpisodesProvider: "animeschedule-sub-timetable" });
+    expect(payload.data).toEqual({ enabled: false, configured: true, tmdbConfigured: false, countryOfOriginProvider: "animeschedule+anilist-optional", countryOfOriginPolicy: "exclude-known-non-jp-and-explicit-donghua", latestEpisodesProvider: "animeschedule-sub-dub-timetables", heroArtworkProvider: "tmdb" });
   });
 
   it("keeps the direct Worker health endpoint available for deployment checks", async () => {
@@ -43,8 +43,9 @@ describe("Anime Worker canonical-host redirect", () => {
       animeScheduleEnabled?: boolean;
       tmdbConfigured?: boolean;
       countryOfOriginProvider?: string;
-      countryOfOriginFilter?: string;
+      countryOfOriginPolicy?: string;
       latestEpisodesProvider?: string;
+      heroArtworkProvider?: string;
       idMappingProvider?: string;
       playbackProvider?: string;
       playbackIdNamespace?: string;
@@ -54,9 +55,10 @@ describe("Anime Worker canonical-host redirect", () => {
       animeScheduleConfigured: true,
       animeScheduleEnabled: true,
       tmdbConfigured: true,
-      countryOfOriginProvider: "anilist",
-      countryOfOriginFilter: "JP",
-      latestEpisodesProvider: "animeschedule-sub-timetable",
+      countryOfOriginProvider: "animeschedule+anilist-optional",
+      countryOfOriginPolicy: "exclude-known-non-jp-and-explicit-donghua",
+      latestEpisodesProvider: "animeschedule-sub-dub-timetables",
+      heroArtworkProvider: "tmdb",
       idMappingProvider: "animeschedule-websites",
       playbackProvider: "animeparadise",
       playbackIdNamespace: "animeschedule-route",

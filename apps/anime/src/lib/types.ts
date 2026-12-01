@@ -47,6 +47,21 @@ export type AnimeEpisodeRelease = {
   episodeDate?: string;
   coverImage?: string;
   airingStatus?: string;
+  airType: "sub" | "dub";
+  format?: string;
+  year?: number;
+  averageScore?: number;
+};
+
+export type AnimeEpisodeFeed = {
+  episodes: AnimeEpisodeRelease[];
+  airType: "sub" | "dub";
+  page: number;
+  perPage: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  timezone: string;
 };
 
 export type AnimeList = {

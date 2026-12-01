@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, Check, Flame, Info, Play, Plus, TrendingUp } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Flame, Info, Play, Plus, TrendingUp } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { RequestState } from "./StateViews";
-import { normalizeAnimeDetail, normalizeAnimeList, normalizeLatestEpisodes, stripHtml } from "../lib/normalize";
-import type { AnimeTitle } from "../lib/types";
+import { normalizeAnimeDetail, normalizeAnimeList, normalizeLatestEpisodeFeed, stripHtml } from "../lib/normalize";
+import type { AnimeEpisodeRelease, AnimeTitle } from "../lib/types";
 import { isAnimeSaved, toggleSavedAnime } from "../lib/watchHistory";
 
 function SidePanel({ title, eyebrow, items, to, icon: Icon }: {
@@ -26,16 +26,46 @@ function SidePanel({ title, eyebrow, items, to, icon: Icon }: {
   );
 }
 
+function episodeAge(value?: string): string {
+  if (!value) return "Recently aired";
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return "Recently aired";
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60_000));
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return minutes + "m ago";
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours + "h ago";
+  return Math.floor(hours / 24) + "d ago";
+}
+
+function episodeDestination(episode: AnimeEpisodeRelease): string {
+  // AnimeParadise currently supplies subtitle episodes only. Dub updates open
+  // the title page instead of being misrepresented as playable by the sub-only player.
+  return episode.airType === "sub"
+    ? "/watch/" + encodeURIComponent(episode.route) + "/" + episode.episodeNumber
+    : "/" + encodeURIComponent(episode.route);
+}
+
 export function HomePage() {
   const featuredRequest = useAnimeData<unknown>("/animeschedule/catalogue?page=1&sort=POPULARITY_DESC");
   const airingRequest = useAnimeData<unknown>("/animeschedule/catalogue?status=RELEASING&sort=POPULARITY_DESC&page=1");
   const upcomingRequest = useAnimeData<unknown>("/animeschedule/catalogue?status=NOT_YET_RELEASED&sort=START_DATE_DESC&page=1");
-  const latestEpisodesRequest = useAnimeData<unknown>("/animeschedule/latest-episodes?limit=12&tz=Africa%2FJohannesburg");
+  const [episodeAirType, setEpisodeAirType] = useState<"sub" | "dub">("sub");
+  const [episodePage, setEpisodePage] = useState(1);
+  const latestEpisodesPath = "/animeschedule/latest-episodes?" + new URLSearchParams({
+    airType: episodeAirType,
+    page: String(episodePage),
+    limit: "12",
+    tz: "Africa/Johannesburg",
+  }).toString();
+  const latestEpisodesRequest = useAnimeData<unknown>(latestEpisodesPath);
 
   const featured = useMemo(() => normalizeAnimeList(featuredRequest.data).items, [featuredRequest.data]);
   const airing = useMemo(() => normalizeAnimeList(airingRequest.data).items, [airingRequest.data]);
   const upcoming = useMemo(() => normalizeAnimeList(upcomingRequest.data).items, [upcomingRequest.data]);
-  const latestEpisodes = useMemo(() => normalizeLatestEpisodes(latestEpisodesRequest.data), [latestEpisodesRequest.data]);
+  const episodeFeed = useMemo(() => normalizeLatestEpisodeFeed(latestEpisodesRequest.data), [latestEpisodesRequest.data]);
+  const episodeFeedMatchesRequest = episodeFeed.airType === episodeAirType && episodeFeed.page === episodePage;
+  const latestEpisodes = episodeFeedMatchesRequest ? episodeFeed.episodes : [];
 
   const heroItems = useMemo(() => {
     const seen = new Set<string>();
@@ -49,7 +79,7 @@ export function HomePage() {
   const [activeSlide, setActiveSlide] = useState(0);
   const heroCandidate = heroItems.length ? heroItems[activeSlide % heroItems.length] : undefined;
   const heroDetailRequest = useAnimeData<unknown>(
-    heroCandidate ? "/animeschedule/detail/" + encodeURIComponent(heroCandidate.id) : null,
+    heroCandidate ? "/animeschedule/hero/" + encodeURIComponent(heroCandidate.id) : null,
   );
   const detailedHero = normalizeAnimeDetail(heroDetailRequest.data);
   const hero = detailedHero?.id === heroCandidate?.id ? detailedHero : heroCandidate;
@@ -62,7 +92,7 @@ export function HomePage() {
     setSaved(hero ? isAnimeSaved(hero.id) : false);
   }, [hero?.id]);
 
-  const heroBackground = hero?.bannerImage ?? hero?.coverImage;
+  const heroBackground = detailedHero && heroCandidate && detailedHero.id === heroCandidate.id ? detailedHero.bannerImage : undefined;
   const heroDescription = hero?.description ? stripHtml(hero.description).replace(/\s+/g, " ").slice(0, 260) : "";
   const heroFacts = hero ? [
     hero.episodes && hero.episodes > 0 ? hero.episodes.toLocaleString() + " Episodes" : null,
@@ -110,29 +140,43 @@ export function HomePage() {
         <section className="anime-home__main">
           <div className="anime-home-latest-heading">
             <h2>Latest Episodes</h2>
-            <Link to="/schedule">View schedule <ArrowRight size={13} /></Link>
+            <div className="anime-latest-episode-controls">
+              <div className="anime-segmented" role="group" aria-label="Latest episode audio">
+                <button type="button" className={episodeAirType === "sub" ? "is-active" : ""} aria-pressed={episodeAirType === "sub"} onClick={() => { setEpisodeAirType("sub"); setEpisodePage(1); }}>Sub</button>
+                <button type="button" className={episodeAirType === "dub" ? "is-active" : ""} aria-pressed={episodeAirType === "dub"} onClick={() => { setEpisodeAirType("dub"); setEpisodePage(1); }}>Dub</button>
+              </div>
+              <Link to="/schedule">Schedule <ArrowRight size={13} /></Link>
+            </div>
           </div>
-          <RequestState loading={latestEpisodesRequest.loading} error={latestEpisodesRequest.error} empty={!latestEpisodesRequest.loading && !latestEpisodesRequest.error && latestEpisodes.length === 0} emptyText="Recently aired episodes will appear here." />
+          {episodeAirType === "dub" && <p className="anime-latest-episode-note">Dub releases are listed here. Current AnimeParadise playback is subtitle-only, so Dub cards open the title details.</p>}
+          <RequestState loading={latestEpisodesRequest.loading} error={latestEpisodesRequest.error} empty={!latestEpisodesRequest.loading && !latestEpisodesRequest.error && latestEpisodes.length === 0} emptyText={"No recently aired " + episodeAirType.toUpperCase() + " episodes were found."} />
           {latestEpisodes.length > 0 && <div className="anime-home-latest-grid anime-home-episodes-grid">
             {latestEpisodes.map((episode) => {
               const episodeLabel = episode.subtractedEpisodeNumber && episode.subtractedEpisodeNumber < episode.episodeNumber
-                ? "Episodes " + episode.subtractedEpisodeNumber + "–" + episode.episodeNumber
-                : "Episode " + episode.episodeNumber;
-              const date = episode.episodeDate ? new Date(episode.episodeDate) : null;
-              const dateLabel = date && Number.isFinite(date.getTime())
-                ? new Intl.DateTimeFormat("en-ZA", { timeZone: "Africa/Johannesburg", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(date)
-                : "Recently aired";
-              return <Link className="anime-latest-episode-card" key={episode.route + "-" + episode.episodeNumber} to={"/watch/" + encodeURIComponent(episode.route) + "/" + episode.episodeNumber}>
+                ? episode.subtractedEpisodeNumber + "–" + episode.episodeNumber
+                : String(episode.episodeNumber);
+              return <Link className="anime-latest-episode-card" key={episode.route + "-" + episode.episodeNumber + "-" + episode.airType} to={episodeDestination(episode)}>
                 <span className="anime-latest-episode-card__poster">
                   {episode.coverImage ? <img src={episode.coverImage} alt={episode.title + " poster"} loading="lazy" decoding="async" /> : <span>NO ARTWORK</span>}
-                  <i><Play size={17} fill="currentColor" /></i>
-                  <b>{episodeLabel}</b>
+                  <i>{episode.airType === "sub" ? <Play size={17} fill="currentColor" /> : <Info size={17} />}</i>
+                  <b>EP {episodeLabel}</b>
                 </span>
                 <strong>{episode.title}</strong>
-                <small>{dateLabel}</small>
+                <small>{episodeAge(episode.episodeDate)}</small>
+                <span className="anime-latest-episode-card__facts">
+                  <i className={"is-" + episode.airType}>{episode.airType.toUpperCase()}</i>
+                  {episode.format && <i>{episode.format}</i>}
+                  {episode.year && <i>{episode.year}</i>}
+                  {episode.averageScore && <i>{episode.averageScore.toFixed(1)}</i>}
+                </span>
               </Link>;
             })}
           </div>}
+          {episodeFeedMatchesRequest && episodeFeed.totalPages > 1 && <nav className="anime-latest-episode-pagination" aria-label="Latest episode pages">
+            <button type="button" aria-label="Previous feed page" disabled={episodePage <= 1 || latestEpisodesRequest.loading} onClick={() => setEpisodePage((page) => Math.max(1, page - 1))}><ChevronLeft size={15} /></button>
+            <span>{episodeFeed.page} / {episodeFeed.totalPages}</span>
+            <button type="button" aria-label="Next feed page" disabled={!episodeFeed.hasNextPage || latestEpisodesRequest.loading} onClick={() => setEpisodePage((page) => page + 1)}><ChevronRight size={15} /></button>
+          </nav>}
         </section>
         <aside className="anime-home__aside">
           <SidePanel title="Top Airing" eyebrow="POPULAR THIS WEEK" items={airing} to="/browse?status=RELEASING&sort=POPULARITY_DESC" icon={TrendingUp} />

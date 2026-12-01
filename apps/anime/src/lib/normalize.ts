@@ -1,4 +1,4 @@
-import type { AnimeEpisodeRelease, AnimeList, AnimeTitle, TitleText } from "./types";
+import type { AnimeEpisodeFeed, AnimeEpisodeRelease, AnimeList, AnimeTitle, TitleText } from "./types";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -151,25 +151,45 @@ export function normalizeAnimeList(payload: unknown): AnimeList {
   return { items, page, perPage, total, hasNextPage };
 }
 
-export function normalizeLatestEpisodes(payload: unknown): import("./types").AnimeEpisodeRelease[] {
+export function normalizeLatestEpisodeFeed(payload: unknown): AnimeEpisodeFeed {
   const root = record(unwrap(payload));
   const rows = Array.isArray(root?.episodes) ? root.episodes : Array.isArray(root?.results) ? root.results : [];
-  return rows.map((value): AnimeEpisodeRelease | null => {
+  const episodes = rows.map((value): AnimeEpisodeRelease | null => {
     const item = record(value);
     if (!item) return null;
     const id = text(item.id) ?? text(item.route);
     const route = text(item.route) ?? id;
     const title = text(item.title) ?? text(item.english) ?? text(item.romaji);
     const episodeNumber = number(item.episodeNumber);
-    if (!id || !route || !title || !episodeNumber) return null;
+    const airType = text(item.airType)?.toLowerCase() ?? text(root?.airType)?.toLowerCase();
+    if (!id || !route || !title || !episodeNumber || (airType !== "sub" && airType !== "dub")) return null;
     return {
       id, route, title, episodeNumber,
       subtractedEpisodeNumber: number(item.subtractedEpisodeNumber),
       episodeDate: text(item.episodeDate),
       coverImage: image(item.coverImage) ?? image(item.poster),
       airingStatus: text(item.airingStatus),
+      airType,
+      format: text(item.format) ?? text(item.mediaType),
+      year: number(item.year) ?? number(item.seasonYear),
+      averageScore: number(item.averageScore),
     };
   }).filter((item): item is AnimeEpisodeRelease => item !== null);
+  const page = number(root?.page) ?? 1;
+  const perPage = number(root?.perPage) ?? 12;
+  const total = number(root?.total) ?? episodes.length;
+  const totalPages = number(root?.totalPages) ?? Math.max(1, Math.ceil(total / perPage));
+  const requestedType = text(root?.airType)?.toLowerCase();
+  return {
+    episodes,
+    airType: requestedType === "dub" ? "dub" : "sub",
+    page,
+    perPage,
+    total,
+    totalPages,
+    hasNextPage: typeof root?.hasNextPage === "boolean" ? root.hasNextPage : page < totalPages,
+    timezone: text(root?.timezone) ?? "Africa/Johannesburg",
+  };
 }
 
 export function normalizeNameList(payload: unknown): string[] {
