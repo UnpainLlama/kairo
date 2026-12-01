@@ -1,27 +1,52 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Flame, Info, Play, Plus, TrendingUp } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Info, ListVideo, Play, Plus, Star } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { RequestState } from "./StateViews";
 import { normalizeAnimeDetail, normalizeAnimeList, normalizeLatestEpisodeFeed, stripHtml } from "../lib/normalize";
 import type { AnimeEpisodeRelease, AnimeTitle } from "../lib/types";
 import { isAnimeSaved, toggleSavedAnime } from "../lib/watchHistory";
 
-function SidePanel({ title, eyebrow, items, to, icon: Icon }: {
-  title: string; eyebrow: string; items: AnimeTitle[]; to: string; icon: typeof Flame;
+function SidePanel({ title, items, to, icon: Icon }: {
+  title: string; items: AnimeTitle[]; to: string; icon: typeof ChevronRight;
 }) {
   return (
     <section className="anime-side-panel">
-      <div className="anime-side-panel__heading"><div><span>{eyebrow}</span><h2><Icon size={15} aria-hidden="true" />{title}</h2></div><Link to={to} aria-label={"View all " + title}><ArrowRight size={16} /></Link></div>
+      <div className="anime-side-panel__heading">
+        <h2><Icon size={14} aria-hidden="true" />{title}</h2>
+      </div>
       {items.length ? <div className="anime-side-list">
-        {items.slice(0, 5).map((anime, index) => (
-          <Link className="anime-side-item" key={anime.id} to={"/" + encodeURIComponent(anime.id)}>
-            <span className="anime-side-item__rank">{String(index + 1).padStart(2, "0")}</span>
-            <span className="anime-side-item__poster">{anime.coverImage ? <img src={anime.coverImage} alt="" loading="lazy" decoding="async" /> : <span>—</span>}</span>
-            <span className="anime-side-item__copy"><strong>{anime.title}</strong><small>{[anime.format, anime.year ?? anime.seasonYear].filter(Boolean).join(" · ") || "Anime"}</small></span>
-          </Link>
-        ))}
+        {items.slice(0, 5).map((anime) => {
+          const backdrop = anime.bannerImage ?? anime.coverImage;
+          const year = anime.year ?? anime.seasonYear;
+          const tone = (anime.status ?? "").toLowerCase().includes("upcoming")
+            || (anime.status ?? "").toLowerCase().includes("not_yet")
+            ? "is-upcoming"
+            : "is-live";
+          return <Link
+            className="anime-side-item"
+            key={anime.id}
+            to={"/" + encodeURIComponent(anime.id)}
+            style={backdrop ? { "--anime-side-backdrop": 'url("' + backdrop + '")' } as CSSProperties : undefined}
+          >
+            <span className="anime-side-item__poster">
+              {anime.coverImage ? <img src={anime.coverImage} alt="" loading="lazy" decoding="async" /> : <span>—</span>}
+            </span>
+            <span className="anime-side-item__copy">
+              <strong><i className={"anime-status-dot " + tone} />{anime.title}</strong>
+              <span className="anime-side-item__facts">
+                {anime.format && <i><Clapperboard size={9} />{anime.format}</i>}
+                {year && <i><CalendarDays size={9} />{year}</i>}
+                {anime.episodes && anime.episodes > 0 && <i><ListVideo size={9} />{anime.episodes}</i>}
+                {anime.score !== undefined && <i><Star size={9} />{Math.round(anime.score)}</i>}
+              </span>
+            </span>
+          </Link>;
+        })}
       </div> : <div className="anime-side-panel__empty">No titles available right now.</div>}
+      <Link className="anime-side-panel__more" to={to} aria-label={"View all " + title}>
+        <ChevronDown size={15} />
+      </Link>
     </section>
   );
 }
@@ -153,7 +178,11 @@ export function HomePage() {
                 <button type="button" className={episodeAirType === "sub" ? "is-active" : ""} aria-pressed={episodeAirType === "sub"} onClick={() => { setEpisodeAirType("sub"); setEpisodePage(1); }}>Sub</button>
                 <button type="button" className={episodeAirType === "dub" ? "is-active" : ""} aria-pressed={episodeAirType === "dub"} onClick={() => { setEpisodeAirType("dub"); setEpisodePage(1); }}>Dub</button>
               </div>
-              <Link to="/schedule">Schedule <ArrowRight size={13} /></Link>
+              {episodeFeedMatchesRequest && episodeFeed.totalPages > 1 && <nav className="anime-latest-episode-pagination" aria-label="Latest episode pages">
+                <button type="button" aria-label="Previous feed page" disabled={episodePage <= 1 || latestEpisodesRequest.loading} onClick={() => setEpisodePage((page) => Math.max(1, page - 1))}><ChevronLeft size={13} /></button>
+                <span>{episodeFeed.page} / {episodeFeed.totalPages}</span>
+                <button type="button" aria-label="Next feed page" disabled={!episodeFeed.hasNextPage || latestEpisodesRequest.loading} onClick={() => setEpisodePage((page) => page + 1)}><ChevronRight size={13} /></button>
+              </nav>}
             </div>
           </div>
           {episodeAirType === "dub" && <p className="anime-latest-episode-note">Dub releases are listed here. Current AnimeParadise playback is subtitle-only, so Dub cards open the title details.</p>}
@@ -168,27 +197,22 @@ export function HomePage() {
                   {episode.coverImage ? <img src={episode.coverImage} alt={episode.title + " poster"} loading="lazy" decoding="async" /> : <span>NO ARTWORK</span>}
                   <i>{episode.airType === "sub" ? <Play size={17} fill="currentColor" /> : <Info size={17} />}</i>
                   <b>EP {episodeLabel}</b>
+                  <small>{episodeAge(episode.episodeDate)}</small>
                 </span>
-                <strong>{episode.title}</strong>
-                <small>{episodeAge(episode.episodeDate)}</small>
                 <span className="anime-latest-episode-card__facts">
-                  <i className={"is-" + episode.airType}>{episode.airType.toUpperCase()}</i>
+                  {episode.averageScore && <i><Star size={9} />{Math.round(episode.averageScore)}</i>}
                   {episode.format && <i>{episode.format}</i>}
                   {episode.year && <i>{episode.year}</i>}
-                  {episode.averageScore && <i>{episode.averageScore.toFixed(1)}</i>}
                 </span>
+                <strong><i className={"anime-status-dot " + (episode.airType === "sub" ? "is-live" : "is-upcoming")} /><span>{episode.title}</span></strong>
               </Link>;
             })}
           </div>}
-          {episodeFeedMatchesRequest && episodeFeed.totalPages > 1 && <nav className="anime-latest-episode-pagination" aria-label="Latest episode pages">
-            <button type="button" aria-label="Previous feed page" disabled={episodePage <= 1 || latestEpisodesRequest.loading} onClick={() => setEpisodePage((page) => Math.max(1, page - 1))}><ChevronLeft size={15} /></button>
-            <span>{episodeFeed.page} / {episodeFeed.totalPages}</span>
-            <button type="button" aria-label="Next feed page" disabled={!episodeFeed.hasNextPage || latestEpisodesRequest.loading} onClick={() => setEpisodePage((page) => page + 1)}><ChevronRight size={15} /></button>
-          </nav>}
+
         </section>
         <aside className="anime-home__aside">
-          <SidePanel title="Top Airing" eyebrow="POPULAR THIS WEEK" items={airing} to="/browse?status=RELEASING&sort=POPULARITY_DESC" icon={TrendingUp} />
-          <SidePanel title="Upcoming" eyebrow="COMING SOON" items={upcoming} to="/browse/upcoming" icon={CalendarDays} />
+          <SidePanel title="Top Airing" items={airing} to="/browse?status=RELEASING&sort=POPULARITY_DESC" icon={ChevronRight} />
+          <SidePanel title="Upcoming" items={upcoming} to="/browse/upcoming" icon={ChevronRight} />
         </aside>
       </div>
     </main>

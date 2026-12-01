@@ -95,6 +95,7 @@ function AppHeader() {
         </form>
       </header>
       <aside className="miruro-rail" aria-label="Anime navigation">
+        <span className="miruro-rail__logo" aria-label="Miruro">M</span>
         <nav className="miruro-rail__primary">
           {primaryNavigation.map(({ to, label, Icon, matches }) => (
             <Link key={to} className={"miruro-rail__item" + (matches(location.pathname) ? " is-active" : "")} to={to} aria-label={label} title={label}>
@@ -133,7 +134,6 @@ export default function App() {
       </Routes>
       <footer className="miruro-footer" aria-label="Site links">
         <span>What’s new</span><span>Domains</span><span>Status</span><span>Reddit</span>
-        <a className="miruro-footer__credit" href="https://animeschedule.net" target="_blank" rel="noreferrer">Anime data by AnimeSchedule.net</a>
       </footer>
     </div>
   );
