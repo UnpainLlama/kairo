@@ -64,7 +64,8 @@ export function HomePage() {
   const airing = useMemo(() => normalizeAnimeList(airingRequest.data).items, [airingRequest.data]);
   const upcoming = useMemo(() => normalizeAnimeList(upcomingRequest.data).items, [upcomingRequest.data]);
   const episodeFeed = useMemo(() => normalizeLatestEpisodeFeed(latestEpisodesRequest.data), [latestEpisodesRequest.data]);
-  const latestEpisodes = episodeFeed.episodes;
+  const episodeFeedMatchesRequest = episodeFeed.airType === episodeAirType && episodeFeed.page === episodePage;
+  const latestEpisodes = episodeFeedMatchesRequest ? episodeFeed.episodes : [];
 
   const heroItems = useMemo(() => {
     const seen = new Set<string>();
@@ -171,7 +172,7 @@ export function HomePage() {
               </Link>;
             })}
           </div>}
-          {episodeFeed.totalPages > 1 && <nav className="anime-latest-episode-pagination" aria-label="Latest episode pages">
+          {episodeFeedMatchesRequest && episodeFeed.totalPages > 1 && <nav className="anime-latest-episode-pagination" aria-label="Latest episode pages">
             <button type="button" aria-label="Previous feed page" disabled={episodePage <= 1 || latestEpisodesRequest.loading} onClick={() => setEpisodePage((page) => Math.max(1, page - 1))}><ChevronLeft size={15} /></button>
             <span>{episodeFeed.page} / {episodeFeed.totalPages}</span>
             <button type="button" aria-label="Next feed page" disabled={!episodeFeed.hasNextPage || latestEpisodesRequest.loading} onClick={() => setEpisodePage((page) => page + 1)}><ChevronRight size={15} /></button>
