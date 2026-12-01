@@ -36,7 +36,7 @@ describe("Miruro response normalization", () => {
       startDate: { year: 2002 },
     })).toMatchObject({
       id: "11",
-      anilistId: "20",
+      miruroId: "20",
       title: "Naruto",
       score: 80.12,
       popularity: 900000,
