@@ -303,7 +303,7 @@ describe("AnimeSchedule API adapter", () => {
     vi.stubGlobal("fetch", mockFetch);
 
     const response = await handleAnimeScheduleRequest(
-      new Request("https://anime.example/api/anime/animeschedule/catalogue?page=1"),
+      new Request("https://anime.example/api/anime/animeschedule/catalogue?q=origin-outage-check&page=1"),
       env,
     );
     const body = await response?.json() as { data: { results: Array<Record<string, unknown>> } };
