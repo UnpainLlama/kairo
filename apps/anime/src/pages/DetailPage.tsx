@@ -106,10 +106,9 @@ export function DetailPage() {
               <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
               {anime.siteUrl && <a className="anime-about-external" href={anime.siteUrl} target="_blank" rel="noreferrer">Open catalogue page <ExternalLink size={13} /></a>}
               <div className="anime-about-mappings"><span>External IDs</span>
-                {anime.anilistId && <a href={"https://anilist.co/anime/" + anime.anilistId} target="_blank" rel="noreferrer">AniList <ExternalLink size={11} /></a>}
                 {anime.malId && <a href={"https://myanimelist.net/anime/" + anime.malId} target="_blank" rel="noreferrer">MyAnimeList <ExternalLink size={11} /></a>}
                 {anime.anidbId && <a href={"https://anidb.net/anime/" + anime.anidbId} target="_blank" rel="noreferrer">AniDB <ExternalLink size={11} /></a>}
-                {!anime.anilistId && !anime.malId && !anime.anidbId && <small>No mapped external IDs</small>}
+                {!anime.malId && !anime.anidbId && <small>No public external IDs</small>}
               </div>
             </section>
           </aside>
