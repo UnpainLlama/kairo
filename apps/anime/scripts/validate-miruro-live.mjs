@@ -1,4 +1,4 @@
-const base = (process.env.ANIME_WORKER_BASE_URL || "https://anime.unpainllama.workers.dev").replace(/\\/+$/, "");
+const base = (process.env.ANIME_WORKER_BASE_URL || "https://anime.unpainllama.workers.dev").replace(/\/+$/, "");
 const api = base + "/api/anime";
 const USER_AGENT = "Mozilla/5.0 (compatible; KairoMiruroLiveCheck/2.0)";
 
@@ -135,7 +135,7 @@ for (const sample of sampleQueries) {
     continue;
   }
 
-  const anime = rows.find((row) => isObject(row) && /^\\d+$/.test(String(row.miruroId || ""))) || rows[0];
+  const anime = rows.find((row) => isObject(row) && /^\d+$/.test(String(row.miruroId || ""))) || rows[0];
   const animeScheduleRoute = String(anime?.id || "");
   const miruroId = String(anime?.miruroId || "");
   const malId = String(anime?.malId || "");
@@ -150,12 +150,12 @@ for (const sample of sampleQueries) {
     requestedTitle: sample.label,
     title,
     animeScheduleRoute,
-    miruroId: /^\\d+$/.test(miruroId) ? miruroId : null,
-    malId: /^\\d+$/.test(malId) ? malId : null,
+    miruroId: /^\d+$/.test(miruroId) ? miruroId : null,
+    malId: /^\d+$/.test(malId) ? malId : null,
   };
   resolvedTitles.push(resolved);
 
-  if (!/^\\d+$/.test(miruroId)) {
+  if (!/^\d+$/.test(miruroId)) {
     titleResults.push({ ...resolved, status: "no-miruro-mapping", note: "AnimeSchedule did not return its Miruro compatibility mapping for this title." });
     continue;
   }
