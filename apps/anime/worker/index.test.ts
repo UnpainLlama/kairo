@@ -48,6 +48,7 @@ describe("Anime Worker canonical-host redirect", () => {
       heroArtworkProvider?: string;
       idMappingProvider?: string;
       playbackProvider?: string;
+      additionalPlaybackProvider?: string;
       playbackIdNamespace?: string;
     } };
     expect(payload.data).toMatchObject({
@@ -60,8 +61,9 @@ describe("Anime Worker canonical-host redirect", () => {
       latestEpisodesProvider: "animeschedule-sub-dub-timetables",
       heroArtworkProvider: "tmdb",
       idMappingProvider: "animeschedule-websites",
-      playbackProvider: "animeparadise",
-      playbackIdNamespace: "animeschedule-route",
+      playbackProvider: "megavid",
+      additionalPlaybackProvider: "animeparadise",
+      playbackIdNamespace: "animeschedule-mal-id",
     });
     expect(JSON.stringify(payload)).not.toContain("schedule-test-token");
     expect(JSON.stringify(payload)).not.toContain("tmdb-test-token");

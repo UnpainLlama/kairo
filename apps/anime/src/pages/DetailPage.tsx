@@ -29,9 +29,24 @@ export function DetailPage() {
     : null;
   const episodeRequest = useAnimeData<unknown>(episodePath);
   const episodeData = row(episodeRequest.data);
-  const episodes = Array.isArray(episodeData?.episodes)
+  const providerEpisodes = Array.isArray(episodeData?.episodes)
     ? episodeData.episodes.map(row).filter((item): item is Row => item !== null)
     : [];
+  const providerMaxEpisode = providerEpisodes.reduce((maximum, item) => {
+    const number = Number(item.number);
+    return Number.isSafeInteger(number) && number > maximum ? number : maximum;
+  }, 0);
+  const episodeCount = Math.min(500, Math.max(Math.floor(anime?.episodes ?? 0), providerMaxEpisode));
+  const episodes: Row[] = Array.from({ length: episodeCount }, (_, index) => {
+    const number = index + 1;
+    const matched = providerEpisodes.find((item) => Number(item.number) === number);
+    return {
+      ...(matched ?? {}),
+      id: str(matched?.id) || "episode-" + number,
+      number,
+      title: str(matched?.title) || "Episode " + number,
+    };
+  });
   const genre = anime?.genres[0];
   const relatedRequest = useAnimeData<unknown>(
     genre && anime
@@ -86,8 +101,13 @@ export function DetailPage() {
             </section>
             <section className="anime-detail-block anime-episodes-block">
               <div className="anime-block-heading"><div><span>WATCH THE SERIES</span><h2>Episodes</h2></div><span className="anime-block-count">{episodes.length ? episodes.length + " available" : "Provider list"}</span></div>
-              <div className="anime-provider-label"><Clapperboard size={14} /> AnimeParadise <span>SUB</span></div>
-              <RequestState loading={episodeRequest.loading} error={episodeRequest.error} empty={!episodeRequest.loading && !episodeRequest.error && episodes.length === 0} emptyText="No AnimeParadise episodes were matched for this title." />
+              <div className="anime-provider-label"><Clapperboard size={14} /> Playback sources
+                {anime.malId && <span>MEGAVID · PRIMARY · SUB / DUB</span>}
+                {str(episodeData?.mediaId) && <span>ANIMEPARADISE · ALTERNATE · SUB</span>}
+                {!anime.malId && !str(episodeData?.mediaId) && <span>NO SOURCE MATCH</span>}
+              </div>
+              {!episodeCount && <RequestState loading={episodeRequest.loading} error={anime.malId ? undefined : episodeRequest.error} empty={!episodeRequest.loading && !episodeRequest.error} emptyText="No episode list was matched by either playback source." />}
+              {episodeRequest.error && anime.malId && <p className="anime-note">AnimeParadise is unavailable for this title right now; Megavid remains available by MAL ID.</p>}
               {episodes.length > 0 && <div className="anime-episode-grid">{episodes.map((episode) => {
                 const number = Number(episode.number);
                 return <Link className="anime-detail-episode" key={str(episode.id) || number} to={"/watch/" + encodeURIComponent(anime.id) + "/" + number}>
@@ -96,7 +116,7 @@ export function DetailPage() {
                   <Play size={15} />
                 </Link>;
               })}</div>}
-              <p className="anime-note">Catalogue details and poster artwork come from AnimeSchedule, with TMDB artwork used when AnimeSchedule imagery is unavailable. Episodes and streams are supplied by AnimeParadise.</p>
+              <p className="anime-note">Catalogue details and MAL mappings come from AnimeSchedule. Megavid is the primary Sub/Dub player; AnimeParadise is an additional Sub source when an episode match is available.</p>
             </section>
             {related.length > 0 && <section className="anime-detail-block"><div className="anime-block-heading"><div><span>YOU MAY ALSO LIKE</span><h2>Related titles</h2></div></div><div className="anime-poster-grid anime-poster-grid--related">{related.map((item) => <AnimeCard key={item.id} anime={item} />)}</div></section>}
           </div>
