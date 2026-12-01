@@ -23,7 +23,7 @@ describe("Anime Worker canonical-host redirect", () => {
 
     expect(response.status).toBe(200);
     const payload = await response.json() as { data?: { enabled?: boolean; configured?: boolean; tmdbConfigured?: boolean } };
-    expect(payload.data).toEqual({ enabled: false, configured: true, tmdbConfigured: false, countryOfOriginProvider: "anilist", countryOfOriginFilter: "JP", latestEpisodesProvider: "animeschedule-sub-timetable" });
+    expect(payload.data).toEqual({ enabled: false, configured: true, tmdbConfigured: false, countryOfOriginProvider: "anilist+tmdb-fallback", countryOfOriginFilter: "JP", latestEpisodesProvider: "animeschedule-sub-timetable" });
   });
 
   it("keeps the direct Worker health endpoint available for deployment checks", async () => {
@@ -54,7 +54,7 @@ describe("Anime Worker canonical-host redirect", () => {
       animeScheduleConfigured: true,
       animeScheduleEnabled: true,
       tmdbConfigured: true,
-      countryOfOriginProvider: "anilist",
+      countryOfOriginProvider: "anilist+tmdb-fallback",
       countryOfOriginFilter: "JP",
       latestEpisodesProvider: "animeschedule-sub-timetable",
       idMappingProvider: "animeschedule-websites",
