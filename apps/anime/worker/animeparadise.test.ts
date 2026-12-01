@@ -102,7 +102,7 @@ describe("AnimeParadise independent playback adapter", () => {
         { id: "naruto-ep-2", number: 2 },
       ],
     });
-    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
   });
 
   it("does not require an AniList cross-reference to find playback", async () => {
@@ -139,6 +139,9 @@ describe("AnimeParadise independent playback adapter", () => {
   it("resolves AnimeParadise episodes directly from an AnimeSchedule slug without requiring a Kitsu ID", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
+      if (url.hostname === "graphql.anilist.co") {
+        return Response.json({ data: { byAniList: { media: [{ id: 21, countryOfOrigin: "JP" }] } } });
+      }
       if (url.hostname === "animeschedule.net" && url.pathname === "/api/v3/anime/one-piece") {
         return Response.json({
           data: {
