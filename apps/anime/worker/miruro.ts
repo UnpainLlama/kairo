@@ -155,6 +155,8 @@ export async function handleMiruroRequest(request: Request, env: MiruroEnv): Pro
   const miruroEpisodeMatch = route.match(/^miruro\/episodes\/(\d+)$/);
   if (route === "miruro/providers") {
     target = simpleEndpoint("providers", new URLSearchParams(), 600);
+  } else if (route === "miruro/health") {
+    target = simpleEndpoint("health", new URLSearchParams(), 30);
   } else if (miruroEpisodeMatch) {
     target = simpleEndpoint(`episodes/${miruroEpisodeMatch[1]}`, new URLSearchParams(), 15);
   } else if (route === "miruro/stream") {

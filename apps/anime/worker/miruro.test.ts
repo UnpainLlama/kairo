@@ -170,6 +170,26 @@ describe("Miruro Worker adapter", () => {
     });
   });
 
+  it("exposes Miruro Worker health through a namespaced route", async () => {
+    const serviceFetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      expect(url.pathname).toBe("/api/health");
+      return new Response(JSON.stringify({
+        success: true,
+        results: { status: "healthy", version: "2.3.2", endpoints: 15 },
+      }), { status: 200 });
+    });
+    const response = await handleMiruroRequest(
+      new Request("https://anime.example/api/anime/miruro/health"),
+      envFor(serviceFetch),
+    );
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toMatchObject({
+      success: true,
+      data: { status: "healthy", version: "2.3.2", endpoints: 15 },
+    });
+  });
+
   it("exposes Miruro episodes without colliding with AnimeParadise numeric episode routes", async () => {
     const serviceFetch = vi.fn(async (request: Request) => {
       const url = new URL(request.url);
