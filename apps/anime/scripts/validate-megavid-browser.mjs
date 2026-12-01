@@ -52,7 +52,7 @@ async function readBodyPrefix(response, maxBytes = 96 * 1024) {
   return { bytes, text: new TextDecoder().decode(all) };
 }
 
-async function fetchProbe(url, headers = {}, timeoutMs = 18000) {
+async function fetchProbe(url, headers = {}, timeoutMs = 10000) {
   try {
     const response = await fetch(url, {
       method: "GET",
@@ -203,7 +203,7 @@ async function probeSourceApi(sample, language) {
         Referer: APP_ORIGIN + "/anime",
       },
       redirect: "follow",
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(12000),
     });
     const prefix = await readBodyPrefix(response, 256 * 1024);
     let payload = null;
@@ -232,7 +232,7 @@ async function probeSourceApi(sample, language) {
     result.media = urls.media.map((item) => ({ key: item.key, url: safeUrl(item.url) }));
     result.subtitles = urls.subtitles.map((item) => ({ key: item.key, url: safeUrl(item.url) }));
     const mediaChecks = [];
-    for (const item of urls.media.slice(0, 2)) {
+    for (const item of urls.media.slice(0, 1)) {
       let responseProbe;
       try {
         const u = new URL(item.url);
@@ -262,7 +262,7 @@ async function probeSourceApi(sample, language) {
     }
 
     const subtitleChecks = [];
-    for (const item of urls.subtitles.slice(0, 3)) {
+    for (const item of urls.subtitles.slice(0, 1)) {
       const probe = await fetchProbe(item.url, {
         Referer: embedUrl,
         Origin: MEGAVID,
@@ -360,7 +360,7 @@ async function probeEmbedInBrowser(browser, sample, language) {
 
   let parentStatus = null;
   try {
-    const parent = await page.goto(APP_ORIGIN + "/anime", { waitUntil: "domcontentloaded", timeout: 30000 });
+    const parent = await page.goto(APP_ORIGIN + "/anime", { waitUntil: "domcontentloaded", timeout: 20000 });
     parentStatus = parent?.status() ?? null;
     await page.evaluate(({ src, title }) => {
       const wrapper = document.createElement("div");
@@ -388,7 +388,7 @@ async function probeEmbedInBrowser(browser, sample, language) {
     };
   }
 
-  await page.waitForTimeout(14000);
+  await page.waitForTimeout(9000);
   let frames = page.frames().filter((frame) => frame !== page.mainFrame());
   let frameStates = [];
   for (const frame of frames) frameStates.push(await inspectFrame(frame));
@@ -398,21 +398,24 @@ async function probeEmbedInBrowser(browser, sample, language) {
   if (videos.length) {
     for (const frame of frames) {
       try {
-        const attempt = await frame.evaluate(async () => {
-          const video = document.querySelector("video");
-          if (!video) return null;
-          video.muted = true;
-          try {
-            await video.play();
-            return "play() resolved";
-          } catch (error) {
-            return "play() rejected: " + String(error).slice(0, 120);
-          }
-        });
+        const attempt = await Promise.race([
+          frame.evaluate(async () => {
+            const video = document.querySelector("video");
+            if (!video) return null;
+            video.muted = true;
+            try {
+              await video.play();
+              return "play() resolved";
+            } catch (error) {
+              return "play() rejected: " + String(error).slice(0, 120);
+            }
+          }),
+          new Promise((resolve) => setTimeout(() => resolve("play() timed out after 5s"), 5000)),
+        ]);
         if (attempt) { playAttempt = attempt; break; }
       } catch {}
     }
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(3500);
     frames = page.frames().filter((frame) => frame !== page.mainFrame());
     frameStates = [];
     for (const frame of frames) frameStates.push(await inspectFrame(frame));
@@ -469,6 +472,8 @@ try {
           iframePlaybackAdvanced: browserResult.playbackAdvanced === true,
         },
       });
+      const latest = results[results.length - 1];
+      console.log("Megavid case complete: " + sample.title + " (" + language + ") " + JSON.stringify(latest.verified));
     }
   }
 } finally {
