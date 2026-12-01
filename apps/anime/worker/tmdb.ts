@@ -17,7 +17,6 @@ export type TmdbArtwork = {
   genres?: string[];
   releaseYear?: number | null;
   episodeCount?: number | null;
-  originCountryCodes: string[];
 };
 
 export type ArtworkProvider = {
@@ -45,8 +44,6 @@ type SearchRecord = {
   overview?: unknown;
   genres?: unknown;
   number_of_episodes?: unknown;
-  origin_country?: unknown;
-  production_countries?: unknown;
 };
 
 type ImageRecord = {
@@ -328,20 +325,7 @@ export function createTmdbArtworkProvider(fetchImpl: FetchLike, accessToken: str
       const overview = typeof details.overview === 'string' && details.overview.trim() ? details.overview.trim().slice(0, 3000) : null;
       const rating = typeof details.vote_average === 'number' && Number.isFinite(details.vote_average) && details.vote_average > 0 ? Math.min(10, details.vote_average) : null;
       const episodeCount = type === 'tv' && typeof details.number_of_episodes === 'number' && Number.isInteger(details.number_of_episodes) && details.number_of_episodes > 0 ? details.number_of_episodes : null;
-      const rawCountries = type === 'tv'
-        ? details.origin_country
-        : details.production_countries;
-      const originCountryCodes = Array.isArray(rawCountries)
-        ? rawCountries.map((value) => {
-          if (typeof value === 'string') return value.trim().toUpperCase();
-          if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-            const item = value as { iso_3166_1?: unknown };
-            return typeof item.iso_3166_1 === 'string' ? item.iso_3166_1.trim().toUpperCase() : '';
-          }
-          return '';
-        }).filter((value): value is string => /^[A-Z]{2}$/.test(value))
-        : [];
-      return { tmdbId: id, mediaType: type, posterUrl, bannerUrl, overview, rating, genres, releaseYear: recordYear(details), episodeCount, originCountryCodes };
+      return { tmdbId: id, mediaType: type, posterUrl, bannerUrl, overview, rating, genres, releaseYear: recordYear(details), episodeCount };
     },
 
     async episodeStills(artwork, input, signal) {
