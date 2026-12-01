@@ -332,6 +332,63 @@ describe("AnimeSchedule API adapter", () => {
     expect(mockFetch.mock.calls.filter(([input]) => new URL(String(input)).pathname === "/api/v3/timetables/sub")).toHaveLength(2);
   });
 
+  it("uses TMDB origin metadata when AniList is unavailable and excludes Chinese productions", async () => {
+    const japanese = sampleAnime("7001", "japan-origin-series");
+    const chinese = sampleAnime("7002", "china-origin-series");
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.hostname === "graphql.anilist.co") {
+        return Response.json({
+          data: null,
+          errors: [{ message: "The AniList API has been temporarily disabled.", status: 403 }],
+        }, { status: 403 });
+      }
+      if (url.hostname === "animeschedule.net") {
+        return Response.json({ data: { anime: [japanese, chinese], page: 1, total: 2 } });
+      }
+      if (url.hostname === "api.themoviedb.org" && url.pathname === "/3/search/tv") {
+        const query = url.searchParams.get("query");
+        const japan = query === "japan-origin-series";
+        return Response.json({ results: [{
+          id: japan ? 7001 : 7002,
+          name: japan ? "japan-origin-series" : "china-origin-series",
+          original_name: japan ? "japan-origin-series" : "china-origin-series",
+          first_air_date: "2024-01-01",
+          poster_path: null,
+          backdrop_path: null,
+          adult: false,
+          vote_count: 100,
+          vote_average: 8,
+        }] });
+      }
+      if (url.hostname === "api.themoviedb.org" && (url.pathname === "/3/tv/7001" || url.pathname === "/3/tv/7002")) {
+        return Response.json({
+          first_air_date: "2024-01-01",
+          origin_country: url.pathname.endsWith("/7001") ? ["JP"] : ["CN"],
+          production_countries: [],
+        });
+      }
+      throw new Error("Unexpected URL: " + url.toString());
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeScheduleRequest(
+      new Request("https://anime.example/api/anime/animeschedule/catalogue?page=1"),
+      { ...env, TMDB_ACCESS_TOKEN: "tmdb-test-token" },
+    );
+    const body = await response?.json() as { data: { results: Array<Record<string, unknown>> } };
+
+    expect(response?.status).toBe(200);
+    expect(body.data.results).toHaveLength(1);
+    expect(body.data.results[0]).toMatchObject({
+      id: "japan-origin-series",
+      countryOfOrigin: "JP",
+      donghua: false,
+    });
+    expect(mockFetch.mock.calls.some(([input]) => new URL(String(input)).hostname === "graphql.anilist.co")).toBe(true);
+    expect(mockFetch.mock.calls.filter(([input]) => new URL(String(input)).hostname === "api.themoviedb.org" && new URL(String(input)).pathname.startsWith("/3/search/")).length).toBe(2);
+  });
+
   it("validates filters before making an upstream request", async () => {
     const mockFetch = vi.fn();
     vi.stubGlobal("fetch", mockFetch);
