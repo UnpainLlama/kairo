@@ -172,7 +172,8 @@ function normalizeAnime(value: unknown): JsonRecord | null {
     seasonYear: number(season.year) ?? number(anime.year),
     year: number(anime.year) ?? number(season.year),
     siteUrl: "https://animeschedule.net/anime/" + encodeURIComponent(route),
-    countryOfOrigin: string(anime.countryOfOrigin)?.toUpperCase(),\n    donghua: anime.donghua === true,
+    countryOfOrigin: string(anime.countryOfOrigin)?.toUpperCase(),
+    donghua: anime.donghua === true,
   };
 }
 
