@@ -21,8 +21,8 @@ const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_PAGE = 500;
 const PAGE_SIZE = 18;
 const cache = new Map<string, CachedResponse>();
-const artworkCache = new Map<string, { value: { posterUrl: string | null; bannerUrl: string | null; originCountryCodes: string[] } | null; expiresAt: number }>();
-const pendingArtwork = new Map<string, Promise<{ posterUrl: string | null; bannerUrl: string | null; originCountryCodes: string[] } | null>>();
+const artworkCache = new Map<string, { value: { posterUrl: string | null; bannerUrl: string | null } | null; expiresAt: number }>();
+const pendingArtwork = new Map<string, Promise<{ posterUrl: string | null; bannerUrl: string | null } | null>>();
 const COUNTRY_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const countryCache = new Map<string, { value: string | null; expiresAt: number }>();
 
@@ -319,37 +319,38 @@ async function filterJapaneseAnime(
         coverImage: item.coverImage ?? detail.coverImage,
         bannerImage: item.bannerImage ?? detail.bannerImage,
         year: item.year ?? detail.year,
+        format: item.format ?? detail.format,
+        averageScore: item.averageScore ?? detail.averageScore,
+        popularity: item.popularity ?? detail.popularity,
+        mediaTypes: item.mediaTypes?.length ? item.mediaTypes : detail.mediaTypes,
       };
     });
   }
 
+  // AnimeSchedule does not consistently include origin country. AniList is an
+  // optional cross-check: known non-Japanese titles are removed, but missing
+  // country data or an upstream outage never blocks catalogue/feed delivery.
+  const needsLookup = candidates.filter((item) => !string(item.countryOfOrigin) && animeCountryKey(item));
   let countries = new Map<string, string | null>();
   try {
-    countries = await lookupAniListCountries(candidates);
+    countries = await lookupAniListCountries(needsLookup);
   } catch {
-    // AniList may be temporarily unavailable or heavily rate-limited. TMDB origin metadata
-    // is used as a fallback below; unknown titles still fail closed.
+    countries = new Map();
   }
 
-  const verified = await mapWithConcurrency(candidates, 3, async (item) => {
+  return candidates.flatMap((item) => {
+    if (item.donghua === true) return [];
     const direct = string(item.countryOfOrigin)?.toUpperCase();
-    if (direct) return direct === "JP" ? { ...item, countryOfOrigin: "JP", donghua: false } : null;
-
+    if (direct && direct !== "JP") return [];
     const key = animeCountryKey(item);
-    const aniListCountry = key ? countries.get(key) : undefined;
-    if (aniListCountry) {
-      return aniListCountry === "JP" ? { ...item, countryOfOrigin: "JP", donghua: false } : null;
-    }
-
-    // AniList did not return a usable country (or was unavailable). TMDB's matched
-    // TV origin_country / movie production_countries can verify the title instead.
-    const fallback = await tmdbFallback(item, env);
-    if (fallback?.originCountryCodes.includes("JP")) {
-      return { ...item, countryOfOrigin: "JP", donghua: false };
-    }
-    return null;
+    const resolvedCountry = direct ?? (key ? countries.get(key) ?? undefined : undefined);
+    if (resolvedCountry && resolvedCountry !== "JP") return [];
+    return [{
+      ...item,
+      ...(resolvedCountry === "JP" ? { countryOfOrigin: "JP" } : {}),
+      donghua: false,
+    }];
   });
-  return verified.filter((item): item is JsonRecord => item !== null);
 }
 
 function unwrap(value: unknown): unknown {
@@ -555,7 +556,7 @@ function artworkLookup(anime: JsonRecord): ArtworkLookup | null {
 async function tmdbFallback(
   anime: JsonRecord,
   env: AnimeScheduleEnv,
-): Promise<{ posterUrl: string | null; bannerUrl: string | null; originCountryCodes: string[] } | null> {
+): Promise<{ posterUrl: string | null; bannerUrl: string | null } | null> {
   const token = env.TMDB_ACCESS_TOKEN?.trim();
   if (!token) return null;
   const route = string(anime.id);
@@ -571,7 +572,7 @@ async function tmdbFallback(
     try {
       const provider = createTmdbArtworkProvider(fetch, token);
       const result = await provider.lookup(lookup, AbortSignal.timeout(12_000));
-      const value = result ? { posterUrl: result.posterUrl, bannerUrl: result.bannerUrl, originCountryCodes: result.originCountryCodes } : null;
+      const value = result ? { posterUrl: result.posterUrl, bannerUrl: result.bannerUrl } : null;
       if (artworkCache.size >= 300) {
         const oldest = artworkCache.keys().next().value;
         if (oldest) artworkCache.delete(oldest);
@@ -605,6 +606,12 @@ async function withArtworkFallback(
     coverImage: anime.coverImage ?? fallback.posterUrl ?? undefined,
     bannerImage: anime.bannerImage ?? fallback.bannerUrl ?? undefined,
   };
+}
+
+async function withTmdbHeroArtwork(anime: JsonRecord, env: AnimeScheduleEnv): Promise<JsonRecord> {
+  const fallback = await tmdbFallback(anime, env);
+  // Never reuse AnimeSchedule's banner for the homepage hero.
+  return { ...anime, bannerImage: fallback?.bannerUrl ?? null, heroArtworkProvider: "tmdb" };
 }
 
 async function withArtworkFallbackBatch(items: JsonRecord[], env: AnimeScheduleEnv): Promise<JsonRecord[]> {
@@ -689,8 +696,11 @@ function normalizeTimetableItem(value: unknown): JsonRecord {
     subtractedEpisodeNumber: number(item.subtractedEpisodeNumber),
     episodes: number(item.episodes),
     lengthMin: number(item.lengthMin),
+    year: number(item.year) ?? number(record(item.season).year),
+    averageScore: number(item.averageScore) ?? number(record(item.stats).averageScore),
     donghua: item.donghua === true,
     airType: string(item.airType),
+    format: formatValue(item.mediaTypes),
     mediaTypes: categoryNames(item.mediaTypes),
     imageVersionRoute: string(item.imageVersionRoute),
     coverImage: imageUrl(item.imageVersionRoute),
@@ -716,9 +726,10 @@ export async function handleAnimeScheduleRequest(
         enabled,
         configured: Boolean(env.ANIMESCHEDULE_API_TOKEN?.trim()),
         tmdbConfigured: Boolean(env.TMDB_ACCESS_TOKEN?.trim()),
-        countryOfOriginProvider: "anilist+tmdb-fallback",
-        countryOfOriginFilter: "JP",
-        latestEpisodesProvider: "animeschedule-sub-timetable",
+        countryOfOriginProvider: "animeschedule+anilist-optional",
+        countryOfOriginPolicy: "exclude-known-non-jp-and-explicit-donghua",
+        latestEpisodesProvider: "animeschedule-sub-dub-timetables",
+        heroArtworkProvider: "tmdb",
       },
     });
   }
