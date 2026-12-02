@@ -170,6 +170,7 @@ export function DetailPage() {
                     : anime.duration ? <small>{anime.duration}m</small> : null}
                 </span>
                 <strong>{str(episode.title) || "Episode " + episode.number}</strong>
+                {str(episode.synopsis) && <small className="miruro-detail-episode__description">{stripHtml(str(episode.synopsis))}</small>}
               </Link>;
             })}
           </div> : <p className="miruro-detail-empty">{episodeCount > 0 ? "Episode list is loading or unavailable from the metadata providers." : "Episode information is not available for this title yet."}</p>}
