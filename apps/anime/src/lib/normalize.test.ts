@@ -23,6 +23,17 @@ describe("Miruro response normalization", () => {
     });
   });
 
+  it("prefers Romaji over a Japanese userPreferred title when English is unavailable", () => {
+    expect(normalizeAnime({
+      id: "naruto",
+      title: { userPreferred: "ナルト", romaji: "NARUTO", native: "ナルト" },
+    })).toMatchObject({
+      title: "NARUTO",
+      romajiTitle: "NARUTO",
+      nativeTitle: "ナルト",
+    });
+  });
+
   it("normalizes external metadata and keeps the Miruro compatibility mapping separate", () => {
     expect(normalizeAnime({
       id: "11",
@@ -113,6 +124,21 @@ describe("Miruro response normalization", () => {
     });
     expect(dub.airType).toBe("dub");
     expect(dub.episodes[0]).toMatchObject({ route: "frieren", episodeNumber: 4, airType: "dub" });
+  });
+
+  it("prefers English timetable names and retains Japanese names separately", () => {
+    expect(normalizeLatestEpisodeFeed({
+      airType: "sub",
+      episodes: [{
+        id: "naruto", route: "naruto",
+        title: "ナルト", english: "Naruto", romaji: "NARUTO", native: "ナルト",
+        episodeNumber: 1, airType: "sub",
+      }],
+    }).episodes[0]).toMatchObject({
+      title: "Naruto",
+      romajiTitle: "NARUTO",
+      nativeTitle: "ナルト",
+    });
   });
 
   it("strips markup from provider descriptions before rendering", () => {
