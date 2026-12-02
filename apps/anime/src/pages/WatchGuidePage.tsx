@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Hls from "hls.js";
 import {
-  ArrowRight, CalendarDays, Check, ChevronRight, Clapperboard, Ellipsis,
-  ListVideo, Play, Plus, Radio, Star,
+  ArrowRight, Check, ChevronRight, Ellipsis, ListVideo, Play, Plus, Radio, Star, Users,
 } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { normalizeAnimeDetail, normalizeAnimeList, stripHtml } from "../lib/normalize";
@@ -320,11 +319,7 @@ export function WatchGuidePage() {
     setMegavidError(false);
     setHlsError(false);
   };
-  const chooseEpisode = (number: number) => {
-    const target = episodes.find((item) => Number(item.number) === number);
-    if (anime) recordWatchProgress(anime, number, str(target?.title) || "Episode " + number, 0, 0);
-    navigate("/watch/" + id + "/" + number);
-  };
+
   const saveAnime = () => {
     if (!anime) return;
     setSaved(toggleSavedAnime(anime));
