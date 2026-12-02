@@ -2062,3 +2062,14 @@ body { background:#080808; }
 @media (max-width:680px) {
   .miruro-watch-queue-item__art { width:76px; flex-basis:76px; }
 }
+
+.miruro-player-state__action {
+  width:58px !important;
+  height:58px !important;
+  min-width:58px !important;
+  min-height:58px !important;
+  padding:0 !important;
+  border-radius:50% !important;
+  box-shadow:0 3px 24px rgba(0,0,0,.45);
+}
+.miruro-player-state__action svg { width:23px; height:23px; margin-left:3px; }
