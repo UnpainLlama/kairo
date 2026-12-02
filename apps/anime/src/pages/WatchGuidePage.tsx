@@ -181,6 +181,7 @@ export function WatchGuidePage() {
   const [audioLanguage, setAudioLanguage] = useState<AudioLanguage>("sub");
   const [playbackRequested, setPlaybackRequested] = useState(false);
   const [zokoAnimeError, setZokoAnimeError] = useState(false);
+  const [zokoAnimeStarted, setZokoAnimeStarted] = useState(false);
   const [hlsError, setHlsError] = useState(false);
   const [streamAttempt, setStreamAttempt] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -228,6 +229,7 @@ export function WatchGuidePage() {
     setAudioLanguage("sub");
     setPlaybackRequested(false);
     setZokoAnimeError(false);
+    setZokoAnimeStarted(false);
     setHlsError(false);
     setDescriptionExpanded(false);
   }, [id, selectedNumber]);
@@ -244,6 +246,7 @@ export function WatchGuidePage() {
 
   const loadSelectedEpisode = () => {
     setZokoAnimeError(false);
+    setZokoAnimeStarted(false);
     setHlsError(false);
     if (selectedProvider === "animeparadise") setStreamAttempt((value) => value + 1);
     setPlaybackRequested(true);
@@ -268,6 +271,7 @@ export function WatchGuidePage() {
         setZokoAnimeError(true);
         return;
       }
+      if (["ready", "loaded", "play", "playing", "progress", "complete"].includes(eventName)) setZokoAnimeStarted(true);
       if (eventName !== "progress" && eventName !== "complete") return;
       if (!anime) return;
       const duration = Number(data.duration ?? data.durationSeconds);
@@ -290,6 +294,12 @@ export function WatchGuidePage() {
     return () => window.removeEventListener("message", handleZokoAnimeMessage);
   }, [selectedProvider, playbackRequested, zokoAnimeUrl, anime, selectedNumber, selectedEpisode]);
 
+  useEffect(() => {
+    if (selectedProvider !== "zokoanime" || !playbackRequested || !zokoAnimeUrl || zokoAnimeStarted) return;
+    const timeout = window.setTimeout(() => setZokoAnimeError(true), 15_000);
+    return () => window.clearTimeout(timeout);
+  }, [selectedProvider, playbackRequested, zokoAnimeUrl, zokoAnimeStarted]);
+
   const onPlayerError = useCallback(() => setHlsError(true), []);
   const selectProvider = (next: PlaybackProvider) => {
     setProviderOverride(next);
@@ -302,6 +312,7 @@ export function WatchGuidePage() {
     setAudioLanguage(next);
     setPlaybackRequested(false);
     setZokoAnimeError(false);
+    setZokoAnimeStarted(false);
     setHlsError(false);
   };
 
@@ -431,7 +442,7 @@ export function WatchGuidePage() {
                   key={str(item.id) || number}
                   aria-current={selected ? "true" : undefined}>
                   <span className="miruro-watch-queue-item__art">
-                    {str(item.imageUrl) && <img src={str(item.imageUrl)} alt="" loading="lazy" />}
+                    {(str(item.imageUrl) || anime?.coverImage) && <img src={str(item.imageUrl) || anime?.coverImage} alt="" loading="lazy" />}
                     <b>{String(number).padStart(2, "0")}</b>
                   </span>
                   <span className="miruro-watch-queue-item__copy">
