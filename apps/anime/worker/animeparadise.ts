@@ -1,6 +1,7 @@
 import { getKitsuAnimeForPlayback } from "./kitsu";
 import { getAnimeScheduleAnimeByRoute, type AnimeScheduleEnv } from "./animeschedule";
 import { getTenraiEpisodes } from "./tenrai";
+import { getAniZipEpisodes } from "./anizip";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -259,7 +260,9 @@ async function handleEpisodesForAnime(
 ): Promise<Response> {
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(20_000, requestedPage) : 1;
   const malId = string(anime.malId);
-  const [tenraiPage, media] = await Promise.all([
+  const aniListId = string(anime.miruroId);
+  const [aniZipPage, tenraiPage, media] = await Promise.all([
+    getAniZipEpisodes({ aniListId, malId }),
     malId ? getTenraiEpisodes(malId, page) : Promise.resolve(null),
     findAnimeParadiseMedia(cacheId, anime),
   ]);
@@ -270,14 +273,35 @@ async function handleEpisodesForAnime(
   const totalFromAnimeParadise = animeParadiseEpisodes.length
     ? Math.max(...animeParadiseEpisodes.map((item) => item.number))
     : undefined;
-  const total = tenraiPage?.total ?? totalFromAnimeSchedule ?? totalFromAnimeParadise;
+  const total = aniZipPage?.total ?? aniZipPage?.episodes.length ?? tenraiPage?.total ?? totalFromAnimeSchedule ?? totalFromAnimeParadise;
 
   let episodes: Array<Record<string, unknown>>;
-  let episodeProvider: "tenrai" | "animeparadise" | "animeschedule";
+  let episodeProvider: "anizip" | "tenrai" | "animeparadise" | "animeschedule";
   let hasNextPage = false;
   let perPage = 100;
 
-  if (tenraiPage?.episodes.length) {
+  if (aniZipPage?.episodes.length) {
+    episodeProvider = "anizip";
+    perPage = 100;
+    const offset = (page - 1) * perPage;
+    const pageItems = aniZipPage.episodes.slice(offset, offset + perPage);
+    hasNextPage = offset + pageItems.length < aniZipPage.episodes.length;
+    episodes = pageItems.map((episode) => {
+      const playbackEpisode = animeParadiseByNumber.get(episode.number);
+      return {
+        id: "anizip-episode-" + episode.id,
+        number: episode.number,
+        title: episode.title,
+        ...(episode.titleJapanese ? { titleJapanese: episode.titleJapanese } : {}),
+        ...(episode.synopsis ? { synopsis: episode.synopsis } : {}),
+        ...(episode.imageUrl ? { imageUrl: episode.imageUrl } : {}),
+        ...(episode.aired ? { aired: episode.aired } : {}),
+        ...(episode.durationSeconds !== undefined ? { durationSeconds: episode.durationSeconds } : {}),
+        ...(playbackEpisode ? { animeParadiseEpisodeId: playbackEpisode.id } : {}),
+        availableLanguages: malId ? ["sub", "hsub", "dub"] : ["sub"],
+      };
+    });
+  } else if (tenraiPage?.episodes.length) {
     episodeProvider = "tenrai";
     hasNextPage = tenraiPage.hasNextPage;
     perPage = tenraiPage.perPage;
