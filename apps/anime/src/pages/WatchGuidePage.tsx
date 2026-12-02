@@ -347,11 +347,11 @@ export function WatchGuidePage() {
             /> : selectedProvider === "animeparadise" && streamUrl && !playerError
               ? <HlsPlayer src={streamUrl} title={playerTitle} onProgress={persistProgress} onError={onPlayerError} />
               : <div className={"miruro-player-state" + (playerError ? " is-error" : "")}
-              :   style={episodeArtwork ? { backgroundImage: "linear-gradient(0deg, rgba(0,0,0,.78), rgba(0,0,0,.12)), url(" + JSON.stringify(episodeArtwork) + ")" } : undefined}>
-              :   {(!playbackRequested || playerError) && <button type="button" className="miruro-player-state__action" onClick={loadSelectedEpisode} disabled={!canLoadSelected} aria-label={playerError ? "Retry playback" : "Play episode " + selectedNumber}>
-              :     <Play size={22} fill="currentColor" />
-              :   </button>}
-              : </div>}
+                style={episodeArtwork ? { backgroundImage: "linear-gradient(0deg, rgba(0,0,0,.78), rgba(0,0,0,.12)), url(" + JSON.stringify(episodeArtwork) + ")" } : undefined}>
+                {(!playbackRequested || playerError) && <button type="button" className="miruro-player-state__action" onClick={loadSelectedEpisode} disabled={!canLoadSelected} aria-label={playerError ? "Retry playback" : "Play episode " + selectedNumber}>
+                  <Play size={22} fill="currentColor" />
+                </button>}
+              </div>}
             {zokoAnimeUrl && <span className="miruro-player-provider-tag"><Radio size={11} />ZOKOANIME</span>}
           </div>
 
