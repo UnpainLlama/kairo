@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  ArrowRight, Bookmark, CalendarDays, Check, ChevronDown, ChevronRight,
+  ArrowRight, CalendarDays, Check, ChevronDown,
   Clapperboard, ExternalLink, ListVideo, Play, Plus, Star, Users,
 } from "lucide-react";
 import { AnimeCard } from "../components/AnimeCard";
@@ -10,36 +10,6 @@ import { normalizeAnimeDetail, normalizeAnimeList, stripHtml } from "../lib/norm
 import { isAnimeSaved, toggleSavedAnime } from "../lib/watchHistory";
 import { PageHeading, RequestState } from "./StateViews";
 
-type Row = Record<string, unknown>;
-function row(value: unknown): Row | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Row : null;
-}
-const str = (value: unknown) => typeof value === "string" ? value : "";
-
-function DetailSidePanel({ title, items, loading, to }: {
-  title: string; items: ReturnType<typeof normalizeAnimeList>["items"]; loading: boolean; to: string;
-}) {
-  return (
-    <section className="miruro-detail-side-panel">
-      <div className="miruro-detail-side-panel__heading">
-        <h2><ChevronRight size={14} />{title}</h2>
-        <Link to={to} aria-label={"View all " + title}><ArrowRight size={14} /></Link>
-      </div>
-      {loading ? <div className="miruro-detail-side-skeletons">{Array.from({ length: 4 }, (_, index) => <div className="miruro-detail-side-skeleton" key={index} />)}</div>
-        : items.length ? <div className="miruro-detail-side-list">
-          {items.slice(0, 5).map((item) => (
-            <Link to={"/" + encodeURIComponent(item.id)} key={item.id} className="miruro-detail-side-item">
-              <span className="miruro-detail-side-item__poster">{item.coverImage && <img src={item.coverImage} alt="" loading="lazy" />}</span>
-              <span className="miruro-detail-side-item__copy">
-                <strong><i className="anime-status-dot is-live" />{item.title}</strong>
-                <small>{[item.format, item.year ?? item.seasonYear].filter(Boolean).join(" · ") || "Anime"}</small>
-              </span>
-            </Link>
-          ))}
-        </div> : <p className="miruro-detail-side-empty">No related titles are available.</p>}
-    </section>
-  );
-}
 
 export function DetailPage() {
   const { id = "" } = useParams();
