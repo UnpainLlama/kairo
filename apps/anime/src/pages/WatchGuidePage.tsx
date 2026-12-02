@@ -142,7 +142,7 @@ function WatchSidePanel({ title, items, loading, to }: {
 export function WatchGuidePage() {
   const { id = "", episode = "1" } = useParams();
   const navigate = useNavigate();
-  const legacyKitsuId = /^\\d+$/.test(id);
+  const legacyKitsuId = /^\d+$/.test(id);
   const titlePath = !id ? null : legacyKitsuId
     ? "/detail/" + encodeURIComponent(id)
     : "/animeschedule/detail/" + encodeURIComponent(id);
