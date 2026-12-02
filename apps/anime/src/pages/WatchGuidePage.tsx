@@ -329,7 +329,7 @@ export function WatchGuidePage() {
   const episodeSynopsis = str(selectedEpisode?.synopsis);
   const synopsis = episodeSynopsis ? stripHtml(episodeSynopsis) : (anime?.description ? stripHtml(anime.description) : "");
   const synopsisPreview = descriptionExpanded ? synopsis : synopsis.slice(0, 460);
-  const episodeArtwork = str(selectedEpisode?.imageUrl) || anime?.bannerImage || anime?.coverImage || "";
+  const episodeArtwork = str(selectedEpisode?.imageUrl) || "";
 
   return (
     <main className="anime-watch-page miruro-watch-page">
@@ -347,21 +347,11 @@ export function WatchGuidePage() {
             /> : selectedProvider === "animeparadise" && streamUrl && !playerError
               ? <HlsPlayer src={streamUrl} title={playerTitle} onProgress={persistProgress} onError={onPlayerError} />
               : <div className={"miruro-player-state" + (playerError ? " is-error" : "")}
-                style={episodeArtwork ? { backgroundImage: "linear-gradient(0deg, rgba(0,0,0,.78), rgba(0,0,0,.12)), url(" + JSON.stringify(episodeArtwork) + ")" } : undefined}>
-                <strong>{playerError
-                  ? "Unable to load the " + (selectedProvider === "zokoanime" ? "ZokoAnime" : "AnimeParadise") + " player"
-                  : selectedProvider === "animeparadise" && streamRequest.loading
-                    ? "Finding an available stream"
-                    : playbackRequested ? "Preparing player" : "Ready to watch"}</strong>
-                <p>{playerError
-                  ? streamRequest.error ?? "The selected player did not respond. Try again or switch playback source."
-                  : selectedProvider === "zokoanime"
-                    ? "ZokoAnime · " + audioLanguage.toUpperCase()
-                    : "AnimeParadise · SUB"}</p>
-                {(!playbackRequested || playerError) && <button type="button" className="miruro-player-state__action" onClick={loadSelectedEpisode} disabled={!canLoadSelected} aria-label={playerError ? "Retry playback" : "Play episode " + selectedNumber}>
-                  <Play size={22} fill="currentColor" />
-                </button>}
-              </div>}
+              :   style={episodeArtwork ? { backgroundImage: "linear-gradient(0deg, rgba(0,0,0,.78), rgba(0,0,0,.12)), url(" + JSON.stringify(episodeArtwork) + ")" } : undefined}>
+              :   {(!playbackRequested || playerError) && <button type="button" className="miruro-player-state__action" onClick={loadSelectedEpisode} disabled={!canLoadSelected} aria-label={playerError ? "Retry playback" : "Play episode " + selectedNumber}>
+              :     <Play size={22} fill="currentColor" />
+              :   </button>}
+              : </div>}
             {zokoAnimeUrl && <span className="miruro-player-provider-tag"><Radio size={11} />ZOKOANIME</span>}
           </div>
 
@@ -443,7 +433,7 @@ export function WatchGuidePage() {
                   key={str(item.id) || number}
                   aria-current={selected ? "true" : undefined}>
                   <span className="miruro-watch-queue-item__art">
-                    {(str(item.imageUrl) || anime?.coverImage) && <img src={str(item.imageUrl) || anime?.coverImage} alt="" loading="lazy" />}
+                    {str(item.imageUrl) && <img src={str(item.imageUrl)} alt="" loading="lazy" />}
                     <b>{String(number).padStart(2, "0")}</b>
                   </span>
                   <span className="miruro-watch-queue-item__copy">
