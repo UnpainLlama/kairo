@@ -119,7 +119,7 @@ describe("AnimeParadise independent playback adapter", () => {
         },
       ],
     });
-    expect(mockFetch).toHaveBeenCalledTimes(4);
+    expect(mockFetch).toHaveBeenCalledTimes(5);
   });
 
   it("does not require an AniList cross-reference to find playback", async () => {
