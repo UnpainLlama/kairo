@@ -7,15 +7,18 @@ import { normalizeAnimeDetail, normalizeAnimeList, normalizeLatestEpisodeFeed, s
 import type { AnimeEpisodeRelease, AnimeTitle } from "../lib/types";
 import { isAnimeSaved, toggleSavedAnime } from "../lib/watchHistory";
 
-function SidePanel({ title, items, to, icon: Icon }: {
-  title: string; items: AnimeTitle[]; to: string; icon: typeof ChevronRight;
+function SidePanel({ title, items, loading, to, icon: Icon }: {
+  title: string; items: AnimeTitle[]; loading?: boolean; to: string; icon: typeof ChevronRight;
 }) {
   return (
     <section className="anime-side-panel">
       <div className="anime-side-panel__heading">
         <h2><Icon size={14} aria-hidden="true" />{title}</h2>
       </div>
-      {items.length ? <div className="anime-side-list">
+      {loading ? <div className="anime-home-side-skeletons" aria-label={"Loading " + title}>
+        {Array.from({ length: 5 }, (_, index) => <div className="anime-home-side-skeleton" key={index}><i /><span><b /><b /><b /></span></div>)}
+        <div className="anime-home-side-skeleton__more" />
+      </div> : items.length ? <div className="anime-side-list">
         {items.slice(0, 5).map((anime) => {
           const backdrop = anime.bannerImage ?? anime.coverImage;
           const year = anime.year ?? anime.seasonYear;
@@ -162,7 +165,7 @@ export function HomePage() {
                 {saved ? <Check size={18} /> : <Plus size={20} />}
               </button>
             </div>
-          </> : <RequestState loading={featuredRequest.loading} error={featuredRequest.error} empty={!featuredRequest.loading && !featuredRequest.error} emptyText="Featured anime will appear here." />}
+          </> : featuredRequest.loading ? <span className="anime-home-hero-loading" aria-label="Loading featured anime" /> : <RequestState loading={false} error={featuredRequest.error} empty={!featuredRequest.error} emptyText="Featured anime will appear here." />}
         </div>
         {heroItems.length > 1 && <div className="anime-hero-dots" aria-label="Featured anime">
           {heroItems.map((item, index) => <button key={item.id} type="button" className={index === activeSlide % heroItems.length ? "is-active" : ""} onClick={() => setActiveSlide(index)} aria-label={"Show featured title " + (index + 1)} aria-current={index === activeSlide % heroItems.length ? "true" : undefined} />)}
@@ -186,7 +189,10 @@ export function HomePage() {
             </div>
           </div>
           {episodeAirType === "dub" && <p className="anime-latest-episode-note">Dub releases are listed here. Current AnimeParadise playback is subtitle-only, so Dub cards open the title details.</p>}
-          <RequestState loading={latestEpisodesRequest.loading} error={latestEpisodesRequest.error} empty={!latestEpisodesRequest.loading && !latestEpisodesRequest.error && latestEpisodes.length === 0} emptyText={"No recently aired " + episodeAirType.toUpperCase() + " episodes were found."} />
+          {!latestEpisodesRequest.loading && <RequestState loading={false} error={latestEpisodesRequest.error} empty={!latestEpisodesRequest.error && latestEpisodes.length === 0} emptyText={"No recently aired " + episodeAirType.toUpperCase() + " episodes were found."} />}
+          {latestEpisodesRequest.loading && latestEpisodes.length === 0 && <div className="anime-home-latest-grid anime-home-episodes-grid anime-home-skeleton-grid" aria-label="Loading latest episodes">
+            {Array.from({ length: 12 }, (_, index) => <div className="anime-home-skeleton-card" key={index}><span /><i /><i /><i /></div>)}
+          </div>}
           {latestEpisodes.length > 0 && <div className="anime-home-latest-grid anime-home-episodes-grid">
             {latestEpisodes.map((episode) => {
               const episodeLabel = episode.subtractedEpisodeNumber && episode.subtractedEpisodeNumber < episode.episodeNumber
@@ -211,8 +217,8 @@ export function HomePage() {
 
         </section>
         <aside className="anime-home__aside">
-          <SidePanel title="Top Airing" items={airing} to="/browse?status=RELEASING&sort=POPULARITY_DESC" icon={ChevronRight} />
-          <SidePanel title="Upcoming" items={upcoming} to="/browse/upcoming" icon={ChevronRight} />
+          <SidePanel title="Top Airing" items={airing} loading={airingRequest.loading} to="/browse?status=RELEASING&sort=POPULARITY_DESC" icon={ChevronRight} />
+          <SidePanel title="Upcoming" items={upcoming} loading={upcomingRequest.loading} to="/browse/upcoming" icon={ChevronRight} />
         </aside>
       </div>
     </main>
