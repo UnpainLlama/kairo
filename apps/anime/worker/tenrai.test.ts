@@ -18,7 +18,7 @@ describe("Tenrai episode metadata adapter", () => {
           title_romanji: "Hagane no Renkinjutsushi",
           aired: { from: "2003-10-04T00:00:00+00:00" },
           score: 8.1,
-          duration: 24,
+          duration: 1440,
           filler: false,
           recap: false,
           synopsis: "Two brothers begin their journey.",
