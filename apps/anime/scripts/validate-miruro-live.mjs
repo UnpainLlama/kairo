@@ -293,15 +293,15 @@ await Promise.all(Array.from({ length: 3 }, () => worker()));
 
 const directEmbedChecks = [];
 for (const anime of resolvedTitles.filter((item) => item.malId)) {
-  for (const language of ["sub", "dub"]) {
-    const url = `https://megavid.buzz/mal/${anime.malId}/1/${language}?autoplay=true`;
+  for (const language of ["sub", "hsub", "dub"]) {
+    const url = `https://zokoanime.video/stream/mal/${anime.malId}/1/${language}?color=b8aaff&autoplay=true`;
     directEmbedChecks.push({
       title: anime.title,
       animeScheduleRoute: anime.animeScheduleRoute,
       identityProvider: "animeschedule",
       malId: anime.malId,
       language,
-      provider: "megavid",
+      provider: "zokoanime",
       page: await probeEmbedPage(url),
     });
   }
