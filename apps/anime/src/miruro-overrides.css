@@ -2074,142 +2074,177 @@ body { background:#080808; }
 }
 .miruro-player-state__action svg { width:23px; height:23px; margin-left:3px; }
 
-
-/* Watch page parity pass: balanced columns, legible queue, tighter content rhythm */
-@media (min-width: 1101px) {
+/* Restore episode-first Miruro watch presentation */
+@media (min-width:1101px) {
   .miruro-watch-layout {
-    grid-template-columns:minmax(0, 1fr) 350px;
-    gap:16px;
+    grid-template-columns:minmax(0,1fr) 390px;
+    gap:18px;
   }
 }
-@media (min-width: 721px) and (max-width: 1100px) {
+@media (min-width:721px) and (max-width:1100px) {
   .miruro-watch-layout {
-    grid-template-columns:minmax(0, 1fr) 310px;
-    gap:13px;
+    grid-template-columns:minmax(0,1fr) 320px;
+    gap:15px;
   }
 }
-.miruro-watch-primary { gap:13px; }
+.miruro-watch-primary { gap:14px; }
 .miruro-player-frame {
   aspect-ratio:16 / 9;
   min-height:0;
-  max-height:calc(100vh - 135px);
+  max-height:calc(100vh - 120px);
   border:1px solid rgba(255,255,255,.07);
   border-radius:7px;
 }
 .miruro-player-state {
+  align-items:center;
+  justify-content:center;
+  padding:0;
   background-color:#080808;
   background-position:center;
-  background-size:contain;
+  background-size:cover;
   background-repeat:no-repeat;
 }
-.miruro-player-state::before {
-  background:linear-gradient(0deg,rgba(0,0,0,.74),rgba(0,0,0,.08) 56%,rgba(0,0,0,.12));
-}
-.miruro-player-state strong {
-  max-width: min(80%, 520px);
-  font-size:13px;
-  line-height:1.45;
-}
+.miruro-player-state strong,
 .miruro-player-state p {
-  margin:7px 0 12px;
-  color:#b5b5b5;
-  font-size:10px;
+  display:none !important;
 }
 .miruro-player-state__action {
-  width:58px !important;
-  height:58px !important;
-  min-width:58px !important;
-  min-height:58px !important;
-  border:1px solid rgba(255,255,255,.72) !important;
+  width:70px !important;
+  height:70px !important;
+  min-width:70px !important;
+  min-height:70px !important;
+  padding:0 !important;
+  border:1px solid rgba(255,255,255,.8) !important;
   border-radius:50% !important;
   background:#f5f5f5 !important;
   color:#111 !important;
-  box-shadow:0 3px 24px rgba(0,0,0,.5);
+  box-shadow:0 3px 26px rgba(0,0,0,.55);
 }
-.miruro-watch-sidebar { gap:12px; }
-.miruro-watch-queue-panel { max-height:620px; }
-.miruro-watch-queue { max-height:500px; gap:5px; }
+.miruro-player-state__action svg {
+  width:27px;
+  height:27px;
+  margin-left:3px;
+}
+.miruro-watch-sidebar { gap:14px; }
+.miruro-watch-queue-panel {
+  max-height:min(760px,calc(100vh - 140px));
+}
+.miruro-watch-queue {
+  max-height:min(660px,calc(100vh - 230px));
+  gap:8px;
+}
 .miruro-watch-queue-item {
-  min-height:58px;
-  gap:9px;
-  padding:6px;
+  min-height:88px;
+  gap:12px;
+  padding:8px;
   background:#171717;
 }
 .miruro-watch-queue-item__art {
-  width:92px;
-  height:52px;
-  flex-basis:92px;
+  width:124px;
+  height:70px;
+  flex:0 0 124px;
+  border-radius:5px;
   background:#242424;
 }
-.miruro-watch-queue-item__copy { min-width:0; gap:3px; }
+.miruro-watch-queue-item__art img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.miruro-watch-queue-item__art b {
+  left:5px;
+  bottom:5px;
+  padding:3px 5px;
+  font-size:10px;
+}
+.miruro-watch-queue-item__copy {
+  min-width:0;
+  gap:4px;
+}
 .miruro-watch-queue-item__copy strong {
   display:-webkit-box;
   overflow:hidden;
-  color:#e7e7e7;
-  font-size:9px;
-  line-height:1.35;
+  color:#ededed;
+  font-size:12px;
+  line-height:1.4;
+  text-overflow:unset;
+  white-space:normal;
   -webkit-box-orient:vertical;
   -webkit-line-clamp:2;
 }
 .miruro-watch-queue-item__copy>small:not(.miruro-watch-queue-item__synopsis) {
-  font-size:7px;
-}
-.miruro-watch-queue-item__synopsis {
-  font-size:8px !important;
-  line-height:1.35;
-  -webkit-line-clamp:2;
-}
-.miruro-watch-queue-item>svg {
-  flex:0 0 auto;
-  color:#999;
-}
-.miruro-watch-queue-item.is-active {
-  border-color:rgba(182,167,255,.42);
-  background:#211e2b;
-}
-.miruro-watch-series-summary {
-  grid-template-columns:68px minmax(0,1fr);
-  gap:13px;
-  padding:14px;
-}
-.miruro-watch-series-summary__poster {
-  width:68px;
-  height:92px;
-}
-.miruro-watch-series-summary__content>p {
-  font-size:10px;
-  line-height:1.6;
-}
-.miruro-watch-community {
-  min-height:140px;
-  margin-top:0;
-}
-.miruro-watch-side-panel {
-  background:#101010;
-}
-.miruro-watch-side-item {
-  min-height:60px;
-  gap:9px;
-  padding:7px 0;
-}
-.miruro-watch-side-item__poster {
-  width:52px;
-  height:64px;
-  flex-basis:52px;
-}
-.miruro-watch-side-item__copy strong {
   font-size:9px;
   line-height:1.35;
 }
-.miruro-watch-side-item__copy small { font-size:8px; }
+.miruro-watch-queue-item__synopsis {
+  display:-webkit-box;
+  overflow:hidden;
+  color:#a9a9a9 !important;
+  font-size:10px !important;
+  line-height:1.4;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.miruro-watch-queue-item>svg {
+  width:15px;
+  height:15px;
+  flex:0 0 auto;
+  color:#aaa;
+}
+.miruro-watch-series-summary {
+  grid-template-columns:76px minmax(0,1fr);
+  gap:14px;
+  padding:16px;
+}
+.miruro-watch-series-summary__poster {
+  width:76px;
+  height:102px;
+}
+.miruro-watch-series-summary__content>p {
+  font-size:11px;
+  line-height:1.6;
+}
+.miruro-watch-side-panel { background:#101010; }
+.miruro-watch-side-item {
+  min-height:70px;
+  gap:10px;
+  padding:8px 0;
+}
+.miruro-watch-side-item__poster {
+  width:58px;
+  height:72px;
+  flex-basis:58px;
+}
+.miruro-watch-side-item__copy strong {
+  font-size:11px;
+  line-height:1.4;
+}
+.miruro-watch-side-item__copy small { font-size:9px; }
 .miruro-watch-footer-note {
   margin-top:22px;
   padding-top:12px;
 }
+@media (min-width:721px) and (max-width:1100px) {
+  .miruro-watch-queue-item__art {
+    width:108px;
+    height:61px;
+    flex-basis:108px;
+  }
+  .miruro-watch-queue-item__copy strong { font-size:11px; }
+  .miruro-watch-queue-item__synopsis { font-size:9px !important; }
+}
 @media (max-width:720px) {
   .miruro-player-frame { max-height:none; }
   .miruro-watch-queue-panel { max-height:none; }
-  .miruro-watch-queue { max-height:420px; }
-  .miruro-watch-series-summary { grid-template-columns:58px minmax(0,1fr); }
-  .miruro-watch-series-summary__poster { width:58px; height:78px; }
+  .miruro-watch-queue { max-height:520px; }
+  .miruro-watch-queue-item__art {
+    width:110px;
+    height:62px;
+    flex-basis:110px;
+  }
+  .miruro-watch-series-summary {
+    grid-template-columns:64px minmax(0,1fr);
+    gap:12px;
+  }
+  .miruro-watch-series-summary__poster { width:64px; height:86px; }
 }
