@@ -199,7 +199,7 @@ describe("AnimeParadise independent playback adapter", () => {
     expect(body.data.kitsuId).toBeUndefined();
     expect(body.data.mappingSource).toBe("animeschedule");
     expect(body.data.episodes[0]?.id).toBe("one-piece-ep-1");
-    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
   });
 
   it("resolves a provider-native episode ID into a proxied HLS URL", async () => {
