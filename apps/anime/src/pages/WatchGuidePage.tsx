@@ -243,7 +243,7 @@ export function WatchGuidePage() {
   };
 
   const loadSelectedEpisode = () => {
-    setMegavidError(false);
+    setZokoAnimeError(false);
     setHlsError(false);
     if (selectedProvider === "animeparadise") setStreamAttempt((value) => value + 1);
     setPlaybackRequested(true);
@@ -294,14 +294,14 @@ export function WatchGuidePage() {
   const selectProvider = (next: PlaybackProvider) => {
     setProviderOverride(next);
     setPlaybackRequested(false);
-    setMegavidError(false);
+    setZokoAnimeError(false);
     setHlsError(false);
     if (next === "animeparadise") setAudioLanguage("sub");
   };
   const selectLanguage = (next: AudioLanguage) => {
     setAudioLanguage(next);
     setPlaybackRequested(false);
-    setMegavidError(false);
+    setZokoAnimeError(false);
     setHlsError(false);
   };
 
@@ -336,14 +336,14 @@ export function WatchGuidePage() {
               : <div className={"miruro-player-state" + (playerError ? " is-error" : "")}>
                 <span className="miruro-player-state__play"><Play size={25} fill="currentColor" /></span>
                 <strong>{playerError
-                  ? "Unable to load the " + (selectedProvider === "megavid" ? "Megavid" : "AnimeParadise") + " player"
+                  ? "Unable to load the " + (selectedProvider === "zokoanime" ? "ZokoAnime" : "AnimeParadise") + " player"
                   : selectedProvider === "animeparadise" && streamRequest.loading
                     ? "Finding an available stream"
                     : playbackRequested ? "Preparing player" : "Ready to watch"}</strong>
                 <p>{playerError
                   ? streamRequest.error ?? "The selected player did not respond. Try again or switch playback source."
-                  : selectedProvider === "megavid"
-                    ? "Megavid · " + audioLanguage.toUpperCase()
+                  : selectedProvider === "zokoanime"
+                    ? "ZokoAnime · " + audioLanguage.toUpperCase()
                     : "AnimeParadise · SUB"}</p>
                 {(!playbackRequested || playerError) && <button type="button" onClick={loadSelectedEpisode} disabled={!canLoadSelected}>
                   {playerError ? "Retry" : "Play"} episode {selectedNumber}
