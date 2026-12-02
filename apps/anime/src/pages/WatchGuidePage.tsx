@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import Hls from "hls.js";
 import {
   ArrowRight, Check, ChevronRight, Ellipsis, ListVideo, Play, Plus, Radio, Star, Users,
@@ -140,7 +140,6 @@ function WatchSidePanel({ title, items, loading, to }: {
 
 export function WatchGuidePage() {
   const { id = "", episode = "1" } = useParams();
-  const navigate = useNavigate();
   const legacyKitsuId = /^\d+$/.test(id);
   const titlePath = !id ? null : legacyKitsuId
     ? "/detail/" + encodeURIComponent(id)
