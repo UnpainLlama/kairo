@@ -2,13 +2,19 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowRight, CalendarDays, Check, ChevronDown,
-  Clapperboard, ExternalLink, ListVideo, Play, Plus, Star, Users,
+  Clapperboard, ExternalLink, Play, Plus, Users,
 } from "lucide-react";
 import { AnimeCard } from "../components/AnimeCard";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { normalizeAnimeDetail, normalizeAnimeList, stripHtml } from "../lib/normalize";
 import { isAnimeSaved, toggleSavedAnime } from "../lib/watchHistory";
 import { PageHeading, RequestState } from "./StateViews";
+
+type Row = Record<string, unknown>;
+function row(value: unknown): Row | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Row : null;
+}
+const str = (value: unknown) => typeof value === "string" ? value : "";
 
 
 export function DetailPage() {
