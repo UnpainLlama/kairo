@@ -688,3 +688,1298 @@ body { background:#080808; }
 .anime-latest-episode-card>strong .anime-status-dot {
   margin-top:3px;
 }
+
+
+/* Detail, watch and player pages — Miruro reference layout. */
+.miruro-detail-page {
+  width:calc(100% - 50px);
+  max-width:none;
+  margin:0 0 0 50px;
+  padding:58px 0 44px;
+  background:#080808;
+}
+.miruro-detail-hero {
+  position:relative;
+  display:grid;
+  grid-template-columns:170px minmax(0,1fr);
+  align-items:center;
+  gap:30px;
+  min-height:300px;
+  padding:18px clamp(24px,3.8vw,52px) 26px;
+  overflow:hidden;
+  background-color:#101010;
+  background-position:center 40%;
+  background-size:cover;
+  isolation:isolate;
+}
+.miruro-detail-hero::after {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(0deg,#080808 0%,rgba(8,8,8,.15) 28%,transparent 70%);
+  content:"";
+}
+.miruro-detail-hero__poster {
+  width:100%;
+  max-width:170px;
+  aspect-ratio:2/3;
+  overflow:hidden;
+  border-radius:6px;
+  background:#161616;
+  box-shadow:0 10px 35px rgba(0,0,0,.42);
+}
+.miruro-detail-hero__poster img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.miruro-detail-hero__poster>span {
+  display:grid;
+  height:100%;
+  place-items:center;
+  color:#777;
+  font-size:10px;
+}
+.miruro-detail-hero__copy {
+  width:min(720px,100%);
+  padding:0 0 4px;
+}
+.miruro-detail-hero__copy h1 {
+  margin:0;
+  color:#f0f0f0;
+  font-size:clamp(27px,3.2vw,36px);
+  font-weight:780;
+  line-height:1.08;
+  letter-spacing:-.045em;
+}
+.miruro-detail-hero__native {
+  margin:5px 0 0;
+  color:#aaa;
+  font-size:11px;
+}
+.miruro-detail-hero__metadata {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px 11px;
+  margin-top:13px;
+}
+.miruro-detail-hero__metadata>span {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:#b5b5b5;
+  font-size:9px;
+  line-height:1.3;
+}
+.miruro-detail-hero__metadata svg { color:#999; }
+.miruro-detail-hero__metadata .miruro-detail-status {
+  color:#9fcaff;
+}
+.miruro-detail-status>i {
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:#55a8eb;
+}
+.miruro-detail-hero__actions {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:14px;
+}
+.miruro-action-primary,
+.miruro-action-secondary {
+  display:inline-flex;
+  min-height:34px;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:0 12px;
+  border:1px solid transparent;
+  border-radius:5px;
+  font-size:10px;
+  font-weight:750;
+}
+.miruro-action-primary {
+  background:#f2f2f2;
+  color:#0a0a0a;
+}
+.miruro-action-primary:hover { background:#fff; }
+.miruro-action-secondary {
+  border-color:rgba(255,255,255,.09);
+  background:#181818;
+  color:#ededed;
+}
+.miruro-action-secondary:hover { background:#252525; }
+.miruro-detail-synopsis {
+  max-width:760px;
+  margin-top:17px;
+}
+.miruro-detail-synopsis>strong {
+  color:#e8e8e8;
+  font-size:11px;
+  font-weight:750;
+}
+.miruro-detail-synopsis>p {
+  display:-webkit-box;
+  overflow:hidden;
+  margin:5px 0 0;
+  color:#aaa;
+  font-size:10px;
+  line-height:1.62;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+}
+.miruro-detail-synopsis>span {
+  display:block;
+  margin-top:5px;
+  color:#797979;
+  font-size:8px;
+}
+.miruro-detail-episodes {
+  padding:10px clamp(22px,3.8vw,52px) 16px;
+}
+.miruro-detail-section-heading {
+  display:flex;
+  min-width:0;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin:0 0 12px;
+}
+.miruro-detail-section-heading h2 {
+  margin:0;
+  color:#e8e8e8;
+  font-size:15px;
+  font-weight:720;
+  letter-spacing:-.02em;
+}
+.miruro-detail-section-heading>span {
+  color:#868686;
+  font-size:9px;
+}
+.miruro-detail-section-heading p {
+  margin:4px 0 0;
+  color:#858585;
+  font-size:9px;
+}
+.miruro-detail-episode-grid {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:13px;
+  max-height:490px;
+  overflow:auto;
+  padding:1px 1px 7px;
+  scrollbar-color:#353535 transparent;
+  scrollbar-width:thin;
+}
+.miruro-detail-episode {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  gap:5px;
+  color:inherit;
+}
+.miruro-detail-episode__art {
+  position:relative;
+  display:block;
+  overflow:hidden;
+  aspect-ratio:16/9;
+  border-radius:5px;
+  background:#171717;
+  isolation:isolate;
+}
+.miruro-detail-episode__art::after {
+  position:absolute;
+  z-index:0;
+  inset:35% 0 0;
+  background:linear-gradient(180deg,transparent,rgba(0,0,0,.68));
+  content:"";
+}
+.miruro-detail-episode__art img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  transition:transform .2s ease;
+}
+.miruro-detail-episode:hover .miruro-detail-episode__art img { transform:scale(1.04); }
+.miruro-detail-episode__art>b {
+  position:absolute;
+  z-index:1;
+  top:7px;
+  left:7px;
+  padding:3px 5px;
+  border-radius:3px;
+  background:rgba(0,0,0,.74);
+  color:#f4f4f4;
+  font-size:8px;
+}
+.miruro-detail-episode__art>i {
+  position:absolute;
+  z-index:1;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:white;
+  opacity:0;
+  background:rgba(0,0,0,.26);
+  transition:opacity .16s ease;
+}
+.miruro-detail-episode:hover .miruro-detail-episode__art>i { opacity:1; }
+.miruro-detail-episode__art>small {
+  position:absolute;
+  z-index:1;
+  right:7px;
+  bottom:6px;
+  color:#eee;
+  font-size:8px;
+  text-shadow:0 1px 5px #000;
+}
+.miruro-detail-episode>strong {
+  overflow:hidden;
+  color:#ddd;
+  font-size:9px;
+  font-weight:600;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.miruro-detail-show-all {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin:8px auto 0;
+  padding:4px 8px;
+  border:0;
+  background:transparent;
+  color:#999;
+  font-size:9px;
+}
+.miruro-detail-show-all:hover { color:#fff; }
+.miruro-detail-empty {
+  margin:0;
+  padding:16px 0;
+  color:#858585;
+  font-size:10px;
+}
+.miruro-detail-lower {
+  display:grid;
+  grid-template-columns:245px minmax(0,1fr);
+  align-items:start;
+  gap:22px;
+  padding:12px clamp(22px,3.8vw,52px) 0;
+}
+.miruro-about-card {
+  padding:12px;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:7px;
+  background:#111;
+}
+.miruro-about-card .miruro-detail-section-heading { margin-bottom:9px; }
+.miruro-about-card .miruro-detail-section-heading h2 { font-size:13px; }
+.miruro-about-card dl {
+  display:flex;
+  flex-direction:column;
+  margin:0;
+}
+.miruro-about-card dl>div {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:7px 0;
+  border-top:1px solid rgba(255,255,255,.055);
+}
+.miruro-about-card dt {
+  flex:0 0 auto;
+  color:#929292;
+  font-size:9px;
+}
+.miruro-about-card dd {
+  margin:0;
+  color:#ddd;
+  font-size:9px;
+  font-weight:550;
+  text-align:right;
+  overflow-wrap:anywhere;
+}
+.miruro-detail-taxonomy,
+.miruro-detail-external {
+  margin-top:12px;
+  padding-top:11px;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.miruro-detail-taxonomy h3,
+.miruro-detail-external h3 {
+  margin:0 0 8px;
+  color:#969696;
+  font-size:8px;
+  font-weight:700;
+  letter-spacing:.07em;
+  text-transform:uppercase;
+}
+.miruro-detail-taxonomy>div {
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+}
+.miruro-detail-taxonomy>div>span {
+  padding:4px 6px;
+  border-radius:3px;
+  background:#1b1b1b;
+  color:#c5c5c5;
+  font-size:8px;
+}
+.miruro-detail-external {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.miruro-detail-external h3 { margin-bottom:0; }
+.miruro-detail-external a {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:7px;
+  color:#bcbcbc;
+  font-size:9px;
+}
+.miruro-detail-external a:hover { color:white; }
+.miruro-detail-related { min-width:0; }
+.miruro-detail-related .miruro-detail-section-heading { margin:0 0 10px; }
+.miruro-detail-related .miruro-detail-section-heading>span { white-space:nowrap; }
+.miruro-detail-related-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.miruro-detail-related-grid .anime-card { gap:5px; }
+.miruro-detail-related-grid .anime-card__poster {
+  aspect-ratio:2/3;
+  border:0;
+  border-radius:5px;
+  background:#151515;
+}
+.miruro-detail-related-grid .anime-card__meta { gap:4px; }
+.miruro-detail-related-grid .anime-card__facts { display:flex; flex-wrap:wrap; gap:4px; }
+.miruro-detail-related-grid .anime-card__facts i {
+  padding:2px 4px;
+  border-radius:3px;
+  background:#1a1a1a;
+  color:#aaa;
+  font-size:7px;
+  font-style:normal;
+}
+.miruro-detail-related-grid .anime-card__meta strong {
+  display:flex;
+  align-items:flex-start;
+  gap:5px;
+  color:#e4e4e4;
+  font-size:9px;
+  font-weight:650;
+  line-height:1.4;
+  white-space:normal;
+}
+.miruro-detail-related-grid .anime-status-dot { flex:0 0 6px; margin-top:4px; }
+.miruro-detail-related-skeletons {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.miruro-detail-related-skeletons>span {
+  aspect-ratio:2/3;
+  border:1px solid #1b1b1b;
+  border-radius:5px;
+  background:linear-gradient(110deg,#101010 8%,#171717 18%,#101010 33%);
+  background-size:200% 100%;
+  animation:miruro-shimmer 1.6s linear infinite;
+}
+.miruro-detail-side-panel,
+.miruro-watch-side-panel {
+  overflow:hidden;
+  padding:10px;
+  border:1px solid rgba(255,255,255,.075);
+  border-radius:8px;
+  background:#101010;
+}
+.miruro-detail-side-panel__heading,
+.miruro-watch-side-panel__heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:7px;
+}
+.miruro-detail-side-panel__heading h2,
+.miruro-watch-side-panel__heading h2 {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin:0;
+  color:#e6e6e6;
+  font-size:11px;
+  font-weight:750;
+  text-transform:uppercase;
+}
+.miruro-detail-side-panel__heading>a,
+.miruro-watch-side-panel__heading>a {
+  display:grid;
+  width:24px;
+  height:24px;
+  place-items:center;
+  border-radius:4px;
+  color:#888;
+}
+.miruro-detail-side-list,
+.miruro-watch-side-list {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.miruro-detail-side-item,
+.miruro-watch-side-item {
+  display:flex;
+  min-width:0;
+  align-items:center;
+  gap:8px;
+  padding:6px;
+  border-radius:5px;
+  background:#191919;
+}
+.miruro-detail-side-item__poster,
+.miruro-watch-side-item__poster {
+  display:block;
+  width:48px;
+  height:62px;
+  flex:0 0 48px;
+  overflow:hidden;
+  border-radius:3px;
+  background:#222;
+}
+.miruro-detail-side-item__poster img,
+.miruro-watch-side-item__poster img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.miruro-detail-side-item__copy,
+.miruro-watch-side-item__copy {
+  display:flex;
+  min-width:0;
+  flex:1;
+  flex-direction:column;
+  gap:5px;
+}
+.miruro-detail-side-item__copy strong,
+.miruro-watch-side-item__copy strong {
+  display:-webkit-box;
+  overflow:hidden;
+  color:#e3e3e3;
+  font-size:9px;
+  font-weight:650;
+  line-height:1.4;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.miruro-detail-side-item__copy strong .anime-status-dot,
+.miruro-watch-side-item__copy strong .anime-status-dot {
+  width:6px;
+  height:6px;
+  margin:0 5px 1px 0;
+  vertical-align:middle;
+}
+.miruro-detail-side-item__copy small,
+.miruro-watch-side-item__copy small {
+  color:#888;
+  font-size:7px;
+}
+.miruro-detail-side-skeletons,
+.miruro-watch-side-skeletons {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.miruro-detail-side-skeleton,
+.miruro-watch-side-skeletons>span {
+  height:65px;
+  border-radius:5px;
+  background:linear-gradient(110deg,#171717 8%,#202020 18%,#171717 33%);
+  background-size:200% 100%;
+  animation:miruro-shimmer 1.6s linear infinite;
+}
+.miruro-detail-side-skeleton {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:5px;
+}
+.miruro-detail-side-skeleton>i {
+  width:43px;
+  height:55px;
+  border-radius:3px;
+  background:#222;
+}
+.miruro-detail-side-skeleton>span {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  gap:6px;
+}
+.miruro-detail-side-skeleton>span>b {
+  height:5px;
+  border-radius:4px;
+  background:#292929;
+}
+.miruro-detail-side-skeleton>span>b:nth-child(2) { width:75%; }
+.miruro-detail-side-skeleton>span>b:nth-child(3) { width:48%; }
+.miruro-detail-side-skeleton__more,
+.miruro-watch-side-more {
+  display:grid;
+  height:27px;
+  place-items:center;
+  margin-top:5px;
+  border-radius:4px;
+  background:#1b1b1b;
+  color:#999;
+}
+.miruro-detail-side-empty,
+.miruro-watch-side-empty {
+  margin:0;
+  padding:12px 4px;
+  color:#858585;
+  font-size:9px;
+}
+.miruro-detail-more {
+  min-width:0;
+  margin-top:26px;
+  padding:0 clamp(22px,3.8vw,52px);
+}
+.miruro-detail-more .miruro-detail-section-heading { margin-bottom:10px; }
+.miruro-detail-more .miruro-detail-section-heading>a {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:#969696;
+  font-size:9px;
+}
+.miruro-detail-more-track {
+  display:grid;
+  grid-auto-columns:112px;
+  grid-auto-flow:column;
+  gap:10px;
+  overflow-x:auto;
+  padding:2px 1px 10px;
+  scrollbar-width:thin;
+  scrollbar-color:#363636 transparent;
+}
+.miruro-detail-more-track .anime-card { gap:5px; }
+.miruro-detail-more-track .anime-card__poster {
+  aspect-ratio:2/3;
+  border:0;
+  border-radius:5px;
+}
+.miruro-detail-more-track .anime-card__facts { gap:3px; }
+.miruro-detail-more-track .anime-card__facts i {
+  padding:2px 4px;
+  border-radius:3px;
+  background:#191919;
+  color:#aaa;
+  font-size:7px;
+  font-style:normal;
+}
+.miruro-detail-more-track .anime-card__meta strong {
+  display:flex;
+  gap:5px;
+  align-items:flex-start;
+  color:#ddd;
+  font-size:8px;
+  line-height:1.35;
+  white-space:normal;
+}
+.miruro-detail-footnote {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  margin:24px clamp(22px,3.8vw,52px) 0;
+  padding-top:12px;
+  border-top:1px solid rgba(255,255,255,.07);
+  color:#747474;
+  font-size:8px;
+}
+.miruro-detail-footnote span { display:inline-flex; align-items:center; gap:5px; }
+.miruro-detail-footnote a { color:#a3a3a3; text-decoration:underline; text-underline-offset:3px; }
+
+.miruro-watch-page {
+  width:calc(100% - 50px);
+  max-width:none;
+  margin:0 0 0 50px;
+  padding:58px 10px 45px;
+  background:#080808;
+}
+.miruro-watch-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 300px;
+  align-items:start;
+  gap:18px;
+}
+.miruro-watch-primary {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  gap:12px;
+}
+.miruro-player-frame {
+  position:relative;
+  width:100%;
+  aspect-ratio:16/9;
+  min-height:220px;
+  overflow:hidden;
+  border-radius:7px;
+  background:#000;
+  isolation:isolate;
+}
+.miruro-player-frame .anime-watch-embed {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:0;
+  background:#000;
+}
+.miruro-hls-player {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#000;
+}
+.miruro-hls-player video {
+  display:block;
+  width:100%;
+  height:100%;
+  max-height:none;
+  background:#000;
+  object-fit:contain;
+}
+.miruro-player-quality {
+  position:absolute;
+  z-index:4;
+  right:12px;
+  bottom:50px;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 7px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:4px;
+  background:rgba(0,0,0,.76);
+  color:#ddd;
+  font-size:8px;
+}
+.miruro-player-quality select {
+  max-width:75px;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:#fff;
+  font-size:8px;
+}
+.miruro-player-quality option { background:#151515; }
+.miruro-player-state {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+  color:#ddd;
+  text-align:center;
+  background:#000;
+}
+.miruro-player-state__play {
+  display:grid;
+  width:50px;
+  height:50px;
+  place-items:center;
+  margin-bottom:13px;
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:50%;
+  background:rgba(255,255,255,.09);
+  color:#f4f4f4;
+}
+.miruro-player-state.is-error .miruro-player-state__play {
+  display:none;
+}
+.miruro-player-state strong {
+  color:#e5e5e5;
+  font-size:13px;
+  font-weight:600;
+}
+.miruro-player-state p {
+  max-width:42ch;
+  margin:7px 0 11px;
+  color:#8b8b8b;
+  font-size:9px;
+  line-height:1.55;
+}
+.miruro-player-state button {
+  min-height:31px;
+  padding:0 15px;
+  border:0;
+  border-radius:99px;
+  background:#2a2a2a;
+  color:#efefef;
+  font-size:9px;
+  font-weight:650;
+}
+.miruro-player-state button:hover { background:#393939; }
+.miruro-player-state button:disabled { opacity:.35; }
+.miruro-player-provider-tag {
+  position:absolute;
+  z-index:4;
+  top:10px;
+  left:10px;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px 6px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:4px;
+  background:rgba(0,0,0,.65);
+  color:#ddd;
+  font-size:7px;
+  letter-spacing:.06em;
+}
+.miruro-watch-titlebar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  min-width:0;
+  padding:0 1px 2px;
+}
+.miruro-watch-titlebar__copy { min-width:0; }
+.miruro-watch-eyebrow {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  color:#929292;
+  font-size:8px;
+}
+.miruro-watch-eyebrow>i {
+  width:3px;
+  height:3px;
+  border-radius:50%;
+  background:#686868;
+}
+.miruro-watch-live { display:inline-flex; align-items:center; gap:5px; color:#83c99c; }
+.miruro-watch-live>i { width:5px; height:5px; border-radius:50%; background:#59c980; }
+.miruro-watch-titlebar h1 {
+  overflow:hidden;
+  margin:4px 0 0;
+  color:#e9e9e9;
+  font-size:18px;
+  font-weight:700;
+  line-height:1.25;
+  letter-spacing:-.02em;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.miruro-watch-titlebar__copy>p {
+  margin:3px 0 0;
+  color:#9a9a9a;
+  font-size:9px;
+}
+.miruro-watch-titlebar__controls {
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  gap:7px;
+}
+.miruro-watch-language {
+  display:flex;
+  gap:2px;
+  padding:2px;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:6px;
+  background:#111;
+}
+.miruro-watch-language button {
+  min-width:39px;
+  min-height:26px;
+  padding:0 8px;
+  border:0;
+  border-radius:4px;
+  background:transparent;
+  color:#888;
+  font-size:9px;
+  font-weight:650;
+}
+.miruro-watch-language button.is-active {
+  background:#eee;
+  color:#111;
+}
+.miruro-watch-language-fixed {
+  padding:6px 11px;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:5px;
+  color:#ddd;
+  font-size:9px;
+}
+.miruro-watch-server {
+  display:inline-flex;
+  height:31px;
+  align-items:center;
+  gap:6px;
+  padding:0 7px;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:5px;
+  background:#111;
+  color:#bbb;
+}
+.miruro-watch-server select {
+  max-width:103px;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:#ddd;
+  font-size:9px;
+}
+.miruro-watch-server option { background:#151515; }
+.miruro-watch-more-button {
+  display:grid;
+  width:31px;
+  height:31px;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:5px;
+  background:#111;
+  color:#c3c3c3;
+}
+.miruro-watch-series-summary {
+  display:grid;
+  grid-template-columns:58px minmax(0,1fr);
+  gap:12px;
+  padding:12px;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:7px;
+  background:#111;
+}
+.miruro-watch-series-summary__poster {
+  display:block;
+  width:58px;
+  height:78px;
+  overflow:hidden;
+  border-radius:4px;
+  background:#202020;
+}
+.miruro-watch-series-summary__poster img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.miruro-watch-series-summary__content { min-width:0; }
+.miruro-watch-series-summary__title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.miruro-watch-series-summary__title>div>span {
+  color:#949494;
+  font-size:7px;
+  font-weight:750;
+  letter-spacing:.1em;
+}
+.miruro-watch-series-summary__title h2 {
+  margin:3px 0 0;
+  color:#e8e8e8;
+  font-size:12px;
+  font-weight:700;
+}
+.miruro-watch-series-summary__title button {
+  display:inline-flex;
+  min-height:28px;
+  align-items:center;
+  gap:4px;
+  padding:0 8px;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:5px;
+  background:#171717;
+  color:#ddd;
+  font-size:8px;
+}
+.miruro-watch-series-summary__facts {
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin:7px 0;
+}
+.miruro-watch-series-summary__facts span {
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  color:#888;
+  font-size:8px;
+}
+.miruro-watch-series-summary__facts svg { color:#a7a7a7; }
+.miruro-watch-series-summary__content>p {
+  display:-webkit-box;
+  overflow:hidden;
+  margin:0;
+  color:#aaa;
+  font-size:9px;
+  line-height:1.55;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:4;
+}
+.miruro-watch-read-more {
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  margin-top:5px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#ccc;
+  font-size:8px;
+}
+.miruro-watch-community {
+  min-height:170px;
+  padding:13px;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:7px;
+  background:#101010;
+}
+.miruro-watch-community>span {
+  color:#969696;
+  font-size:8px;
+  font-weight:750;
+  letter-spacing:.1em;
+}
+.miruro-watch-community__heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-top:4px;
+}
+.miruro-watch-community__heading h2 {
+  margin:0;
+  color:#e7e7e7;
+  font-size:14px;
+}
+.miruro-watch-community__heading>a {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:#a9a9a9;
+  font-size:8px;
+}
+.miruro-watch-community__empty {
+  display:flex;
+  min-height:95px;
+  align-items:center;
+  gap:10px;
+  margin-top:10px;
+  padding:12px;
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:6px;
+  background:#141414;
+}
+.miruro-watch-community__avatar {
+  display:grid;
+  width:34px;
+  height:34px;
+  flex:0 0 auto;
+  place-items:center;
+  border-radius:50%;
+  background:#242424;
+  color:#bbb;
+}
+.miruro-watch-community__empty>div:nth-child(2) { min-width:0; flex:1; }
+.miruro-watch-community__empty strong { color:#e4e4e4; font-size:9px; }
+.miruro-watch-community__empty p { margin:4px 0 0; color:#8d8d8d; font-size:8px; line-height:1.45; }
+.miruro-watch-community__empty>a {
+  color:#c4b7ff;
+  font-size:8px;
+  white-space:nowrap;
+}
+.miruro-watch-sidebar {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  gap:12px;
+  position:sticky;
+  top:46px;
+}
+.miruro-watch-side-panel__heading>span {
+  color:#858585;
+  font-size:9px;
+}
+.miruro-watch-side-item {
+  position:relative;
+  min-height:72px;
+  padding:5px;
+  background:#191919;
+}
+.miruro-watch-side-item__poster {
+  width:49px;
+  height:61px;
+  flex-basis:49px;
+}
+.miruro-watch-side-item__copy { gap:4px; }
+.miruro-watch-side-item__score {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:#999;
+  font-size:7px;
+}
+.miruro-watch-side-item__score svg { color:#9a9a9a; }
+.miruro-watch-side-more {
+  color:#999;
+  transition:background .15s ease,color .15s ease;
+}
+.miruro-watch-side-more:hover { background:#252525; color:#fff; }
+.miruro-watch-side-note {
+  margin:0;
+  padding:8px;
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:5px;
+  color:#a4a4a4;
+  font-size:8px;
+}
+.miruro-watch-queue-panel { max-height:560px; }
+.miruro-watch-queue {
+  display:flex;
+  max-height:435px;
+  flex-direction:column;
+  gap:4px;
+  overflow-y:auto;
+  padding-right:2px;
+  scrollbar-color:#383838 transparent;
+  scrollbar-width:thin;
+}
+.miruro-watch-queue-item {
+  display:flex;
+  min-width:0;
+  align-items:center;
+  gap:7px;
+  padding:6px;
+  border:1px solid transparent;
+  border-radius:5px;
+  background:#171717;
+  color:inherit;
+}
+.miruro-watch-queue-item:hover { background:#202020; }
+.miruro-watch-queue-item.is-active {
+  border-color:rgba(182,167,255,.28);
+  background:rgba(182,167,255,.11);
+}
+.miruro-watch-queue-item__number {
+  display:grid;
+  width:30px;
+  height:33px;
+  flex:0 0 30px;
+  place-items:center;
+  border-radius:4px;
+  background:#242424;
+  color:#ccc;
+  font-size:9px;
+  font-weight:750;
+}
+.miruro-watch-queue-item.is-active .miruro-watch-queue-item__number {
+  background:#b6a7ff;
+  color:#111;
+}
+.miruro-watch-queue-item__copy {
+  display:flex;
+  min-width:0;
+  flex:1;
+  flex-direction:column;
+  gap:4px;
+}
+.miruro-watch-queue-item__copy strong {
+  overflow:hidden;
+  color:#dedede;
+  font-size:8px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.miruro-watch-queue-item__copy small {
+  color:#858585;
+  font-size:7px;
+}
+.miruro-watch-queue-item>svg { color:#888; }
+.miruro-watch-footer-note {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  margin:20px 1px 0;
+  padding-top:10px;
+  border-top:1px solid rgba(255,255,255,.07);
+  color:#707070;
+  font-size:8px;
+}
+.miruro-watch-footer-note a { color:#a0a0a0; text-decoration:underline; text-underline-offset:3px; }
+
+.anime-home__below--miruro {
+  grid-template-columns:minmax(0,1fr) 255px;
+  gap:24px;
+}
+@keyframes miruro-shimmer {
+  to { background-position-x:-200%; }
+}
+.anime-home-hero-loading { display:block; width:1px; height:1px; }
+.anime-home-skeleton-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:18px 28px;
+}
+.anime-home-skeleton-card {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  gap:6px;
+}
+.anime-home-skeleton-card>span {
+  display:block;
+  width:100%;
+  aspect-ratio:2/3;
+  border:1px solid #1d1d1d;
+  border-radius:7px;
+  background:linear-gradient(110deg,#101010 8%,#181818 18%,#101010 33%);
+  background-size:200% 100%;
+  animation:miruro-shimmer 1.6s linear infinite;
+}
+.anime-home-skeleton-card>i {
+  display:block;
+  width:52%;
+  height:9px;
+  border-radius:8px;
+  background:#171717;
+  animation:miruro-shimmer 1.6s linear infinite;
+}
+.anime-home-skeleton-card>i:nth-of-type(2) { width:100%; }
+.anime-home-skeleton-card>i:nth-of-type(3) { width:72%; }
+.anime-home-side-skeletons {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.anime-home-side-skeleton {
+  display:flex;
+  min-height:65px;
+  align-items:center;
+  gap:8px;
+  padding:5px;
+  border-radius:5px;
+  background:#171717;
+}
+.anime-home-side-skeleton>i {
+  width:44px;
+  height:56px;
+  flex:0 0 auto;
+  border-radius:3px;
+  background:#202020;
+}
+.anime-home-side-skeleton>span {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  gap:6px;
+}
+.anime-home-side-skeleton>span>b {
+  height:5px;
+  border-radius:5px;
+  background:#242424;
+}
+.anime-home-side-skeleton>span>b:nth-child(2) { width:75%; }
+.anime-home-side-skeleton>span>b:nth-child(3) { width:48%; }
+.anime-home-side-skeleton__more {
+  height:25px;
+  border-radius:4px;
+  background:#1c1c1c;
+}
+.anime-home-skeleton-grid,
+.anime-home-side-skeletons { animation:miruro-shimmer 1.6s linear infinite; }
+
+.miruro-footer { margin-top:16px; }
+@media (max-width:1180px) {
+  .anime-home__below--miruro { grid-template-columns:minmax(0,1fr) 245px; gap:18px; }
+  .anime-home-episodes-grid,.anime-home-skeleton-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px 16px; }
+  .miruro-watch-layout { grid-template-columns:minmax(0,1fr) 285px; }
+  .miruro-detail-lower { grid-template-columns:225px minmax(0,1fr); }
+}
+@media (max-width:900px) {
+  .miruro-detail-page { width:calc(100% - 50px); }
+  .miruro-detail-hero { grid-template-columns:145px minmax(0,1fr); gap:20px; }
+  .miruro-detail-hero__poster { max-width:145px; }
+  .miruro-detail-episode-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .miruro-detail-lower { grid-template-columns:205px minmax(0,1fr); gap:15px; }
+  .miruro-watch-layout { grid-template-columns:minmax(0,1fr) 250px; gap:13px; }
+  .miruro-watch-side-item__poster { width:43px; height:57px; flex-basis:43px; }
+  .anime-home__below--miruro { grid-template-columns:minmax(0,1fr) 235px; padding-left:54px; }
+}
+@media (max-width:720px) {
+  .miruro-detail-page,.miruro-watch-page { width:100%; margin:0; padding-top:55px; padding-bottom:65px; }
+  .miruro-detail-hero {
+    grid-template-columns:104px minmax(0,1fr);
+    align-items:start;
+    gap:13px;
+    min-height:0;
+    padding:18px 14px 22px;
+    background-position:62% center;
+  }
+  .miruro-detail-hero__poster { max-width:104px; }
+  .miruro-detail-hero__copy h1 { font-size:22px; }
+  .miruro-detail-hero__metadata { gap:6px; margin-top:9px; }
+  .miruro-detail-hero__metadata>span { font-size:8px; }
+  .miruro-detail-hero__actions { flex-wrap:wrap; margin-top:10px; }
+  .miruro-action-primary,.miruro-action-secondary { min-height:31px; padding:0 8px; font-size:8px; }
+  .miruro-detail-synopsis { margin-top:11px; }
+  .miruro-detail-synopsis>p { font-size:9px; -webkit-line-clamp:3; }
+  .miruro-detail-episodes { padding:11px 13px 14px; }
+  .miruro-detail-episode-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .miruro-detail-lower { grid-template-columns:1fr; gap:12px; padding:9px 13px 0; }
+  .miruro-detail-related-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .miruro-detail-more { margin-top:20px; padding:0 13px; }
+  .miruro-detail-more-track { grid-auto-columns:100px; }
+  .miruro-detail-footnote { flex-direction:column; margin:18px 13px 0; }
+  .miruro-watch-page { padding:55px 9px 65px; }
+  .miruro-watch-layout { grid-template-columns:1fr; gap:13px; }
+  .miruro-watch-primary { gap:10px; }
+  .miruro-player-frame { min-height:190px; }
+  .miruro-watch-titlebar { align-items:flex-start; flex-direction:column; gap:9px; }
+  .miruro-watch-titlebar h1 { font-size:16px; }
+  .miruro-watch-titlebar__controls { width:100%; justify-content:flex-end; }
+  .miruro-watch-sidebar { position:static; }
+  .miruro-watch-community__empty { flex-wrap:wrap; }
+  .miruro-watch-community__empty>a { margin-left:45px; }
+  .miruro-watch-footer-note { flex-direction:column; margin-top:14px; }
+  .miruro-watch-queue-panel { max-height:none; }
+  .miruro-watch-queue { max-height:300px; }
+  .anime-home__below--miruro { grid-template-columns:1fr; gap:18px; padding:12px 14px 78px; }
+  .anime-home-episodes-grid,.anime-home-skeleton-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 10px; }
+}
+@media (max-width:480px) {
+  .miruro-detail-hero { grid-template-columns:88px minmax(0,1fr); gap:10px; }
+  .miruro-detail-hero__poster { max-width:88px; }
+  .miruro-detail-hero__copy h1 { font-size:19px; }
+  .miruro-detail-hero__native { font-size:9px; }
+  .miruro-detail-episode-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .miruro-detail-related-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .miruro-watch-series-summary { grid-template-columns:44px minmax(0,1fr); gap:8px; padding:9px; }
+  .miruro-watch-series-summary__poster { width:44px; height:62px; }
+  .miruro-watch-series-summary__title { align-items:flex-start; }
+  .miruro-watch-series-summary__title button { min-height:25px; padding:0 6px; font-size:7px; }
+  .miruro-watch-series-summary__content>p { -webkit-line-clamp:3; }
+  .miruro-watch-language button { min-width:32px; padding:0 6px; }
+  .miruro-watch-server select { max-width:85px; }
+  .anime-home-episodes-grid,.anime-home-skeleton-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
