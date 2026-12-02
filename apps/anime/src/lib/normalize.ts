@@ -172,6 +172,7 @@ export function normalizeLatestEpisodeFeed(payload: unknown): AnimeEpisodeFeed {
       id, route, title, episodeNumber,
       ...(nativeTitle ? { nativeTitle } : {}),
       ...(romajiTitle ? { romajiTitle } : {}),
+      ...(text(item.malId) ? { malId: text(item.malId) } : {}),
       subtractedEpisodeNumber: number(item.subtractedEpisodeNumber),
       episodeDate: text(item.episodeDate),
       coverImage: image(item.coverImage) ?? image(item.poster),
