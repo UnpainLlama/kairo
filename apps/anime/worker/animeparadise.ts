@@ -331,7 +331,7 @@ async function handleEpisodesForAnime(
   return json({
     success: true,
     data: {
-      provider: media ? "animeparadise" : "zokoanime",
+      provider: malId ? "zokoanime" : "animeparadise",
       episodeProvider,
       malId: malId ?? null,
       providerTitle: media?.title ?? null,
