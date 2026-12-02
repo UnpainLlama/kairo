@@ -286,17 +286,19 @@ async function handleEpisodesForAnime(
     const offset = (page - 1) * perPage;
     const pageItems = aniZipPage.episodes.slice(offset, offset + perPage);
     hasNextPage = offset + pageItems.length < aniZipPage.episodes.length;
+    const tenraiByNumber = new Map((tenraiPage?.episodes ?? []).map((item) => [item.number, item]));
     episodes = pageItems.map((episode) => {
       const playbackEpisode = animeParadiseByNumber.get(episode.number);
+      const fallback = tenraiByNumber.get(episode.number);
       return {
         id: "anizip-episode-" + episode.id,
         number: episode.number,
-        title: episode.title,
-        ...(episode.titleJapanese ? { titleJapanese: episode.titleJapanese } : {}),
-        ...(episode.synopsis ? { synopsis: episode.synopsis } : {}),
-        ...(episode.imageUrl ? { imageUrl: episode.imageUrl } : {}),
-        ...(episode.aired ? { aired: episode.aired } : {}),
-        ...(episode.durationSeconds !== undefined ? { durationSeconds: episode.durationSeconds } : {}),
+        title: episode.title || fallback?.title || "Episode " + episode.number,
+        ...((episode.titleJapanese || fallback?.titleJapanese) ? { titleJapanese: episode.titleJapanese ?? fallback?.titleJapanese } : {}),
+        ...((episode.synopsis || fallback?.synopsis) ? { synopsis: episode.synopsis ?? fallback?.synopsis } : {}),
+        ...((episode.imageUrl || fallback?.imageUrl) ? { imageUrl: episode.imageUrl ?? fallback?.imageUrl } : {}),
+        ...((episode.aired || fallback?.aired) ? { aired: episode.aired ?? fallback?.aired } : {}),
+        ...((episode.durationSeconds ?? fallback?.durationSeconds) !== undefined ? { durationSeconds: episode.durationSeconds ?? fallback?.durationSeconds } : {}),
         ...(playbackEpisode ? { animeParadiseEpisodeId: playbackEpisode.id } : {}),
         availableLanguages: malId ? ["sub", "hsub", "dub"] : ["sub"],
       };
