@@ -73,7 +73,7 @@ export default {
           playbackProvider: "zokoanime",
           additionalPlaybackProvider: "animeparadise",
           playbackIdNamespace: "animeschedule-mal-id",
-          episodeMetadataProvider: "tenrai-with-animeschedule-count-fallback",
+          episodeMetadataProvider: "anizip-tenrai-animeschedule-count-fallback",
           legacyCatalogueProvider: "kitsu",
           legacyPlaybackProvider: "miruro",
           miruroConfigured: Boolean(env.MIRURO_API),

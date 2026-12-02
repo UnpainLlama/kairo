@@ -185,8 +185,8 @@ export function DetailPage() {
             {episodeRequest.loading ? "Loading episodes…" : "Load more episodes"}<ChevronDown size={13} />
           </button>}
           <p className="miruro-detail-episode-source">
-            Episode metadata {str(episodeData?.episodeProvider) === "tenrai" ? "by Tenrai" : str(episodeData?.episodeProvider) === "animeschedule" ? "from AnimeSchedule's episode count" : "from AnimeParadise"}
-            {episodeData?.episodeProvider === "tenrai" ? " · episode artwork and synopses appear when available" : ""}
+            Episode metadata {str(episodeData?.episodeProvider) === "anizip" ? "by AniZip" : str(episodeData?.episodeProvider) === "tenrai" ? "by Tenrai" : str(episodeData?.episodeProvider) === "animeschedule" ? "from AnimeSchedule's episode count" : "from AnimeParadise"}
+            {(episodeData?.episodeProvider === "anizip" || episodeData?.episodeProvider === "tenrai") ? " · episode artwork and synopses appear when available" : ""}
           </p>
         </section>
 

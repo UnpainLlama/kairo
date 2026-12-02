@@ -65,7 +65,7 @@ describe("Anime Worker canonical-host redirect", () => {
       playbackProvider: "zokoanime",
       additionalPlaybackProvider: "animeparadise",
       playbackIdNamespace: "animeschedule-mal-id",
-      episodeMetadataProvider: "tenrai-with-animeschedule-count-fallback",
+      episodeMetadataProvider: "anizip-tenrai-animeschedule-count-fallback",
     });
     expect(JSON.stringify(payload)).not.toContain("schedule-test-token");
     expect(JSON.stringify(payload)).not.toContain("tmdb-test-token");
