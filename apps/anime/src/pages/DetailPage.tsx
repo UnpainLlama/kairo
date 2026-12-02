@@ -28,22 +28,45 @@ export function DetailPage() {
 
   const request = useAnimeData<unknown>(detailPath);
   const anime = useMemo(() => normalizeAnimeDetail(request.data), [request.data]);
-  const episodePath = anime
-    ? legacyKitsuId
+  const [episodePage, setEpisodePage] = useState(1);
+  const [showAllEpisodes, setShowAllEpisodes] = useState(false);
+  const episodeBasePath = !anime
+    ? null
+    : legacyKitsuId
       ? "/episodes/" + encodeURIComponent(id)
-      : "/episodes/animeschedule/" + encodeURIComponent(id)
-    : null;
+      : "/episodes/animeschedule/" + encodeURIComponent(id);
+  const episodePath = episodeBasePath ? episodeBasePath + "?page=" + episodePage : null;
   const episodeRequest = useAnimeData<unknown>(episodePath);
   const episodeData = row(episodeRequest.data);
-  const providerEpisodes = useMemo(() => Array.isArray(episodeData?.episodes)
+  const currentEpisodePage = useMemo(() => Array.isArray(episodeData?.episodes)
     ? episodeData.episodes.map(row).filter((item): item is Row => item !== null)
     : [], [episodeData?.episodes]);
-  const providerMaxEpisode = providerEpisodes.reduce((maximum, item) => {
+  const [loadedEpisodes, setLoadedEpisodes] = useState<Row[]>([]);
+  useEffect(() => {
+    setEpisodePage(1);
+    setShowAllEpisodes(false);
+    setLoadedEpisodes([]);
+  }, [anime?.id]);
+  useEffect(() => {
+    if (!episodeData || !Array.isArray(episodeData.episodes)) return;
+    setLoadedEpisodes((previous) => {
+      const base = episodePage === 1 ? [] : previous;
+      const byNumber = new Map(base.map((item) => [Number(item.number), item]));
+      for (const item of currentEpisodePage) byNumber.set(Number(item.number), item);
+      return [...byNumber.values()].sort((a, b) => Number(a.number) - Number(b.number));
+    });
+  }, [episodeData, currentEpisodePage, episodePage]);
+  const providerMaxEpisode = loadedEpisodes.reduce((maximum, item) => {
     const number = Number(item.number);
     return Number.isSafeInteger(number) && number > maximum ? number : maximum;
   }, 0);
-  const episodeCount = Math.min(500, Math.max(Math.floor(anime?.episodes ?? 0), providerMaxEpisode));
-  const [showAllEpisodes, setShowAllEpisodes] = useState(false);
+  const apiEpisodeTotal = Number(episodeData?.total);
+  const episodeCount = Math.min(100_000, Math.max(
+    Number.isFinite(apiEpisodeTotal) && apiEpisodeTotal > 0 ? apiEpisodeTotal : 0,
+    Math.floor(anime?.episodes ?? 0),
+    providerMaxEpisode,
+  ));
+  const episodeHasNextPage = episodeData?.hasNextPage === true;
   const [saved, setSaved] = useState(false);
   const relatedGenre = anime?.genres[0];
   const moreLikeGenre = anime?.genres[1] ?? anime?.genres[0];
@@ -87,16 +110,7 @@ export function DetailPage() {
   if (anime?.popularity) facts.push(["Popularity", anime.popularity.toLocaleString() + " users"]);
   if (anime?.studios.length) facts.push(["Studios", anime.studios.join(", ")]);
 
-  const showEpisodes = showAllEpisodes ? episodeCount : Math.min(episodeCount, 8);
-  const episodeRows = Array.from({ length: showEpisodes }, (_, index) => {
-    const number = index + 1;
-    const match = providerEpisodes.find((item) => Number(item.number) === number);
-    return {
-      id: str(match?.id) || "episode-" + number,
-      number,
-      title: str(match?.title) || "Episode " + number,
-    };
-  });
+  const episodeRows = showAllEpisodes ? loadedEpisodes : loadedEpisodes.slice(0, 8);
 
   function saveAnime() {
     if (!anime) return;
@@ -142,23 +156,38 @@ export function DetailPage() {
             <h2>Episodes</h2>
             <span>{episodeCount || "—"} {episodeCount === 1 ? "episode" : "episodes"}</span>
           </div>
-          <RequestState loading={episodeRequest.loading && !anime.malId && episodeCount === 0} error={!anime.malId ? episodeRequest.error : null} />
+          <RequestState loading={episodeRequest.loading && loadedEpisodes.length === 0} error={episodeRequest.error} />
           {episodeRows.length ? <div className="miruro-detail-episode-grid">
-            {episodeRows.map((episode) => (
-              <Link to={"/watch/" + encodeURIComponent(anime.id) + "/" + episode.number} className="miruro-detail-episode" key={episode.id}>
+            {episodeRows.map((episode) => {
+              const number = Number(episode.number);
+              const safeNumber = Number.isSafeInteger(number) && number > 0 ? number : 0;
+              const title = str(episode.title) || "Episode " + safeNumber;
+              const synopsis = str(episode.synopsis);
+              const image = str(episode.imageUrl) || anime.bannerImage || anime.coverImage;
+              return <Link to={"/watch/" + encodeURIComponent(anime.id) + "/" + safeNumber} className="miruro-detail-episode" key={str(episode.id) || safeNumber}>
                 <span className="miruro-detail-episode__art">
-                  {anime.bannerImage || anime.coverImage ? <img src={anime.bannerImage || anime.coverImage} alt="" loading="lazy" /> : null}
-                  <b>EP {episode.number}</b>
+                  {image ? <img src={image} alt={title + " still"} loading="lazy" /> : null}
+                  <b>EP {safeNumber}</b>
                   <i><Play size={15} fill="currentColor" /></i>
-                  {anime.duration && <small>{anime.duration}m</small>}
+                  {Number(episode.durationSeconds) > 0
+                    ? <small>{Math.round(Number(episode.durationSeconds) / 60)}m</small>
+                    : anime.duration ? <small>{anime.duration}m</small> : null}
                 </span>
-                <strong>{episode.title}</strong>
-              </Link>
-            ))}
-          </div> : <p className="miruro-detail-empty">Episode information is not available for this title yet.</p>}
+                <strong>{title}</strong>
+                {synopsis && <small className="miruro-detail-episode__description">{stripHtml(synopsis)}</small>}
+              </Link>;
+            })}
+          </div> : <p className="miruro-detail-empty">{episodeCount > 0 ? "Episode list is loading or unavailable from the metadata providers." : "Episode information is not available for this title yet."}</p>}
           {episodeCount > 8 && <button className="miruro-detail-show-all" type="button" onClick={() => setShowAllEpisodes((value) => !value)}>
-            {showAllEpisodes ? "Show fewer episodes" : "Show all " + episodeCount + " episodes"}<ChevronDown size={13} />
+            {showAllEpisodes ? "Show fewer episodes" : "Show all available episodes"}<ChevronDown size={13} />
           </button>}
+          {showAllEpisodes && episodeHasNextPage && <button className="miruro-detail-show-all" type="button" disabled={episodeRequest.loading} onClick={() => setEpisodePage((value) => value + 1)}>
+            {episodeRequest.loading ? "Loading episodes…" : "Load more episodes"}<ChevronDown size={13} />
+          </button>}
+          <p className="miruro-detail-episode-source">
+            Episode metadata {str(episodeData?.episodeProvider) === "tenrai" ? "by Tenrai" : str(episodeData?.episodeProvider) === "animeschedule" ? "from AnimeSchedule's episode count" : "from AnimeParadise"}
+            {episodeData?.episodeProvider === "tenrai" ? " · episode artwork and synopses appear when available" : ""}
+          </p>
         </section>
 
         <div className="miruro-detail-lower">

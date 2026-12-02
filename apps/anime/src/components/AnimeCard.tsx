@@ -24,6 +24,7 @@ export function AnimeCard({ anime, compact = false, layout = "poster" }: {
         <span className="anime-row-card__poster"><PosterImage anime={anime} /></span>
         <span className="anime-row-card__content">
           <strong>{anime.title}</strong>
+          {anime.nativeTitle && anime.nativeTitle !== anime.title && <small className="anime-row-card__native-title">{anime.nativeTitle}</small>}
           <span className="anime-row-card__facts">
             <i className={"anime-status-dot " + statusTone(anime.status)} />
             {anime.score !== undefined && <span>★ {Math.round(anime.score)}%</span>}
@@ -46,6 +47,7 @@ export function AnimeCard({ anime, compact = false, layout = "poster" }: {
       <div className="anime-card__meta">
         <span className="anime-card__facts">{facts.map((fact) => <i key={String(fact)}>{fact}</i>)}</span>
         <strong title={anime.title}><i className={"anime-status-dot " + statusTone(anime.status)} />{anime.title}</strong>
+        {anime.nativeTitle && anime.nativeTitle !== anime.title && <small className="anime-card__native-title">{anime.nativeTitle}</small>}
       </div>
     </Link>
   );

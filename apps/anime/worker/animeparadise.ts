@@ -1,5 +1,6 @@
 import { getKitsuAnimeForPlayback } from "./kitsu";
 import { getAnimeScheduleAnimeByRoute, type AnimeScheduleEnv } from "./animeschedule";
+import { getTenraiEpisodes } from "./tenrai";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -8,8 +9,12 @@ const STREAM_BASE = "https://stream.animeparadise.moe";
 const REQUEST_TIMEOUT_MS = 12_000;
 const USER_AGENT = "Mozilla/5.0 (compatible; KairoAnime/0.1; +https://github.com/UnpainLlama/kairo)";
 const MEDIA_CACHE_TTL_MS = 30 * 60 * 1000;
+const EPISODE_CACHE_TTL_MS = 30 * 60 * 1000;
 const mediaCache = new Map<string, { value: ProviderMedia; expiresAt: number }>();
 const pendingMedia = new Map<string, Promise<ProviderMedia | null>>();
+type AnimeParadiseEpisode = { id: string; number: number; title: string; availableLanguages: string[] };
+const episodeCache = new Map<string, { value: AnimeParadiseEpisode[]; expiresAt: number }>();
+const pendingEpisodes = new Map<string, Promise<AnimeParadiseEpisode[]>>();
 
 type ProviderMedia = {
   id: string;
@@ -203,68 +208,161 @@ async function findAnimeParadiseMedia(kitsuId: string, anime: JsonRecord): Promi
   }
 }
 
+async function getAnimeParadiseEpisodes(
+  cacheId: string,
+  media: ProviderMedia,
+): Promise<AnimeParadiseEpisode[]> {
+  const key = cacheId + ":" + media.id;
+  const cached = episodeCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  if (cached) episodeCache.delete(key);
+  const pending = pendingEpisodes.get(key);
+  if (pending) return pending;
+
+  const lookup = (async () => {
+    const url = new URL(`/anime/${encodeURIComponent(media.id)}/episode`, API_BASE);
+    const response = await requestJson(url);
+    if (response.status < 200 || response.status >= 300) return [];
+    const episodes = animeParadiseRows(response.payload).map((item) => {
+      const id = string(item.uid) ?? string(item._id) ?? string(item.id);
+      const number = positiveNumber(item.number) ?? positiveNumber(item.episodeNumber);
+      if (!id || !number || !/^[a-z0-9._:-]{1,180}$/i.test(id)) return null;
+      return {
+        id,
+        number,
+        title: string(item.title) ?? `Episode ${number}`,
+        availableLanguages: ["sub"],
+      };
+    }).filter((item): item is AnimeParadiseEpisode => item !== null)
+      .sort((a, b) => a.number - b.number);
+    episodeCache.set(key, { value: episodes, expiresAt: Date.now() + EPISODE_CACHE_TTL_MS });
+    if (episodeCache.size > 150) {
+      const oldest = episodeCache.keys().next().value;
+      if (oldest) episodeCache.delete(oldest);
+    }
+    return episodes;
+  })();
+
+  pendingEpisodes.set(key, lookup);
+  try {
+    return await lookup;
+  } finally {
+    pendingEpisodes.delete(key);
+  }
+}
+
 async function handleEpisodesForAnime(
   cacheId: string,
   anime: JsonRecord,
   identifiers: { kitsuId?: string; animeScheduleRoute?: string },
+  requestedPage = 1,
 ): Promise<Response> {
-  const media = await findAnimeParadiseMedia(cacheId, anime);
-  if (!media) {
-    return error(404, "ANIMEPARADISE_NO_MATCH", "No sufficiently close AnimeParadise title match was found.");
-  }
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(20_000, requestedPage) : 1;
+  const malId = string(anime.malId);
+  const [tenraiPage, media] = await Promise.all([
+    malId ? getTenraiEpisodes(malId, page) : Promise.resolve(null),
+    findAnimeParadiseMedia(cacheId, anime),
+  ]);
+  const animeParadiseEpisodes = media ? await getAnimeParadiseEpisodes(cacheId, media) : [];
+  const animeParadiseByNumber = new Map(animeParadiseEpisodes.map((item) => [item.number, item]));
 
-  const url = new URL(`/anime/${encodeURIComponent(media.id)}/episode`, API_BASE);
-  const response = await requestJson(url);
-  if (response.status < 200 || response.status >= 300) {
-    return error(502, "ANIMEPARADISE_EPISODES_UNAVAILABLE", "AnimeParadise could not return an episode list.");
-  }
+  const totalFromAnimeSchedule = positiveNumber(anime.episodes);
+  const totalFromAnimeParadise = animeParadiseEpisodes.length
+    ? Math.max(...animeParadiseEpisodes.map((item) => item.number))
+    : undefined;
+  const total = tenraiPage?.total ?? totalFromAnimeSchedule ?? totalFromAnimeParadise;
 
-  const episodes = animeParadiseRows(response.payload).map((item) => {
-    const id = string(item.uid) ?? string(item._id) ?? string(item.id);
-    const number = positiveNumber(item.number) ?? positiveNumber(item.episodeNumber);
-    if (!id || !number || !/^[a-z0-9._:-]{1,180}$/i.test(id)) return null;
-    return {
-      id,
-      number,
-      title: string(item.title) ?? `Episode ${number}`,
-      availableLanguages: ["sub"],
-    };
-  }).filter((item): item is NonNullable<typeof item> => item !== null)
-    .sort((a, b) => a.number - b.number);
+  let episodes: Array<Record<string, unknown>>;
+  let episodeProvider: "tenrai" | "animeparadise" | "animeschedule";
+  let hasNextPage = false;
+  let perPage = 100;
 
-  if (episodes.length === 0) {
-    return error(404, "ANIMEPARADISE_NO_EPISODES", "AnimeParadise did not return episodes for the matched title.");
+  if (tenraiPage?.episodes.length) {
+    episodeProvider = "tenrai";
+    hasNextPage = tenraiPage.hasNextPage;
+    perPage = tenraiPage.perPage;
+    episodes = tenraiPage.episodes.map((episode) => {
+      const playbackEpisode = animeParadiseByNumber.get(episode.number);
+      return {
+        id: "mal-episode-" + episode.id,
+        number: episode.number,
+        title: episode.title,
+        ...(episode.titleJapanese ? { titleJapanese: episode.titleJapanese } : {}),
+        ...(episode.titleRomanji ? { titleRomanji: episode.titleRomanji } : {}),
+        ...(episode.synopsis ? { synopsis: episode.synopsis } : {}),
+        ...(episode.imageUrl ? { imageUrl: episode.imageUrl } : {}),
+        ...(episode.aired ? { aired: episode.aired } : {}),
+        ...(episode.score !== undefined ? { score: episode.score } : {}),
+        ...(episode.durationSeconds !== undefined ? { durationSeconds: episode.durationSeconds } : {}),
+        ...(episode.filler !== undefined ? { filler: episode.filler } : {}),
+        ...(episode.recap !== undefined ? { recap: episode.recap } : {}),
+        ...(playbackEpisode ? { animeParadiseEpisodeId: playbackEpisode.id } : {}),
+        availableLanguages: malId ? ["sub", "dub"] : ["sub"],
+      };
+    });
+  } else if (animeParadiseEpisodes.length) {
+    episodeProvider = "animeparadise";
+    perPage = 100;
+    const offset = (page - 1) * perPage;
+    episodes = animeParadiseEpisodes.slice(offset, offset + perPage).map((item) => ({
+      ...item,
+      animeParadiseEpisodeId: item.id,
+    }));
+    hasNextPage = offset + episodes.length < animeParadiseEpisodes.length;
+  } else if (totalFromAnimeSchedule) {
+    episodeProvider = "animeschedule";
+    perPage = 100;
+    const offset = (page - 1) * perPage;
+    const end = Math.min(totalFromAnimeSchedule, offset + perPage);
+    episodes = Array.from({ length: Math.max(0, end - offset) }, (_, index) => {
+      const number = offset + index + 1;
+      return {
+        id: "schedule-episode-" + number,
+        number,
+        title: "Episode " + number,
+        availableLanguages: malId ? ["sub", "dub"] : [],
+      };
+    });
+    hasNextPage = end < totalFromAnimeSchedule;
+  } else {
+    return error(404, "EPISODES_NOT_AVAILABLE", "No episode metadata is available from AnimeSchedule, Tenrai or AnimeParadise for this title.");
   }
 
   return json({
     success: true,
     data: {
-      provider: "animeparadise",
-      providerTitle: media.title,
-      mediaId: media.id,
-      matchedTitleScore: Math.round(media.similarity * 100),
+      provider: malId ? "zokoanime" : "animeparadise",
+      episodeProvider,
+      malId: malId ?? null,
+      providerTitle: media?.title ?? null,
+      mediaId: media?.id ?? null,
+      matchedTitleScore: media ? Math.round(media.similarity * 100) : null,
       ...(identifiers.kitsuId ? { kitsuId: identifiers.kitsuId } : {}),
       ...(identifiers.animeScheduleRoute ? { animeScheduleRoute: identifiers.animeScheduleRoute } : {}),
       mappingSource: string(anime.mappingSource) ?? "unmapped",
+      page: tenraiPage?.page ?? page,
+      perPage,
+      total: total ?? episodes.length,
+      hasNextPage,
       episodes,
     },
-  }, 200, 30);
+  }, 200, 300);
 }
 
-async function handleEpisodes(kitsuId: string): Promise<Response> {
+async function handleEpisodes(kitsuId: string, page = 1): Promise<Response> {
   const anime = await getKitsuAnimeForPlayback(kitsuId);
   if (!anime) return error(404, "KITSU_NOT_FOUND", "This Kitsu anime could not be loaded for playback.");
-  return handleEpisodesForAnime("kitsu:" + kitsuId, anime, { kitsuId });
+  return handleEpisodesForAnime("kitsu:" + kitsuId, anime, { kitsuId }, page);
 }
 
-async function handleAnimeScheduleEpisodes(route: string, env: AnimeScheduleEnv): Promise<Response> {
+async function handleAnimeScheduleEpisodes(route: string, env: AnimeScheduleEnv, page = 1): Promise<Response> {
   const anime = await getAnimeScheduleAnimeByRoute(route, env);
   if (!anime) return error(404, "ANIMESCHEDULE_NOT_FOUND", "This AnimeSchedule anime could not be loaded for playback.");
   const kitsuId = string(anime.kitsuId);
   return handleEpisodesForAnime("animeschedule:" + route, anime, {
     animeScheduleRoute: route,
     ...(kitsuId ? { kitsuId } : {}),
-  });
+  }, page);
 }
 
 async function handleStream(request: Request): Promise<Response> {
@@ -421,10 +519,10 @@ export async function handleAnimeParadiseRequest(request: Request, env?: AnimeSc
   if (request.method !== "GET") return error(405, "METHOD_NOT_ALLOWED", "Anime API endpoints only accept GET requests.");
 
   const animeScheduleEpisodesMatch = url.pathname.match(/^\/api\/anime\/episodes\/animeschedule\/([a-z0-9][a-z0-9-]{0,119})\/?$/i);
-  if (animeScheduleEpisodesMatch && env) return handleAnimeScheduleEpisodes(animeScheduleEpisodesMatch[1]!, env);
+  if (animeScheduleEpisodesMatch && env) return handleAnimeScheduleEpisodes(animeScheduleEpisodesMatch[1]!, env, Number(url.searchParams.get("page") ?? "1"));
 
   const episodesMatch = url.pathname.match(/^\/api\/anime\/episodes\/(\d+)\/?$/);
-  if (episodesMatch) return handleEpisodes(episodesMatch[1]);
+  if (episodesMatch) return handleEpisodes(episodesMatch[1]!, Number(url.searchParams.get("page") ?? "1"));
 
   if (url.pathname === "/api/anime/stream"
     && url.searchParams.get("provider") === "animeparadise") return handleStream(request);

@@ -23,6 +23,17 @@ describe("Miruro response normalization", () => {
     });
   });
 
+  it("prefers Romaji over a Japanese userPreferred title when English is unavailable", () => {
+    expect(normalizeAnime({
+      id: "naruto",
+      title: { userPreferred: "ナルト", romaji: "NARUTO", native: "ナルト" },
+    })).toMatchObject({
+      title: "NARUTO",
+      romajiTitle: "NARUTO",
+      nativeTitle: "ナルト",
+    });
+  });
+
   it("normalizes external metadata and keeps the Miruro compatibility mapping separate", () => {
     expect(normalizeAnime({
       id: "11",
@@ -91,7 +102,7 @@ describe("Miruro response normalization", () => {
       totalPages: 2,
       hasNextPage: false,
       episodes: [{
-        id: "one-piece", route: "one-piece", title: "One Piece",
+        id: "one-piece", route: "one-piece", title: "One Piece", malId: "21",
         episodeNumber: 1150, episodeDate: "2026-12-01T19:00:00+02:00",
         airType: "sub", format: "TV", year: 1999, averageScore: 86.4,
         coverImage: "https://img.example/one-piece.jpg",
@@ -101,7 +112,7 @@ describe("Miruro response normalization", () => {
       airType: "sub", page: 2, perPage: 12, total: 13, totalPages: 2,
       hasNextPage: false,
       episodes: [{
-        route: "one-piece", episodeNumber: 1150, airType: "sub",
+        route: "one-piece", malId: "21", episodeNumber: 1150, airType: "sub",
         format: "TV", year: 1999, averageScore: 86.4,
       }],
     });
@@ -113,6 +124,21 @@ describe("Miruro response normalization", () => {
     });
     expect(dub.airType).toBe("dub");
     expect(dub.episodes[0]).toMatchObject({ route: "frieren", episodeNumber: 4, airType: "dub" });
+  });
+
+  it("prefers English timetable names and retains Japanese names separately", () => {
+    expect(normalizeLatestEpisodeFeed({
+      airType: "sub",
+      episodes: [{
+        id: "naruto", route: "naruto",
+        title: "ナルト", english: "Naruto", romaji: "NARUTO", native: "ナルト",
+        episodeNumber: 1, airType: "sub",
+      }],
+    }).episodes[0]).toMatchObject({
+      title: "Naruto",
+      romajiTitle: "NARUTO",
+      nativeTitle: "ナルト",
+    });
   });
 
   it("strips markup from provider descriptions before rendering", () => {

@@ -138,7 +138,12 @@ function normalizeAnime(value: unknown): JsonRecord | null {
   const stats = record(anime.stats);
   const websites = record(anime.websites);
   const season = record(anime.season);
-  const title = string(anime.title) ?? string(names.english) ?? string(names.romaji) ?? string(names.native);
+  const englishTitle = string(names.english);
+  const romajiTitle = string(names.romaji);
+  const nativeTitle = string(names.native);
+  // AnimeSchedule's top-level title is a preferred display label and can be
+  // Japanese. Prefer the explicit English name, then Romaji, before using it.
+  const title = englishTitle ?? romajiTitle ?? string(anime.title) ?? nativeTitle;
   if (!route || !title || !/^[a-z0-9][a-z0-9-]{0,119}$/i.test(route)) return null;
 
   return {
@@ -151,13 +156,13 @@ function normalizeAnime(value: unknown): JsonRecord | null {
     kitsuId: externalId(websites.kitsu, "kitsu"),
     mappingSource: "animeschedule",
     title: {
-      english: string(names.english) ?? title,
-      romaji: string(names.romaji),
-      native: string(names.native),
+      ...(englishTitle ? { english: englishTitle } : {}),
+      ...(romajiTitle ? { romaji: romajiTitle } : {}),
+      ...(nativeTitle ? { native: nativeTitle } : {}),
       userPreferred: title,
     },
-    romajiTitle: string(names.romaji),
-    nativeTitle: string(names.native),
+    romajiTitle,
+    nativeTitle,
     coverImage: imageUrl(anime.imageVersionRoute),
     bannerImage: imageUrl(anime.bannerImage),
     description: string(anime.description),
@@ -520,10 +525,17 @@ function recentIsoWeeks(count: number): Array<{ year: number; week: number }> {
 
 function normalizeTimetableItem(value: unknown): JsonRecord {
   const item = record(value);
+  const englishTitle = string(item.english);
+  const romajiTitle = string(item.romaji);
+  const nativeTitle = string(item.native);
+  const title = englishTitle ?? romajiTitle ?? string(item.title) ?? nativeTitle ?? "Untitled anime";
   return {
     id: string(item.route) ?? "",
     route: string(item.route) ?? "",
-    title: string(item.title) ?? string(item.english) ?? string(item.romaji) ?? "Untitled anime",
+    title,
+    ...(englishTitle ? { englishTitle } : {}),
+    ...(romajiTitle ? { romajiTitle } : {}),
+    ...(nativeTitle ? { nativeTitle } : {}),
     romaji: string(item.romaji),
     english: string(item.english),
     native: string(item.native),

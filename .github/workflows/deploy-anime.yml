@@ -101,7 +101,7 @@ jobs:
           url="https://anime.unpainllama.workers.dev"
           for attempt in 1 2 3 4 5 6; do
             code=$(curl --silent --show-error -o body.json -w '%{http_code}' "$url/api/health" || true)
-            if [ "$code" = "200" ] && jq -e '.success == true and .data.service == "kairo-anime" and .data.catalogueProvider == "animeschedule" and .data.animeScheduleConfigured == true and .data.animeScheduleEnabled == true and .data.countryOfOriginProvider == "not-provided-by-animeschedule" and .data.countryOfOriginPolicy == "unknown-allowed; exclude-explicit-non-jp-and-donghua-only" and .data.latestEpisodesProvider == "animeschedule-sub-dub-timetables" and .data.heroArtworkProvider == "tmdb"' body.json >/dev/null; then
+            if [ "$code" = "200" ] && jq -e '.success == true and .data.service == "kairo-anime" and .data.catalogueProvider == "animeschedule" and .data.animeScheduleConfigured == true and .data.animeScheduleEnabled == true and .data.countryOfOriginProvider == "not-provided-by-animeschedule" and .data.countryOfOriginPolicy == "unknown-allowed; exclude-explicit-non-jp-and-donghua-only" and .data.latestEpisodesProvider == "animeschedule-sub-dub-timetables" and .data.heroArtworkProvider == "tmdb" and .data.playbackProvider == "zokoanime" and .data.additionalPlaybackProvider == "animeparadise" and .data.episodeMetadataProvider == "tenrai-with-animeschedule-count-fallback"' body.json >/dev/null; then
               echo "Anime Worker health check passed: $url"
               cat body.json
               if ! jq -e '.data.tmdbConfigured == true' body.json >/dev/null; then

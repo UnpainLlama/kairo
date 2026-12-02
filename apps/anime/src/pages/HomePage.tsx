@@ -37,6 +37,7 @@ function SidePanel({ title, items, loading, to, icon: Icon }: {
             </span>
             <span className="anime-side-item__copy">
               <strong><i className={"anime-status-dot " + tone} />{anime.title}</strong>
+              {anime.nativeTitle && anime.nativeTitle !== anime.title && <small className="anime-side-item__native">{anime.nativeTitle}</small>}
               <span className="anime-side-item__facts">
                 {anime.format && <i><Clapperboard size={9} />{anime.format}</i>}
                 {year && <i><CalendarDays size={9} />{year}</i>}
@@ -67,9 +68,9 @@ function episodeAge(value?: string): string {
 }
 
 function episodeDestination(episode: AnimeEpisodeRelease): string {
-  // AnimeParadise currently supplies subtitle episodes only. Dub updates open
-  // the title page instead of being misrepresented as playable by the sub-only player.
-  return episode.airType === "sub"
+  // ZokoAnime supports Sub, HSub and Dub when AnimeSchedule provides a MAL ID.
+  // Keep Dub cards on the title page only when no MAL playback identity exists.
+  return episode.airType === "sub" || Boolean(episode.malId)
     ? "/watch/" + encodeURIComponent(episode.route) + "/" + episode.episodeNumber
     : "/" + encodeURIComponent(episode.route);
 }
@@ -188,7 +189,7 @@ export function HomePage() {
               </nav>}
             </div>
           </div>
-          {episodeAirType === "dub" && <p className="anime-latest-episode-note">Dub releases are listed here. Current AnimeParadise playback is subtitle-only, so Dub cards open the title details.</p>}
+          {episodeAirType === "dub" && <p className="anime-latest-episode-note">Dub releases are listed here; use the anime details page to start playback when a MAL mapping is available.</p>}
           {!latestEpisodesRequest.loading && <RequestState loading={false} error={latestEpisodesRequest.error} empty={!latestEpisodesRequest.error && latestEpisodes.length === 0} emptyText={"No recently aired " + episodeAirType.toUpperCase() + " episodes were found."} />}
           {latestEpisodesRequest.loading && latestEpisodes.length === 0 && <div className="anime-home-latest-grid anime-home-episodes-grid anime-home-skeleton-grid" aria-label="Loading latest episodes">
             {Array.from({ length: 12 }, (_, index) => <div className="anime-home-skeleton-card" key={index}><span /><i /><i /><i /></div>)}
@@ -211,6 +212,7 @@ export function HomePage() {
                   {episode.year && <i>{episode.year}</i>}
                 </span>
                 <strong><i className={"anime-status-dot " + (episode.airType === "sub" ? "is-live" : "is-upcoming")} /><span>{episode.title}</span></strong>
+                {episode.nativeTitle && episode.nativeTitle !== episode.title && <small className="anime-latest-episode-card__native">{episode.nativeTitle}</small>}
               </Link>;
             })}
           </div>}

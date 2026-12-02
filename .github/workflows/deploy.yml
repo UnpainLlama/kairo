@@ -115,7 +115,7 @@ jobs:
             exit 1
           fi
           health_code=$(curl --silent --show-error -o anime-health.json -w '%{http_code}' "$URL/anime/api/health" || true)
-          if [ "$health_code" != "200" ] || ! jq -e '.success == true and .data.playbackProvider == "megavid" and .data.additionalPlaybackProvider == "animeparadise" and .data.playbackIdNamespace == "animeschedule-mal-id"' anime-health.json >/dev/null; then
+          if [ "$health_code" != "200" ] || ! jq -e '.success == true and .data.playbackProvider == "zokoanime" and .data.additionalPlaybackProvider == "animeparadise" and .data.playbackIdNamespace == "animeschedule-mal-id" and .data.episodeMetadataProvider == "tenrai-with-animeschedule-count-fallback"' anime-health.json >/dev/null; then
             echo "::error::The Anime Service Binding health route or provider configuration failed (HTTP $health_code)."
             cat anime-health.json || true
             exit 1

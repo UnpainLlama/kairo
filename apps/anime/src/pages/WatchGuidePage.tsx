@@ -7,7 +7,7 @@ import {
 import { useAnimeData } from "../hooks/useAnimeData";
 import { normalizeAnimeDetail, normalizeAnimeList, stripHtml } from "../lib/normalize";
 import {
-  buildMegavidEmbedUrl,
+  buildZokoAnimeEmbedUrl,
   defaultPlaybackProvider,
   type AudioLanguage,
   type PlaybackProvider,
@@ -146,9 +146,12 @@ export function WatchGuidePage() {
     : "/animeschedule/detail/" + encodeURIComponent(id);
   const titleRequest = useAnimeData<unknown>(titlePath);
   const anime = useMemo(() => normalizeAnimeDetail(titleRequest.data), [titleRequest.data]);
-  const episodePath = !anime ? null : legacyKitsuId
+  const selectedNumber = Math.max(1, Number(episode) || 1);
+  const episodeBasePath = !anime ? null : legacyKitsuId
     ? "/episodes/" + encodeURIComponent(id)
     : "/episodes/animeschedule/" + encodeURIComponent(id);
+  const episodePage = Math.floor((selectedNumber - 1) / 100) + 1;
+  const episodePath = episodeBasePath ? episodeBasePath + "?page=" + episodePage : null;
   const request = useAnimeData<unknown>(episodePath);
   const providerData = row(request.data);
   const providerEpisodes = useMemo(() => Array.isArray(providerData?.episodes)
@@ -156,49 +159,33 @@ export function WatchGuidePage() {
     : [], [providerData?.episodes]);
   const mediaId = str(providerData?.mediaId);
   const providerTitle = str(providerData?.providerTitle);
-  const selectedNumber = Math.max(1, Number(episode) || 1);
-
-  const episodes = useMemo<Row[]>(() => {
-    const providerMaxEpisode = providerEpisodes.reduce((maximum, item) => {
-      const number = Number(item.number);
-      return Number.isSafeInteger(number) && number > maximum ? number : maximum;
-    }, 0);
-    const catalogueEpisodeCount = Math.floor(anime?.episodes ?? 0);
-    const count = Math.min(500, Math.max(1, catalogueEpisodeCount, providerMaxEpisode, selectedNumber));
-    return Array.from({ length: count }, (_, index) => {
-      const number = index + 1;
-      const matched = providerEpisodes.find((item) => Number(item.number) === number);
-      return {
-        ...(matched ?? {}),
-        id: str(matched?.id) || "episode-" + number,
-        number,
-        title: str(matched?.title) || "Episode " + number,
-      };
-    });
-  }, [providerEpisodes, anime?.episodes, selectedNumber]);
+  const episodeProvider = str(providerData?.episodeProvider);
+  const episodes = useMemo<Row[]>(() => providerEpisodes.map((item) => ({
+    ...item,
+    number: Number(item.number),
+    title: str(item.title) || "Episode " + String(item.number),
+  })).sort((a, b) => Number(a.number) - Number(b.number)), [providerEpisodes]);
   const selectedEpisode = useMemo(
-    () => episodes.find((item) => Number(item.number) === selectedNumber) ?? null,
+    () => episodes.find((item) => Number(item.number) === selectedNumber)
+      ?? { id: "episode-" + selectedNumber, number: selectedNumber, title: "Episode " + selectedNumber },
     [episodes, selectedNumber],
   );
-  const animeParadiseEpisode = useMemo(
-    () => providerEpisodes.find((item) => Number(item.number) === selectedNumber) ?? null,
-    [providerEpisodes, selectedNumber],
-  );
-  const animeParadiseEpisodeId = str(animeParadiseEpisode?.id);
-  const hasMegavid = Boolean(anime?.malId);
+  const animeParadiseEpisodeId = str(selectedEpisode.animeParadiseEpisodeId)
+    || (episodeProvider === "animeparadise" ? str(selectedEpisode.id) : "");
+  const hasZokoAnime = Boolean(anime?.malId);
   const hasAnimeParadise = Boolean(mediaId && animeParadiseEpisodeId);
   const isMovie = (anime?.format ?? "").toUpperCase().includes("MOVIE");
-  const showEpisodeQueue = !isMovie && episodes.length > 1;
+  const showEpisodeQueue = !isMovie && (episodes.length > 1 || providerData?.hasNextPage === true);
 
   const [providerOverride, setProviderOverride] = useState<PlaybackProvider | null>(null);
   const [audioLanguage, setAudioLanguage] = useState<AudioLanguage>("sub");
   const [playbackRequested, setPlaybackRequested] = useState(false);
-  const [megavidError, setMegavidError] = useState(false);
+  const [zokoAnimeError, setZokoAnimeError] = useState(false);
   const [hlsError, setHlsError] = useState(false);
   const [streamAttempt, setStreamAttempt] = useState(0);
   const [saved, setSaved] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
-  const megavidFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const zokoAnimeFrameRef = useRef<HTMLIFrameElement | null>(null);
   const lastHistoryWriteRef = useRef(0);
   const selectedProvider = providerOverride ?? defaultPlaybackProvider(anime?.malId);
   const streamPath = playbackRequested && selectedProvider === "animeparadise" && mediaId && animeParadiseEpisodeId
@@ -206,8 +193,8 @@ export function WatchGuidePage() {
     : null;
   const streamRequest = useAnimeData<unknown>(streamPath ? streamPath + "&attempt=" + streamAttempt : null);
   const streamUrl = str(row(streamRequest.data)?.url);
-  const megavidUrl = selectedProvider === "megavid" && playbackRequested && !megavidError
-    ? buildMegavidEmbedUrl(anime?.malId, selectedNumber, audioLanguage)
+  const zokoAnimeUrl = selectedProvider === "zokoanime" && playbackRequested && !zokoAnimeError
+    ? buildZokoAnimeEmbedUrl(anime?.malId, selectedNumber, audioLanguage)
     : null;
 
   const relatedGenre = anime?.genres[0];
@@ -240,7 +227,7 @@ export function WatchGuidePage() {
     setProviderOverride(null);
     setAudioLanguage("sub");
     setPlaybackRequested(false);
-    setMegavidError(false);
+    setZokoAnimeError(false);
     setHlsError(false);
     setDescriptionExpanded(false);
   }, [id, selectedNumber]);
@@ -256,7 +243,7 @@ export function WatchGuidePage() {
   };
 
   const loadSelectedEpisode = () => {
-    setMegavidError(false);
+    setZokoAnimeError(false);
     setHlsError(false);
     if (selectedProvider === "animeparadise") setStreamAttempt((value) => value + 1);
     setPlaybackRequested(true);
@@ -264,11 +251,11 @@ export function WatchGuidePage() {
   };
 
   useEffect(() => {
-    if (selectedProvider !== "megavid" || !playbackRequested || !megavidUrl) return;
+    if (selectedProvider !== "zokoanime" || !playbackRequested || !zokoAnimeUrl) return;
 
-    const handleMegavidMessage = (event: MessageEvent<unknown>) => {
-      if (event.origin !== "https://megavid.buzz"
-        || event.source !== megavidFrameRef.current?.contentWindow) return;
+    const handleZokoAnimeMessage = (event: MessageEvent<unknown>) => {
+      if (event.origin !== "https://zokoanime.video"
+        || event.source !== zokoAnimeFrameRef.current?.contentWindow) return;
 
       let payload: unknown = event.data;
       if (typeof payload === "string") {
@@ -276,18 +263,17 @@ export function WatchGuidePage() {
       }
       const data = row(payload);
       if (!data) return;
-      const eventName = str(data.event);
-      const watchingLog = data.type === "watching-log";
-      if (!watchingLog && (data.channel !== "kisskh"
-        || !["time", "complete", "error"].includes(eventName))) return;
-
+      const eventName = (str(data.event) ?? str(data.type) ?? "").toLowerCase();
       if (eventName === "error") {
-        setMegavidError(true);
+        setZokoAnimeError(true);
         return;
       }
+      if (eventName !== "progress" && eventName !== "complete") return;
       if (!anime) return;
-      const duration = Number(data.duration);
-      const currentTime = eventName === "complete" ? duration : Number(watchingLog ? data.currentTime : data.time);
+      const duration = Number(data.duration ?? data.durationSeconds);
+      const currentTime = eventName === "complete"
+        ? duration
+        : Number(data.currentTime ?? data.current_time ?? data.time);
       if (!Number.isFinite(currentTime) || !Number.isFinite(duration)
         || currentTime < 0 || duration <= 0
         || currentTime < lastHistoryWriteRef.current + 10) return;
@@ -300,22 +286,22 @@ export function WatchGuidePage() {
         duration,
       );
     };
-    window.addEventListener("message", handleMegavidMessage);
-    return () => window.removeEventListener("message", handleMegavidMessage);
-  }, [selectedProvider, playbackRequested, megavidUrl, anime, selectedNumber, selectedEpisode]);
+    window.addEventListener("message", handleZokoAnimeMessage);
+    return () => window.removeEventListener("message", handleZokoAnimeMessage);
+  }, [selectedProvider, playbackRequested, zokoAnimeUrl, anime, selectedNumber, selectedEpisode]);
 
   const onPlayerError = useCallback(() => setHlsError(true), []);
   const selectProvider = (next: PlaybackProvider) => {
     setProviderOverride(next);
     setPlaybackRequested(false);
-    setMegavidError(false);
+    setZokoAnimeError(false);
     setHlsError(false);
     if (next === "animeparadise") setAudioLanguage("sub");
   };
   const selectLanguage = (next: AudioLanguage) => {
     setAudioLanguage(next);
     setPlaybackRequested(false);
-    setMegavidError(false);
+    setZokoAnimeError(false);
     setHlsError(false);
   };
 
@@ -325,10 +311,11 @@ export function WatchGuidePage() {
   };
 
   const playerTitle = (anime?.title ?? providerTitle ?? "Anime") + " episode " + selectedNumber;
-  const canLoadSelected = selectedProvider === "megavid" ? hasMegavid : hasAnimeParadise;
-  const playerError = megavidError || hlsError || Boolean(streamRequest.error);
+  const canLoadSelected = selectedProvider === "zokoanime" ? hasZokoAnime : hasAnimeParadise;
+  const playerError = zokoAnimeError || hlsError || Boolean(streamRequest.error);
   const episodeLabel = str(selectedEpisode?.title) || "Episode " + selectedNumber;
-  const synopsis = anime?.description ? stripHtml(anime.description) : "";
+  const episodeSynopsis = str(selectedEpisode?.synopsis);
+  const synopsis = episodeSynopsis ? stripHtml(episodeSynopsis) : (anime?.description ? stripHtml(anime.description) : "");
   const synopsisPreview = descriptionExpanded ? synopsis : synopsis.slice(0, 460);
 
   return (
@@ -336,11 +323,11 @@ export function WatchGuidePage() {
       <div className="miruro-watch-layout">
         <section className="miruro-watch-primary">
           <div className="miruro-player-frame">
-            {megavidUrl ? <iframe
-              ref={megavidFrameRef}
+            {zokoAnimeUrl ? <iframe
+              ref={zokoAnimeFrameRef}
               className="anime-watch-embed"
-              src={megavidUrl}
-              title={playerTitle + " · Megavid"}
+              src={zokoAnimeUrl}
+              title={playerTitle + " · ZokoAnime"}
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
@@ -349,20 +336,20 @@ export function WatchGuidePage() {
               : <div className={"miruro-player-state" + (playerError ? " is-error" : "")}>
                 <span className="miruro-player-state__play"><Play size={25} fill="currentColor" /></span>
                 <strong>{playerError
-                  ? "Unable to load the " + (selectedProvider === "megavid" ? "Megavid" : "AnimeParadise") + " player"
+                  ? "Unable to load the " + (selectedProvider === "zokoanime" ? "ZokoAnime" : "AnimeParadise") + " player"
                   : selectedProvider === "animeparadise" && streamRequest.loading
                     ? "Finding an available stream"
                     : playbackRequested ? "Preparing player" : "Ready to watch"}</strong>
                 <p>{playerError
                   ? streamRequest.error ?? "The selected player did not respond. Try again or switch playback source."
-                  : selectedProvider === "megavid"
-                    ? "Megavid · " + audioLanguage.toUpperCase()
+                  : selectedProvider === "zokoanime"
+                    ? "ZokoAnime · " + audioLanguage.toUpperCase()
                     : "AnimeParadise · SUB"}</p>
                 {(!playbackRequested || playerError) && <button type="button" onClick={loadSelectedEpisode} disabled={!canLoadSelected}>
                   {playerError ? "Retry" : "Play"} episode {selectedNumber}
                 </button>}
               </div>}
-            {megavidUrl && <span className="miruro-player-provider-tag"><Radio size={11} />MEGAVID</span>}
+            {zokoAnimeUrl && <span className="miruro-player-provider-tag"><Radio size={11} />ZOKOANIME</span>}
           </div>
 
           <div className="miruro-watch-titlebar">
@@ -370,20 +357,21 @@ export function WatchGuidePage() {
               <div className="miruro-watch-eyebrow">
                 Episode {selectedNumber}
                 {anime?.year ? <><i />{anime.year}</> : null}
-                <i /><span className="miruro-watch-live"><i />{selectedProvider === "megavid" ? "MEGAVID" : "ANIMEPARADISE"}</span>
+                <i /><span className="miruro-watch-live"><i />{selectedProvider === "zokoanime" ? "ZOKOANIME" : "ANIMEPARADISE"}</span>
               </div>
               <h1>{anime?.title ?? providerTitle ?? "Anime"}</h1>
               <p>{episodeLabel}</p>
             </div>
             <div className="miruro-watch-titlebar__controls">
-              {selectedProvider === "megavid" ? <div className="miruro-watch-language" aria-label="Audio language">
+              {selectedProvider === "zokoanime" ? <div className="miruro-watch-language" aria-label="Audio language">
                 <button type="button" className={audioLanguage === "sub" ? "is-active" : ""} onClick={() => selectLanguage("sub")} aria-pressed={audioLanguage === "sub"}>Sub</button>
+                <button type="button" className={audioLanguage === "hsub" ? "is-active" : ""} onClick={() => selectLanguage("hsub")} aria-pressed={audioLanguage === "hsub"}>HSub</button>
                 <button type="button" className={audioLanguage === "dub" ? "is-active" : ""} onClick={() => selectLanguage("dub")} aria-pressed={audioLanguage === "dub"}>Dub</button>
               </div> : <span className="miruro-watch-language-fixed">Sub</span>}
               <label className="miruro-watch-server">
                 <Radio size={12} />
                 <select aria-label="Playback source" value={selectedProvider} onChange={(event) => selectProvider(event.target.value as PlaybackProvider)}>
-                  <option value="megavid" disabled={!hasMegavid}>Megavid</option>
+                  <option value="zokoanime" disabled={!hasZokoAnime}>ZokoAnime</option>
                   <option value="animeparadise" disabled={!hasAnimeParadise}>AnimeParadise</option>
                 </select>
               </label>
@@ -393,11 +381,11 @@ export function WatchGuidePage() {
 
           {anime && <section className="miruro-watch-series-summary">
             <Link to={"/" + encodeURIComponent(id)} className="miruro-watch-series-summary__poster">
-              {anime.coverImage && <img src={anime.coverImage} alt={anime.title + " poster"} loading="lazy" />}
+              {(str(selectedEpisode?.imageUrl) || anime.coverImage) && <img src={str(selectedEpisode?.imageUrl) || anime.coverImage} alt={episodeLabel + " still"} loading="lazy" />}
             </Link>
             <div className="miruro-watch-series-summary__content">
               <div className="miruro-watch-series-summary__title">
-                <div><span>ABOUT THIS ANIME</span><h2>{anime.title}</h2></div>
+                <div>{episodeSynopsis ? <span>EPISODE SYNOPSIS</span> : <span>ABOUT THIS ANIME</span>}<h2>{episodeSynopsis ? episodeLabel : anime.title}</h2></div>
                 <button type="button" onClick={saveAnime}>{saved ? <Check size={13} /> : <Plus size={13} />}{saved ? "Added to List" : "Add to List"}</button>
               </div>
               <div className="miruro-watch-series-summary__facts">
@@ -431,7 +419,7 @@ export function WatchGuidePage() {
           {showEpisodeQueue && <section className="miruro-watch-side-panel miruro-watch-queue-panel">
             <div className="miruro-watch-side-panel__heading">
               <h2><ChevronRight size={14} />{anime?.title ?? "Episodes"}</h2>
-              <span>{episodes.length}</span>
+              <span>{Number(providerData?.total) > 0 ? Number(providerData?.total) : episodes.length}</span>
             </div>
             <div className="miruro-watch-queue">
               {episodes.map((item) => {
@@ -442,11 +430,14 @@ export function WatchGuidePage() {
                   key={str(item.id) || number}
                   aria-current={selected ? "true" : undefined}>
                   <span className="miruro-watch-queue-item__number">{String(number).padStart(2, "0")}</span>
-                  <span className="miruro-watch-queue-item__copy"><strong>{str(item.title) || "Episode " + number}</strong><small>{hasMegavid ? "Megavid · Sub / Dub" : "AnimeParadise · Sub"}</small></span>
+                  <span className="miruro-watch-queue-item__copy"><strong>{str(item.title) || "Episode " + number}</strong><small>{hasZokoAnime ? "ZokoAnime · Sub / HSub / Dub" : "AnimeParadise · Sub"}</small></span>
                   <Play size={12} />
                 </Link>;
               })}
             </div>
+            {providerData?.hasNextPage === true && <Link className="miruro-watch-side-more" to={"/watch/" + encodeURIComponent(id) + "/" + (episodePage * Number(providerData?.perPage || 100) + 1)}>
+              Load next episodes <ChevronRight size={14} />
+            </Link>}
           </section>}
           <WatchSidePanel
             title="Related"
@@ -465,7 +456,7 @@ export function WatchGuidePage() {
       </div>
       <div className="miruro-watch-footer-note">
         <span>Anime data by <a href="https://animeschedule.net" target="_blank" rel="noreferrer">AnimeSchedule</a></span>
-        <span>Playback: {selectedProvider === "megavid" ? "Megavid" : "AnimeParadise"}</span>
+        <span>Playback: {selectedProvider === "zokoanime" ? "ZokoAnime" : "AnimeParadise"}</span>
       </div>
     </main>
   );

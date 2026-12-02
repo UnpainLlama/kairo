@@ -45,7 +45,9 @@ function resolveTitle(value: unknown, item: UnknownRecord): { title: string; rom
   const native = text(titleObject?.native) ?? text(item.nativeTitle);
   const preferred = text(titleObject?.userPreferred);
   return {
-    title: english ?? preferred ?? romaji ?? native ?? text(value) ?? text(item.name) ?? "Untitled anime",
+    // AnimeSchedule's userPreferred/top-level title can be Japanese. Use the
+    // explicit English name first, then the Latin-script Romaji name.
+    title: english ?? romaji ?? preferred ?? native ?? text(value) ?? text(item.name) ?? "Untitled anime",
     romaji,
     native,
   };
@@ -159,12 +161,18 @@ export function normalizeLatestEpisodeFeed(payload: unknown): AnimeEpisodeFeed {
     if (!item) return null;
     const id = text(item.id) ?? text(item.route);
     const route = text(item.route) ?? id;
-    const title = text(item.title) ?? text(item.english) ?? text(item.romaji);
+    const englishTitle = text(item.englishTitle) ?? text(item.english);
+    const romajiTitle = text(item.romajiTitle) ?? text(item.romaji);
+    const nativeTitle = text(item.nativeTitle) ?? text(item.native);
+    const title = englishTitle ?? romajiTitle ?? text(item.title) ?? nativeTitle;
     const episodeNumber = number(item.episodeNumber);
     const airType = text(item.airType)?.toLowerCase() ?? text(root?.airType)?.toLowerCase();
     if (!id || !route || !title || !episodeNumber || (airType !== "sub" && airType !== "dub")) return null;
     return {
       id, route, title, episodeNumber,
+      ...(nativeTitle ? { nativeTitle } : {}),
+      ...(romajiTitle ? { romajiTitle } : {}),
+      ...(text(item.malId) ? { malId: text(item.malId) } : {}),
       subtractedEpisodeNumber: number(item.subtractedEpisodeNumber),
       episodeDate: text(item.episodeDate),
       coverImage: image(item.coverImage) ?? image(item.poster),

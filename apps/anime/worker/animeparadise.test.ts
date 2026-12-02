@@ -65,6 +65,17 @@ describe("AnimeParadise independent playback adapter", () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
       if (url.hostname === "kitsu.io") return kitsuDetailResponse();
+      if (url.hostname === "api.tenrai.org" && url.pathname === "/v1/anime/20/episodes") {
+        return Response.json({
+          data: [{
+            mal_id: 1,
+            title: "Enter: Naruto Uzumaki!",
+            synopsis: "Naruto introduces himself to the village.",
+            images: { webp: { image_url: "https://cdn.myanimelist.net/episodes/naruto-1.webp" } },
+          }],
+          pagination: { current_page: 1, last_visible_page: 1, has_next_page: false, items: { per_page: 100, total: 220, count: 100 } },
+        });
+      }
       if (url.hostname === "api.animeparadise.moe" && url.pathname === "/search") {
         expect(url.searchParams.get("q")).toBe("Naruto");
         return Response.json({
@@ -88,21 +99,27 @@ describe("AnimeParadise independent playback adapter", () => {
     );
     const body = await response?.json() as {
       success: boolean;
-      data: { provider: string; mediaId: string; mappingSource: string; episodes: Array<{ id: string; number: number }> };
+      data: { provider: string; episodeProvider: string; mediaId: string; mappingSource: string; episodes: Array<{ id: string; number: number; synopsis?: string; imageUrl?: string; animeParadiseEpisodeId?: string }> };
     };
 
     expect(response?.status).toBe(200);
     expect(body.success).toBe(true);
     expect(body.data).toMatchObject({
-      provider: "animeparadise",
+      provider: "zokoanime",
+      episodeProvider: "tenrai",
       mediaId: "ap-naruto",
       mappingSource: "kitsu",
       episodes: [
-        { id: "naruto-ep-1", number: 1 },
-        { id: "naruto-ep-2", number: 2 },
+        {
+          id: "mal-episode-1",
+          number: 1,
+          synopsis: "Naruto introduces himself to the village.",
+          imageUrl: "https://cdn.myanimelist.net/episodes/naruto-1.webp",
+          animeParadiseEpisodeId: "naruto-ep-1",
+        },
       ],
     });
-    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(4);
   });
 
   it("does not require an AniList cross-reference to find playback", async () => {
@@ -248,20 +265,56 @@ describe("AnimeParadise independent playback adapter", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it("returns a not-found response when no confident provider title match exists", async () => {
+  it("uses Tenrai episode metadata and ZokoAnime playback even when AnimeParadise has no match", async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
-      if (url.hostname === "kitsu.io") return kitsuDetailResponse();
-      if (url.pathname === "/search") {
-        return Response.json({ data: [{ _id: "ap-unrelated", title: "Completely Different Show", year: 2002 }] });
+      if (url.hostname === "animeschedule.net" && url.pathname === "/api/v3/anime/sample-anime") {
+        return Response.json({
+          data: {
+            route: "sample-anime",
+            title: "Sample Anime",
+            names: { english: "Sample Anime", romaji: "Sample Anime" },
+            episodes: 2,
+            year: 2020,
+            mediaTypes: [{ name: "TV" }],
+            websites: { mal: "https://myanimelist.net/anime/123456789" },
+          },
+        });
+      }
+      if (url.hostname === "api.tenrai.org" && url.pathname === "/v1/anime/123456789/episodes") {
+        return Response.json({
+          data: [{
+            mal_id: 1,
+            title: "Episode with artwork",
+            synopsis: "A per-episode synopsis.",
+            images: { jpg: { image_url: "https://cdn.myanimelist.net/episodes/sample-1.jpg" } },
+          }],
+          pagination: { current_page: 1, last_visible_page: 1, has_next_page: false, items: { per_page: 100, total: 2, count: 2 } },
+        });
+      }
+      if (url.hostname === "api.animeparadise.moe" && url.pathname === "/search") {
+        return Response.json({ data: [{ _id: "ap-unrelated", title: "Completely Different Show", year: 2020 }] });
       }
       throw new Error("Unexpected URL: " + url.toString());
     });
     vi.stubGlobal("fetch", mockFetch);
 
-    const response = await handleAnimeParadiseRequest(new Request("https://anime.example/api/anime/episodes/12"));
-    const body = await response?.json() as { success: boolean; error: { code: string } };
-    expect(response?.status).toBe(404);
-    expect(body.error.code).toBe("ANIMEPARADISE_NO_MATCH");
+    const response = await handleAnimeParadiseRequest(
+      new Request("https://anime.example/api/anime/episodes/animeschedule/sample-anime"),
+      { ANIMESCHEDULE_API_TOKEN: "test-token", ANIMESCHEDULE_CATALOGUE_ENABLED: "true" },
+    );
+    const body = await response?.json() as {
+      success: boolean;
+      data: { provider: string; episodeProvider: string; mediaId: string | null; malId: string; episodes: Array<{ synopsis: string; imageUrl: string }> };
+    };
+    expect(response?.status).toBe(200);
+    expect(body.success).toBe(true);
+    expect(body.data).toMatchObject({
+      provider: "zokoanime",
+      episodeProvider: "tenrai",
+      mediaId: null,
+      malId: "123456789",
+      episodes: [{ synopsis: "A per-episode synopsis.", imageUrl: "https://cdn.myanimelist.net/episodes/sample-1.jpg" }],
+    });
   });
 });

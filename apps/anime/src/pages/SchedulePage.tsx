@@ -11,6 +11,7 @@ type TimetableEvent = {
   id: string;
   route: string;
   title: string;
+  nativeTitle?: string;
   episodeDate?: string;
   episodeNumber?: number;
   subtractedEpisodeNumber?: number;
@@ -166,6 +167,7 @@ export function SchedulePage() {
               </Link>
               <div className="anime-schedule-event__copy">
                 <Link to={"/" + encodeURIComponent(event.route || event.id)}><strong>{event.title}</strong></Link>
+                {event.nativeTitle && event.nativeTitle !== event.title && <small className="anime-schedule-event__native">{event.nativeTitle}</small>}
                 <span>{episodeLabel(event)}{event.episodes ? " · " + event.episodes + " episodes" : ""}{event.lengthMin ? " · " + event.lengthMin + " min" : ""}</span>
                 <small>{event.delayedText || event.status || event.airingStatus || "Scheduled"}</small>
                 {event.streams && event.streams.length > 0 && <small className="anime-schedule-event__streams"><Radio size={11} /> {event.streams.slice(0, 3).map((stream) => stream.name || stream.platform).filter(Boolean).join(" · ")}</small>}

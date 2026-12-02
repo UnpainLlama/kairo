@@ -15,7 +15,7 @@ AnimeSchedule is the primary catalogue provider for homepage discovery, search, 
 - AnimeSchedule v3 does not document `countryOfOrigin` on its Anime object. KAIRO makes no AniList or other catalogue-origin lookup. Unknown origin is allowed; records are excluded only when AnimeSchedule explicitly marks them as donghua or supplies an explicit non-Japanese origin value. This is not a guarantee that every title with unknown origin is Japanese.
 - The same explicit-only origin policy is applied to catalogue, search, browse, detail and latest-episode routes. AnimeSchedule is the source of truth; there is no external country cross-check.
 - The homepage's **Latest Episodes** section reads AnimeSchedule's separate `/timetables/sub` and `/timetables/dub` feeds. It keeps already-aired episodes from the most recent 21 days, orders newest first, removes duplicates, and exposes separate Sub and Dub views. The feed includes 12 cards per page, episode numbers, relative release age and format/year/rating metadata when supplied by the source, plus previous/next pagination.
-- The Dub feed is a discovery list only for now. AnimeParadise, KAIRO's current playback provider, supplies subtitled episodes; Dub cards lead to anime details instead of incorrectly routing to a subtitle-only player.
+- Latest Sub and Dub feeds come from AnimeSchedule. Dub cards open playback when the title has a MyAnimeList mapping; without one they open the anime details page.
 - The weekly timetable defaults to Africa/Johannesburg. The schedule page supports All, Sub and Dub views and renders release times in South African time.
 - The app includes visible AnimeSchedule attribution linking to https://animeschedule.net.
 
@@ -36,28 +36,47 @@ Configure TMDB directly as a Cloudflare Worker secret on the anime Worker:
 
 Paste the TMDB API Read Access Token when Wrangler prompts for it. Do not add this secret to wrangler.jsonc vars, the React app, GitHub source files or a commit. The Anime Worker health response reports only whether TMDB_ACCESS_TOKEN is configured; it never returns the secret. A missing TMDB token does not block AnimeSchedule catalogue requests.
 
-## Playback architecture
+## Title language
 
-### Default provider: AnimeParadise
+AnimeSchedule is asked for English names first. KAIRO selects `names.english`, then `names.romaji`, then the provider's preferred title; `names.native` is retained as the secondary Japanese label. The API's separate top-level `title` field is not assumed to be English. This ordering applies to catalogue results, title details, latest episodes and the weekly timetable.
 
-AnimeParadise (api.animeparadise.moe) is the independent episode and playback provider.
+## Playback and episode metadata architecture
 
-1. The Worker fetches the AnimeSchedule anime record by its route slug.
-2. It searches AnimeParadise using the available English, Romaji and native title variants, then checks release year and episode count where known.
-3. Ambiguous low-confidence matches are rejected instead of silently selecting a sequel, recap or similarly named special.
-4. AnimeParadise native media ID and episode IDs are retained for episode and stream requests. The browser does not need a Kitsu ID.
-5. Stream URLs are resolved on demand. HLS manifests and media segments are requested through a same-origin Worker proxy restricted to HTTPS AnimeParadise hosts.
+### Primary player: ZokoAnime
 
-Legacy numeric Kitsu playback routes remain supported for compatibility. The watch page uses hls.js for browsers without native HLS support. Signed streams may be short-lived or subject to upstream restrictions; a successful manifest check cannot guarantee every segment will play on every network/device.
+ZokoAnime is the primary MAL-based iframe player. AnimeSchedule supplies the cross-service `websites.mal` mapping, and KAIRO constructs the documented `/stream/mal/{malId}/{episode}/{sub|hsub|dub}` iframe URL only when the user presses Play. The iframe is hosted on ZokoAnime; KAIRO does not proxy its stream.
 
-AnimeParadise SDK reference: https://github.com/hexxt-git/anime-sdk  
-The SDK documents its REST endpoints and notes that signed stream links may be requester-IP-bound.
+The player accepts Sub, HSub and Dub tracks, custom accent color and autoplay parameters. KAIRO listens for its documented `progress`, `complete` and `error` postMessage events, validates the event origin and iframe source, and uses valid progress updates for local watch history.
+
+ZokoAnime embed reference: https://zokoanime.video/
+
+### Episode metadata: Tenrai, with AnimeSchedule fallback
+
+The Worker calls Tenrai's public, Jikan-compatible `/v1/anime/{malId}/episodes?page={page}` endpoint when AnimeSchedule provides a MAL ID. It normalizes episode title, Japanese title, synopsis, air date, score, duration, filler/recap flags and individual cover image when the API has one. Episode pages are cached for six hours in the Worker.
+
+Tenrai's episode images are not guaranteed for every anime; the provider's changelog says image coverage is currently based on Crunchyroll-linked catalogue availability. If a MAL ID is missing or Tenrai has no episode data, KAIRO falls back to AnimeParadise's episode list. If neither returns an episode list, the AnimeSchedule episode count is used to create numbered entries so ZokoAnime can still be opened by MAL ID.
+
+Tenrai API documentation: https://api.tenrai.org/documentation  
+Tenrai changelog: https://api.tenrai.org/changelog
+
+### Secondary player: AnimeParadise
+
+AnimeParadise (api.animeparadise.moe) remains an optional subtitle playback fallback.
+
+1. The Worker searches AnimeParadise using English, Romaji and native title variants and checks release year and episode count where known.
+2. Ambiguous low-confidence matches are rejected rather than silently selecting a sequel or special.
+3. The AnimeParadise native media ID and episode IDs are kept separate from MAL episode numbers.
+4. Stream URLs are resolved on demand. HLS manifests and media segments are requested through a same-origin Worker proxy restricted to HTTPS AnimeParadise hosts.
+
+Legacy numeric Kitsu routes remain supported for compatibility. The watch page uses hls.js for AnimeParadise streams on browsers without native HLS support. Signed streams may be short-lived or subject to upstream restrictions.
+
+AnimeParadise SDK reference: https://github.com/hexxt-git/anime-sdk
 
 ### Legacy Miruro deployment
 
 The vendored Miruro Worker remains deployed behind the MIRURO_API Service Binding for legacy compatibility. It is not the default catalogue or playback provider.
 
-The Miruro source is vendored in apps/miruro-api, including its MIT license. Its 12 pipe providers require a numeric identity field in their upstream request contract. KAIRO obtains the compatibility mapping from the AnimeSchedule `websites.aniList` field, exposes it internally as `miruroId`, and translates it to MiruroAPI’s legacy `anilistId` parameter only at the service-binding boundary. KAIRO does not call `graphql.anilist.co`, use AniList for catalogue records, or expose AniList as the user-facing identity. A Miruro deployment without that AnimeSchedule mapping cannot resolve the 12 pipe providers; the MAL-based Megavid direct embed is tested as a separate fallback.
+The Miruro source is vendored in apps/miruro-api, including its MIT license. Its 12 pipe providers require a numeric identity field in their upstream request contract. KAIRO obtains the compatibility mapping from the AnimeSchedule `websites.aniList` field, exposes it internally as `miruroId`, and translates it to MiruroAPI’s legacy `anilistId` parameter only at the service-binding boundary. KAIRO does not call `graphql.anilist.co`, use AniList for catalogue records, or expose AniList as the user-facing identity. A Miruro deployment without that AnimeSchedule mapping cannot resolve the 12 pipe providers. ZokoAnime is the separate MAL-based iframe player.
 
 ## Worker secrets and deployment
 
@@ -71,7 +90,7 @@ The Anime deployment workflow uploads ANIMESCHEDULE_API_TOKEN to the anime Worke
 
 TMDB_ACCESS_TOKEN is configured separately on the Cloudflare anime Worker using the Wrangler command above. It is intentionally not required by GitHub Actions; TMDB fallback is optional and fails open when the secret is absent.
 
-The Anime Worker workflow runs adapter tests, typechecking and build checks, then on deployment verifies health, the non-blocking origin policy, AnimeSchedule catalogue/detail/timetable and Sub/Dub latest-episode routes, the TMDB-only hero endpoint, and the independent AnimeParadise playback path. The main KAIRO Worker continues to proxy /anime/* and /api/anime/* to the anime Worker.
+The Anime Worker workflow runs adapter tests, typechecking and build checks, then on deployment verifies health, AnimeSchedule catalogue/detail/timetable and Sub/Dub latest-episode routes, the TMDB-only hero endpoint, Tenrai episode metadata and the AnimeParadise fallback path. The main KAIRO Worker continues to proxy /anime/* and /api/anime/* to the anime Worker.
 
 ## API terms and data handling
 
