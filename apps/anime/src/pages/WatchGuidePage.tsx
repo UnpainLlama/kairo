@@ -266,7 +266,7 @@ export function WatchGuidePage() {
       }
       const data = row(payload);
       if (!data) return;
-      const eventName = (str(data.event) ?? str(data.type) ?? "").toLowerCase();
+      const eventName = (str(data.event) || str(data.type)).toLowerCase();
       if (eventName === "error") {
         setZokoAnimeError(true);
         return;
@@ -305,6 +305,7 @@ export function WatchGuidePage() {
     setProviderOverride(next);
     setPlaybackRequested(false);
     setZokoAnimeError(false);
+    setZokoAnimeStarted(false);
     setHlsError(false);
     if (next === "animeparadise") setAudioLanguage("sub");
   };
