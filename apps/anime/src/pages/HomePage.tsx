@@ -189,7 +189,7 @@ export function HomePage() {
               </nav>}
             </div>
           </div>
-          {episodeAirType === "dub" && <p className="anime-latest-episode-note">Dub episodes open in ZokoAnime when an AnimeSchedule MAL mapping is available.</p>}
+          {episodeAirType === "dub" && <p className="anime-latest-episode-note">Dub releases are listed here; use the anime details page to start playback when a MAL mapping is available.</p>}
           {!latestEpisodesRequest.loading && <RequestState loading={false} error={latestEpisodesRequest.error} empty={!latestEpisodesRequest.error && latestEpisodes.length === 0} emptyText={"No recently aired " + episodeAirType.toUpperCase() + " episodes were found."} />}
           {latestEpisodesRequest.loading && latestEpisodes.length === 0 && <div className="anime-home-latest-grid anime-home-episodes-grid anime-home-skeleton-grid" aria-label="Loading latest episodes">
             {Array.from({ length: 12 }, (_, index) => <div className="anime-home-skeleton-card" key={index}><span /><i /><i /><i /></div>)}
