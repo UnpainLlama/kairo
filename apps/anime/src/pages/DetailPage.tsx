@@ -159,18 +159,22 @@ export function DetailPage() {
           <RequestState loading={episodeRequest.loading && loadedEpisodes.length === 0} error={episodeRequest.error} />
           {episodeRows.length ? <div className="miruro-detail-episode-grid">
             {episodeRows.map((episode) => {
+              const number = Number(episode.number);
+              const safeNumber = Number.isSafeInteger(number) && number > 0 ? number : 0;
+              const title = str(episode.title) || "Episode " + safeNumber;
+              const synopsis = str(episode.synopsis);
               const image = str(episode.imageUrl) || anime.bannerImage || anime.coverImage;
-              return <Link to={"/watch/" + encodeURIComponent(anime.id) + "/" + episode.number} className="miruro-detail-episode" key={str(episode.id) || episode.number}>
+              return <Link to={"/watch/" + encodeURIComponent(anime.id) + "/" + safeNumber} className="miruro-detail-episode" key={str(episode.id) || safeNumber}>
                 <span className="miruro-detail-episode__art">
-                  {image ? <img src={image} alt={str(episode.title) + " still"} loading="lazy" /> : null}
-                  <b>EP {episode.number}</b>
+                  {image ? <img src={image} alt={title + " still"} loading="lazy" /> : null}
+                  <b>EP {safeNumber}</b>
                   <i><Play size={15} fill="currentColor" /></i>
                   {Number(episode.durationSeconds) > 0
                     ? <small>{Math.round(Number(episode.durationSeconds) / 60)}m</small>
                     : anime.duration ? <small>{anime.duration}m</small> : null}
                 </span>
-                <strong>{str(episode.title) || "Episode " + episode.number}</strong>
-                {str(episode.synopsis) && <small className="miruro-detail-episode__description">{stripHtml(str(episode.synopsis))}</small>}
+                <strong>{title}</strong>
+                {synopsis && <small className="miruro-detail-episode__description">{stripHtml(synopsis)}</small>}
               </Link>;
             })}
           </div> : <p className="miruro-detail-empty">{episodeCount > 0 ? "Episode list is loading or unavailable from the metadata providers." : "Episode information is not available for this title yet."}</p>}
