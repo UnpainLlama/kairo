@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildMegavidEmbedUrl,
+  buildZokoAnimeEmbedUrl,
   defaultPlaybackProvider,
   isValidMalId,
 } from "./playbackProviders";
 
-describe("Megavid playback URL", () => {
-  it("builds the documented MAL Sub and Dub iframe URLs", () => {
-    expect(buildMegavidEmbedUrl("20", 1, "sub")).toBe("https://megavid.buzz/mal/20/1/sub?autoplay=true");
-    expect(buildMegavidEmbedUrl("5114", 12, "dub")).toBe("https://megavid.buzz/mal/5114/12/dub?autoplay=true");
+describe("ZokoAnime playback URL", () => {
+  it("builds MAL Sub, HSub and Dub iframe URLs", () => {
+    expect(buildZokoAnimeEmbedUrl("20", 1, "sub")).toBe("https://zokoanime.video/stream/mal/20/1/sub?color=b8aaff&autoplay=true");
+    expect(buildZokoAnimeEmbedUrl("5114", 12, "dub")).toBe("https://zokoanime.video/stream/mal/5114/12/dub?color=b8aaff&autoplay=true");
+    expect(buildZokoAnimeEmbedUrl("5114", 2, "hsub")).toBe("https://zokoanime.video/stream/mal/5114/2/hsub?color=b8aaff&autoplay=true");
   });
 
   it("rejects malformed IDs and invalid episode numbers", () => {
@@ -16,13 +17,13 @@ describe("Megavid playback URL", () => {
     expect(isValidMalId("0")).toBe(false);
     expect(isValidMalId("20/../../private")).toBe(false);
     expect(isValidMalId("")).toBe(false);
-    expect(buildMegavidEmbedUrl("20", 0, "sub")).toBeNull();
-    expect(buildMegavidEmbedUrl("20", 1.5, "sub")).toBeNull();
-    expect(buildMegavidEmbedUrl("bad", 1, "dub")).toBeNull();
+    expect(buildZokoAnimeEmbedUrl("20", 0, "sub")).toBeNull();
+    expect(buildZokoAnimeEmbedUrl("20", 1.5, "sub")).toBeNull();
+    expect(buildZokoAnimeEmbedUrl("bad", 1, "dub")).toBeNull();
   });
 
-  it("defaults to Megavid only when AnimeSchedule supplied a usable MAL ID", () => {
-    expect(defaultPlaybackProvider("20")).toBe("megavid");
+  it("defaults to ZokoAnime when a valid MAL ID is available", () => {
+    expect(defaultPlaybackProvider("20")).toBe("zokoanime");
     expect(defaultPlaybackProvider(undefined)).toBe("animeparadise");
     expect(defaultPlaybackProvider("0")).toBe("animeparadise");
   });
