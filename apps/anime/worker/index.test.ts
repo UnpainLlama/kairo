@@ -50,6 +50,7 @@ describe("Anime Worker canonical-host redirect", () => {
       playbackProvider?: string;
       additionalPlaybackProvider?: string;
       playbackIdNamespace?: string;
+      episodeMetadataProvider?: string;
     } };
     expect(payload.data).toMatchObject({
       catalogueProvider: "animeschedule",
@@ -61,9 +62,10 @@ describe("Anime Worker canonical-host redirect", () => {
       latestEpisodesProvider: "animeschedule-sub-dub-timetables",
       heroArtworkProvider: "tmdb",
       idMappingProvider: "animeschedule-websites",
-      playbackProvider: "megavid",
+      playbackProvider: "zokoanime",
       additionalPlaybackProvider: "animeparadise",
       playbackIdNamespace: "animeschedule-mal-id",
+      episodeMetadataProvider: "tenrai-with-animeschedule-count-fallback",
     });
     expect(JSON.stringify(payload)).not.toContain("schedule-test-token");
     expect(JSON.stringify(payload)).not.toContain("tmdb-test-token");
