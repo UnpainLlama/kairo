@@ -37,6 +37,7 @@ function SidePanel({ title, items, loading, to, icon: Icon }: {
             </span>
             <span className="anime-side-item__copy">
               <strong><i className={"anime-status-dot " + tone} />{anime.title}</strong>
+              {anime.nativeTitle && anime.nativeTitle !== anime.title && <small className="anime-side-item__native">{anime.nativeTitle}</small>}
               <span className="anime-side-item__facts">
                 {anime.format && <i><Clapperboard size={9} />{anime.format}</i>}
                 {year && <i><CalendarDays size={9} />{year}</i>}
@@ -211,6 +212,7 @@ export function HomePage() {
                   {episode.year && <i>{episode.year}</i>}
                 </span>
                 <strong><i className={"anime-status-dot " + (episode.airType === "sub" ? "is-live" : "is-upcoming")} /><span>{episode.title}</span></strong>
+                {episode.nativeTitle && episode.nativeTitle !== episode.title && <small className="anime-latest-episode-card__native">{episode.nativeTitle}</small>}
               </Link>;
             })}
           </div>}
