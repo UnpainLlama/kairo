@@ -13,7 +13,7 @@ import { PageHeading, RequestState } from "./StateViews";
 
 export function DetailPage() {
   const { id = "" } = useParams();
-  const legacyKitsuId = /^\\d+$/.test(id);
+  const legacyKitsuId = /^\d+$/.test(id);
   const detailPath = !id
     ? null
     : legacyKitsuId
