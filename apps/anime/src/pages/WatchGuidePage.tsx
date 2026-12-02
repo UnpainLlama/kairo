@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import Hls from "hls.js";
 import {
   ArrowRight, CalendarDays, Check, ChevronRight, Clapperboard, Ellipsis,
-  ListVideo, Play, Plus, Radio, Star, ThumbsUp,
+  ListVideo, Play, Plus, Radio, Star,
 } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { normalizeAnimeDetail, normalizeAnimeList, stripHtml } from "../lib/normalize";
@@ -197,6 +197,7 @@ export function WatchGuidePage() {
   const [playbackRequested, setPlaybackRequested] = useState(false);
   const [megavidError, setMegavidError] = useState(false);
   const [hlsError, setHlsError] = useState(false);
+  const [streamAttempt, setStreamAttempt] = useState(0);
   const [saved, setSaved] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const megavidFrameRef = useRef<HTMLIFrameElement | null>(null);
@@ -205,7 +206,7 @@ export function WatchGuidePage() {
   const streamPath = playbackRequested && selectedProvider === "animeparadise" && mediaId && animeParadiseEpisodeId
     ? "/stream?provider=animeparadise&mediaId=" + encodeURIComponent(mediaId) + "&episodeId=" + encodeURIComponent(animeParadiseEpisodeId)
     : null;
-  const streamRequest = useAnimeData<unknown>(streamPath);
+  const streamRequest = useAnimeData<unknown>(streamPath ? streamPath + "&attempt=" + streamAttempt : null);
   const streamUrl = str(row(streamRequest.data)?.url);
   const megavidUrl = selectedProvider === "megavid" && playbackRequested && !megavidError
     ? buildMegavidEmbedUrl(anime?.malId, selectedNumber, audioLanguage)
@@ -259,6 +260,7 @@ export function WatchGuidePage() {
   const loadSelectedEpisode = () => {
     setMegavidError(false);
     setHlsError(false);
+    if (selectedProvider === "animeparadise") setStreamAttempt((value) => value + 1);
     setPlaybackRequested(true);
     if (anime) recordWatchProgress(anime, selectedNumber, str(selectedEpisode?.title) || "Episode " + selectedNumber, 0, 0);
   };
