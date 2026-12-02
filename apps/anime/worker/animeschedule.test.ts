@@ -339,7 +339,7 @@ describe("AnimeSchedule API adapter", () => {
     expect(body.data).toMatchObject({
       airType: "sub", page: 2, perPage: 1, total: 2, totalPages: 2, hasNextPage: false,
       episodes: [{
-        id: "one-piece", route: "one-piece", title: "One Piece",
+        id: "one-piece", route: "one-piece", title: "One Piece", malId: "95611",
         nativeTitle: "ワンピース", romajiTitle: "ONE PIECE", episodeNumber: 1149,
         airType: "sub", airingStatus: "aired", format: "TV", year: 1999,
       }],
