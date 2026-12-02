@@ -42,6 +42,9 @@ export type AnimeEpisodeRelease = {
   id: string;
   route: string;
   title: string;
+  /** Japanese display name, retained as secondary text below the English title. */
+  nativeTitle?: string;
+  romajiTitle?: string;
   episodeNumber: number;
   subtractedEpisodeNumber?: number;
   episodeDate?: string;
