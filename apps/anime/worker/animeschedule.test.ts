@@ -99,7 +99,7 @@ describe("AnimeSchedule API adapter", () => {
         anidbId: "22",
         kitsuId: "12",
         mappingSource: "animeschedule",
-        title: { english: "One Piece", romaji: "ONE PIECE", native: "ワンピース", userPreferred: "ONE PIECE" },
+        title: { english: "One Piece", romaji: "ONE PIECE", native: "ワンピース", userPreferred: "One Piece" },
         coverImage: "https://img.animeschedule.net/production/assets/public/img/anime/one-piece/poster.webp",
         format: "TV",
         status: "RELEASING",
@@ -217,7 +217,10 @@ describe("AnimeSchedule API adapter", () => {
       expect(url.searchParams.get("week")).toBe("49");
       expect(url.searchParams.get("tz")).toBe("Africa/Johannesburg");
       return Response.json({ data: [{
-        title: "One Piece",
+        title: "ワンピース",
+        english: "One Piece",
+        romaji: "ONE PIECE",
+        native: "ワンピース",
         route: "one-piece",
         episodeDate: "2026-12-01T19:00:00+02:00",
         episodeNumber: 1150,
@@ -242,6 +245,9 @@ describe("AnimeSchedule API adapter", () => {
       events: [{
         id: "one-piece",
         title: "One Piece",
+        englishTitle: "One Piece",
+        romajiTitle: "ONE PIECE",
+        nativeTitle: "ワンピース",
         episodeNumber: 1150,
         airingStatus: "unaired",
         coverImage: "https://img.animeschedule.net/production/assets/public/img/anime/one-piece/poster.webp",
@@ -304,7 +310,8 @@ describe("AnimeSchedule API adapter", () => {
       expect(url.searchParams.get("tz")).toBe("Africa/Johannesburg");
       return Response.json({ data: [
         {
-          title: "One Piece", route: "one-piece", episodeDate: newest, episodeNumber: 1150,
+          title: "ワンピース", english: "One Piece", romaji: "ONE PIECE", native: "ワンピース",
+          route: "one-piece", episodeDate: newest, episodeNumber: 1150,
           airType: "sub", airingStatus: "aired", donghua: false,
           imageVersionRoute: "anime/one-piece/poster.webp",
           mediaTypes: [{ name: "TV" }], year: 1999,
@@ -332,7 +339,8 @@ describe("AnimeSchedule API adapter", () => {
     expect(body.data).toMatchObject({
       airType: "sub", page: 2, perPage: 1, total: 2, totalPages: 2, hasNextPage: false,
       episodes: [{
-        id: "one-piece", route: "one-piece", title: "One Piece", episodeNumber: 1149,
+        id: "one-piece", route: "one-piece", title: "One Piece",
+        nativeTitle: "ワンピース", romajiTitle: "ONE PIECE", episodeNumber: 1149,
         airType: "sub", airingStatus: "aired", format: "TV", year: 1999,
       }],
     });
