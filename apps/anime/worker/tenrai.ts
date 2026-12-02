@@ -66,7 +66,7 @@ function normalizeEpisode(value: unknown): TenraiEpisode | null {
   if (!number || !Number.isSafeInteger(number) || number < 1 || number > 100_000) return null;
   const title = text(item.title) ?? text(item.title_romanji) ?? text(item.title_japanese) ?? "Episode " + number;
   const aired = text(record(item.aired).from) ?? text(item.aired);
-  const durationMinutes = numeric(item.duration);
+  const durationSeconds = numeric(item.duration);
   const id = String(Math.trunc(number));
   return {
     id,
@@ -78,7 +78,7 @@ function normalizeEpisode(value: unknown): TenraiEpisode | null {
     ...(episodeImage(item.images) ? { imageUrl: episodeImage(item.images) } : {}),
     ...(aired ? { aired } : {}),
     ...(numeric(item.score) !== undefined ? { score: numeric(item.score) } : {}),
-    ...(durationMinutes !== undefined && durationMinutes > 0 ? { durationSeconds: Math.round(durationMinutes * 60) } : {}),
+    ...(durationSeconds !== undefined && durationSeconds > 0 ? { durationSeconds: Math.round(durationSeconds) } : {}),
     ...(typeof item.filler === "boolean" ? { filler: item.filler } : {}),
     ...(typeof item.recap === "boolean" ? { recap: item.recap } : {}),
   };
