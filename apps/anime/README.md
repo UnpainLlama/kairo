@@ -50,12 +50,14 @@ The player accepts Sub, HSub and Dub tracks, custom accent color and autoplay pa
 
 ZokoAnime embed reference: https://zokoanime.video/
 
-### Episode metadata: Tenrai, with AnimeSchedule fallback
+### Episode metadata and artwork: AniZip first, Tenrai fallback
 
-The Worker calls Tenrai's public, Jikan-compatible `/v1/anime/{malId}/episodes?page={page}` endpoint when AnimeSchedule provides a MAL ID. It normalizes episode title, Japanese title, synopsis, air date, score, duration, filler/recap flags and individual cover image when the API has one. Episode pages are cached for six hours in the Worker.
+The Worker first calls AniZip's public `/mappings?anilist_id={id}` endpoint using AnimeSchedule's AniList mapping (the existing `miruroId` field); when that mapping is unavailable, it uses `/mappings?mal_id={id}`. AniZip supplies episode numbers, English/Japanese titles, descriptions, air dates and individual episode images where its upstream sources have them. Responses are cached for six hours and normalized into KAIRO's episode model.
 
-Tenrai's episode images are not guaranteed for every anime; the provider's changelog says image coverage is currently based on Crunchyroll-linked catalogue availability. If a MAL ID is missing or Tenrai has no episode data, KAIRO falls back to AnimeParadise's episode list. If neither returns an episode list, the AnimeSchedule episode count is used to create numbered entries so ZokoAnime can still be opened by MAL ID.
+If AniZip has no episode list, KAIRO calls Tenrai's public, Jikan-compatible `/v1/anime/{malId}/episodes?page={page}` endpoint. Tenrai contributes titles, synopsis, dates, scores, runtime and episode images where available. AnimeParadise episode IDs are matched by episode number separately and are never confused with AniZip/Tenrai metadata IDs. If neither metadata provider returns episodes, AnimeParadise's episode list is used; if that is also unavailable, AnimeSchedule's episode count creates numbered entries so ZokoAnime can still be opened by MAL ID.
 
+AniZip API: https://api.ani.zip/mappings?mal_id=1  
+AniZip API implementation reference: https://github.com/az4if/Anilink  
 Tenrai API documentation: https://api.tenrai.org/documentation  
 Tenrai changelog: https://api.tenrai.org/changelog
 
