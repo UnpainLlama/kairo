@@ -1,166 +1,133 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Clock, Heart, LogIn, LogOut, Search, Settings, Trash2, UserRound, Pause, Play, ArrowUpDown } from 'lucide-react';
-import { EmptyState, LoadingState } from '../components/catalog';
+import { LogIn, LogOut, Settings, UserRound } from 'lucide-react';
 import { useKairoAccount } from '../lib/AccountProvider';
-import { safeTmdbImageUrl } from '../lib/catalog';
-import { historyPausedStorageKey, readWatchHistory, watchProgressStorageKey, writeWatchHistory } from '../lib/accountStorage';
 
-type AccountUser = { id: string; displayName: string; email: string | null; emailVerifiedAt?: string | null };
-type WatchEntry = { slug: string; title: string; posterUrl: string | null; episodeNumber: number; episodeTitle: string; progressKey: string; durationSeconds: number | null; updatedAt: number };
-function readHistory(userId: string | null): WatchEntry[] {
-  return readWatchHistory<WatchEntry>(userId).filter((x) => x && typeof x.slug === 'string' && typeof x.title === 'string').map((x) => ({ ...x, posterUrl: safeTmdbImageUrl(x.posterUrl) }));
-}
-function progressOf(entry: WatchEntry): number {
-  try { const seconds = Number(localStorage.getItem(entry.progressKey) || 0); return entry.durationSeconds && entry.durationSeconds > 0 ? Math.max(0, Math.min(100, seconds / entry.durationSeconds * 100)) : 0; }
-  catch { return 0; }
-}
-function useCurrentUser() {
-  const account = useKairoAccount();
-  const user: AccountUser | null = account.status === 'signed-in' && account.accountId
-    ? { id: account.accountId, displayName: account.displayName ?? 'Account', email: account.email }
-    : null;
-  return {
-    user,
-    loaded: account.status === 'guest' || account.status === 'signed-in',
-    unavailable: account.status === 'unavailable',
-    retry: account.retry,
-  };
-}
-async function signOut() {
-  const response=await fetch('/api/v1/auth/logout',{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'}});
-  const payload=await response.json().catch(()=>null);
-  if(!response.ok||!payload?.success) throw new Error(payload?.error?.message??'Could not sign out. Please try again.');
-  window.dispatchEvent(new Event('kairo:auth-change'));
-}
-
-async function syncWatchHistory(userId: string, options: { deleted?: Array<{ slug: string; episodeNumber: number }>; clear?: boolean } = {}): Promise<WatchEntry[] | null> {
-  const localItems = readHistory(userId).slice(0, options.deleted?.length ? 99 : 100).map((item) => {
-    let progressSeconds = 0;
-    try { progressSeconds = Number(localStorage.getItem(item.progressKey) || 0); } catch { /* storage may be unavailable */ }
-    return { ...item, progressSeconds: Number.isFinite(progressSeconds) ? Math.max(0, progressSeconds) : 0 };
-  });
-  try {
-    const response = await fetch('/api/v1/me/history/sync', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ items: localItems, deleted: options.deleted ?? [], clear: options.clear === true }),
-    });
-    if (!response.ok) return null;
-    const payload = await response.json();
-    const rows = payload?.data?.items;
-    if (!payload?.success || !Array.isArray(rows)) return null;
-    const synced: WatchEntry[] = rows.filter((row: any) =>
-      row && typeof row.slug === 'string' && typeof row.title === 'string' &&
-      Number.isInteger(Number(row.episodeNumber))
-    ).map((row: any) => {
-      const previous = localItems.find((item) => item.slug === row.slug && item.episodeNumber === Number(row.episodeNumber));
-      const progressKey = previous?.progressKey ?? watchProgressStorageKey(userId, row.slug, Number(row.episodeNumber), 'sync');
-      const seconds = Number(row.progressSeconds);
-      try { localStorage.setItem(progressKey, String(Number.isFinite(seconds) ? Math.max(0, seconds) : 0)); } catch { /* storage may be unavailable */ }
-      return {
-        slug: row.slug, title: row.title, posterUrl: typeof row.posterUrl === 'string' ? row.posterUrl : null,
-        episodeNumber: Number(row.episodeNumber), episodeTitle: typeof row.episodeTitle === 'string' ? row.episodeTitle : '',
-        progressKey, durationSeconds: Number.isFinite(Number(row.durationSeconds)) ? Number(row.durationSeconds) : null,
-        updatedAt: Number(row.updatedAt) || Date.now(),
-      };
-    });
-    writeWatchHistory(userId, synced);
-    window.dispatchEvent(new Event('kairo:history-change'));
-    return synced;
-  } catch {
-    return null;
-  }
-}
 export function ProfilePage() {
-  const {user,loaded,unavailable,retry}=useCurrentUser(); const navigate=useNavigate();
-  const [history,setHistory]=useState<WatchEntry[]>(()=>readHistory(null)); const [libraryCount,setLibraryCount]=useState<number|null>(null);
-  const [error,setError]=useState(''); const [busy,setBusy]=useState(false);
-  useEffect(()=>{let active=true;fetch('/api/v1/me/library',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(p=>{if(active)setLibraryCount(Array.isArray(p?.data?.items)?p.data.items.length:0)}).catch(()=>{if(active)setLibraryCount(null)});return()=>{active=false}},[user?.id]);
-  useEffect(()=>{let active=true;setHistory(readHistory(user?.id??null));if(user?.id)syncWatchHistory(user.id).then(items=>{if(active&&items)setHistory(items)});return()=>{active=false}},[user?.id]);
-  useEffect(()=>{const refresh=()=>setHistory(readHistory(user?.id??null));window.addEventListener('storage',refresh);window.addEventListener('kairo:history-change',refresh);return()=>{window.removeEventListener('storage',refresh);window.removeEventListener('kairo:history-change',refresh)}},[user?.id]);
-  const watched=history.length; const completed=history.filter(x=>progressOf(x)>=95).length;
-  async function logout(){setBusy(true);setError('');try{await signOut();navigate('/login',{replace:true})}catch(e){setError(e instanceof Error?e.message:'Sign out failed.')}finally{setBusy(false)}}
-  if(!loaded && !unavailable)return <LoadingState label="Loading profile"/>;
-  if(unavailable)return <section className="kc-profile-page"><EmptyState title="Account status unavailable">Reconnect to Kairo to load this profile without mixing it with guest data. <button type="button" className="kc-link" onClick={retry}>Retry</button></EmptyState></section>;
-  if(!user)return <section className="kc-profile-page"><div className="kc-profile-hero"><div className="kc-profile-avatar"><UserRound size={34}/></div><div><span className="kc-section-kicker">KAIRO ACCOUNT</span><h1>Your profile</h1><p>Sign in to keep your Kairo account and viewing activity together.</p></div><Link className="kc-btn kc-btn-primary" to="/login"><LogIn size={15}/> Sign in</Link></div><EmptyState title="Your profile starts here">Create an account or sign in to manage your profile. Your local watch history remains available on this device.</EmptyState></section>;
+  const account = useKairoAccount();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function logout() {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/v1/auth/logout', {
+        method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' },
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.success) throw new Error(payload?.error?.message ?? 'Could not sign out. Please try again.');
+      window.dispatchEvent(new Event('kairo:auth-change'));
+      navigate('/login', { replace: true });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not sign out.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (account.status === 'loading') {
+    return <section className="kc-profile-page"><p role="status">Loading account…</p></section>;
+  }
+  if (account.status === 'unavailable') {
+    return <section className="kc-profile-page">
+      <h1>Account unavailable</h1>
+      <p>Kairo could not verify your account status.</p>
+      <button type="button" className="kc-btn" onClick={account.retry}>Retry</button>
+    </section>;
+  }
+  if (account.status === 'guest') {
+    return <section className="kc-profile-page">
+      <header className="kc-profile-hero">
+        <div className="kc-profile-avatar"><UserRound size={34} /></div>
+        <div><span className="kc-section-kicker">KAIRO ACCOUNT</span><h1>Your profile</h1><p>Sign in to manage your Kairo account and Movies library.</p></div>
+        <Link className="kc-btn kc-btn-primary" to="/login"><LogIn size={15} /> Sign in</Link>
+      </header>
+    </section>;
+  }
+
   return <section className="kc-profile-page">
-    <div className="kc-profile-hero"><div className="kc-profile-avatar"><UserRound size={34}/></div><div className="kc-profile-heading"><span className="kc-section-kicker">KAIRO ACCOUNT</span><h1>{user.displayName}</h1><p>{user.email??'Email not available'}</p></div><Link className="kc-btn" to="/settings"><Settings size={15}/> Account settings</Link></div>
-    <div className="kc-profile-stats">
-      <article><span><Clock size={17}/></span><b>{watched}</b><small>Recent episodes</small></article>
-      <article><span><Play size={17}/></span><b>{completed}</b><small>Completed episodes</small></article>
-      <article><span><Heart size={17}/></span><b>{libraryCount===null?'—':libraryCount}</b><small>Library titles</small></article>
+    <header className="kc-profile-hero">
+      <div className="kc-profile-avatar"><UserRound size={34} /></div>
+      <div className="kc-profile-heading">
+        <span className="kc-section-kicker">KAIRO ACCOUNT</span>
+        <h1>{account.displayName ?? 'Account'}</h1>
+        <p>{account.email ?? 'Email not available'}</p>
+      </div>
+      <Link className="kc-btn" to="/settings"><Settings size={15} /> Account settings</Link>
+    </header>
+    <div className="kc-profile-actions">
+      <Link className="kc-btn" to="/movies/library">Movies library</Link>
+      <button className="kc-btn kc-btn-danger" type="button" onClick={() => void logout()} disabled={busy}>
+        <LogOut size={15} />{busy ? 'Signing out…' : 'Sign out'}
+      </button>
     </div>
-    <div className="kc-profile-content">
-      <div className="kc-profile-section-head"><div><span className="kc-section-kicker">YOUR ACTIVITY</span><h2>Continue watching</h2></div><Link className="kc-more" to="/history">View history <ArrowUpDown size={14}/></Link></div>
-      {history.length? <div className="kc-profile-history">{history.slice(0,4).map(item=><Link key={item.progressKey} to={`/watch/${encodeURIComponent(item.slug)}/${item.episodeNumber}`} className="kc-profile-history-item"><span className="kc-history-art">{safeTmdbImageUrl(item.posterUrl)?<img src={safeTmdbImageUrl(item.posterUrl)!} alt="" loading="lazy"/>:<UserRound size={20}/>}</span><span><b>{item.title}</b><small>Episode {item.episodeNumber}{item.episodeTitle? ` · ${item.episodeTitle}`:''}</small><i><span style={{width:`${progressOf(item)}%`}}/></i></span></Link>)}</div>:<EmptyState title="Nothing watched yet">Start an episode and it will appear here.</EmptyState>}
-    </div>
-    {error&&<p className="kc-auth-error" role="alert">{error}</p>}
-    <div className="kc-profile-actions"><Link className="kc-btn" to="/settings"><Settings size={15}/> Settings</Link><button className="kc-btn kc-btn-danger" type="button" onClick={()=>void logout()} disabled={busy}><LogOut size={15}/>{busy?'Signing out…':'Sign out'}</button></div>
+    {error && <p className="kc-auth-error" role="alert">{error}</p>}
   </section>;
 }
-export function HistoryPage() {
-  const {user,loaded,unavailable,retry}=useCurrentUser();
-  const userId=user?.id??null;
-  const [items,setItems]=useState<WatchEntry[]>(()=>readHistory(null)); const [query,setQuery]=useState(''); const [sort,setSort]=useState('recent');
-  const [paused,setPaused]=useState(()=>{try{return localStorage.getItem(historyPausedStorageKey(null))==='true'}catch{return false}});
-  const [confirmClear,setConfirmClear]=useState(false);
-  const filtered=useMemo(()=>items.filter(x=>`${x.title} ${x.episodeTitle}`.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):sort==='progress'?progressOf(b)-progressOf(a):b.updatedAt-a.updatedAt),[items,query,sort]);
-  function refresh(){setItems(readHistory(userId))}
-  function togglePaused(){const next=!paused;setPaused(next);try{localStorage.setItem(historyPausedStorageKey(userId),String(next))}catch{}}
-  function clearHistory(){writeWatchHistory(userId,[]);setItems([]);setConfirmClear(false);window.dispatchEvent(new Event('kairo:history-change'));if(userId)void syncWatchHistory(userId,{clear:true})}
-  function removeItem(item:WatchEntry){const next=items.filter(x=>x.slug!==item.slug||x.episodeNumber!==item.episodeNumber);writeWatchHistory(userId,next);setItems(next);window.dispatchEvent(new Event('kairo:history-change'));if(userId)void syncWatchHistory(userId,{deleted:[{slug:item.slug,episodeNumber:item.episodeNumber}]})}
-  useEffect(()=>{window.addEventListener('storage',refresh);window.addEventListener('kairo:history-change',refresh);return()=>{window.removeEventListener('storage',refresh);window.removeEventListener('kairo:history-change',refresh)}},[userId]);
-  useEffect(()=>{if(!loaded)return;setItems(readHistory(userId));try{setPaused(localStorage.getItem(historyPausedStorageKey(userId))==='true')}catch{setPaused(false)}if(userId){let active=true;syncWatchHistory(userId).then(items=>{if(active&&items)setItems(items)});return()=>{active=false}}},[loaded,userId]);
-  if(!loaded && !unavailable)return <LoadingState label="Loading history"/>;
-  if(unavailable)return <section className="kc-history-page"><EmptyState title="Account status unavailable">Your history is locked until Kairo can verify the session, so account data cannot be mixed with guest data. <button type="button" className="kc-link" onClick={retry}>Retry</button></EmptyState></section>;
-  return <section className="kc-history-page">
-    <header className="kc-page-head"><span className="kc-section-kicker">YOUR ACTIVITY</span><h1>Watch history</h1><p>Pick up where you left off. Sign in to sync history across your devices.</p></header>
-    <div className="kc-history-toolbar"><label className="kc-history-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search your history…" aria-label="Search watch history"/></label><label className="kc-history-sort"><ArrowUpDown size={15}/><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sort history"><option value="recent">Last watched</option><option value="title">A–Z</option><option value="progress">Progress</option></select></label><button className={`kc-btn ${paused?'kc-btn-primary':''}`} onClick={togglePaused} type="button">{paused?<Play size={14}/>:<Pause size={14}/>} {paused?'Resume history':'Pause history'}</button><button className="kc-btn kc-btn-danger" type="button" onClick={()=>setConfirmClear(true)} disabled={!items.length}><Trash2 size={14}/> Clear</button></div>
-    {paused&&<p className="kc-history-paused" role="status">History recording is paused. New episodes won’t be added until you resume.</p>}
-    {confirmClear&&<div className="kc-history-confirm" role="alert"><span>Clear all watch history for this account on this browser and synced account?</span><button className="kc-btn kc-btn-danger" onClick={clearHistory}>Clear history</button><button className="kc-btn" onClick={()=>setConfirmClear(false)}>Cancel</button></div>}
-    {filtered.length?<div className="kc-history-list">{filtered.map(item=>{const progress=progressOf(item);return <article className="kc-history-item" key={item.progressKey}><Link to={`/watch/${encodeURIComponent(item.slug)}/${item.episodeNumber}`} className="kc-history-poster">{item.posterUrl?<img src={item.posterUrl} alt="" loading="lazy"/>:<span>{item.title.slice(0,2).toUpperCase()}</span>}<i><span style={{width:`${progress}%`}}/></i></Link><div className="kc-history-copy"><span className="kc-section-kicker">{new Date(item.updatedAt).toLocaleDateString()}</span><Link to={`/watch/${encodeURIComponent(item.slug)}/${item.episodeNumber}`}><h2>{item.title}</h2></Link><p>Episode {item.episodeNumber}{item.episodeTitle?` · ${item.episodeTitle}`:''}</p><small>{progress>=95?'Watched':progress>0?`${Math.round(progress)}% watched`:'Not started'}</small></div><button type="button" className="kc-icon-btn" aria-label={`Remove ${item.title} episode ${item.episodeNumber} from history`} onClick={()=>removeItem(item)}><Trash2 size={16}/></button></article>})}</div>:<EmptyState title={query?'No matching history':'No watch history yet'}>{query?'Try a different anime title.':<>Start watching an episode and it will be saved here automatically. Browse <Link className="kc-link" to="/browse/trending">trending anime</Link> to find something to watch.</>}</EmptyState>}
-  </section>;
-}
+
 export function AccountPage({ title }: { title: string }) {
-  const location=useLocation();
-  const [user,setUser]=useState<AccountUser|null>(null);
-  const [loaded,setLoaded]=useState(false);
-  useEffect(()=>{
-    let active=true;
-    fetch('/api/v1/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null)
-      .then(p=>{if(active)setUser(p?.data?.user??null)})
-      .catch(()=>{if(active)setUser(null)})
-      .finally(()=>{if(active)setLoaded(true)});
-    return()=>{active=false};
-  },[location.key]);
-  const googleStatus=new URLSearchParams(location.search).get('google');
-  const googleMessages:Record<string,string>={
-    connected:'Google has been connected to your Kairo account.',
-    already_linked:'That Google account is already connected to a different Kairo account.',
-    another_account_linked:'A different Google account is already connected here.',
-    cancelled:'Google sign-in was cancelled. You can try again.',
-    expired:'That Google request expired. Please try again.',
-    token_exchange_failed:'Google could not complete account linking. Please try again.',
-    missing_identity:'Google did not return an account identity. Please try again.',
-    failed:'Google account linking could not be completed. Please try again.'
+  const location = useLocation();
+  const [user, setUser] = useState<{ displayName: string; email: string | null } | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/v1/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload) => { if (active) setUser(payload?.data?.user ?? null); })
+      .catch(() => { if (active) setUser(null); })
+      .finally(() => { if (active) setLoaded(true); });
+    return () => { active = false; };
+  }, [location.key]);
+
+  const googleStatus = new URLSearchParams(location.search).get('google');
+  const googleMessages: Record<string, string> = {
+    connected: 'Google has been connected to your Kairo account.',
+    already_linked: 'That Google account is already connected to a different Kairo account.',
+    another_account_linked: 'A different Google account is already connected here.',
+    cancelled: 'Google sign-in was cancelled. You can try again.',
+    expired: 'That Google request expired. Please try again.',
+    token_exchange_failed: 'Google could not complete account linking. Please try again.',
+    missing_identity: 'Google did not return an account identity. Please try again.',
+    failed: 'Google account linking could not be completed. Please try again.',
   };
-  return <><header className="kc-page-head"><h1>{title}</h1></header>
-    {title==='Settings'&&loaded&&user?<section className="kc-account-panel">
+  return <>
+    <header className="kc-page-head"><h1>{title}</h1></header>
+    {title === 'Settings' && loaded && user ? <section className="kc-account-panel">
       <h2>Account</h2><p>Signed in as <strong>{user.displayName}</strong> · {user.email}</p>
       <h3>Connected sign-in methods</h3>
-      <p>Connect Google as an additional way to sign in. You’ll be asked to sign in again first if your current session is older than 15 minutes.</p>
+      <p>Connect Google as an additional way to sign in. You may be asked to authenticate again.</p>
       <a className="kc-auth-google" href="/api/v1/auth/google?intent=link"><span aria-hidden="true">G</span>Connect Google</a>
-      {googleStatus&&<p role="status" className="kc-auth-copy">{googleMessages[googleStatus]??'Google account linking status updated.'}</p>}
-    </section>
-    :title==='Settings'&&loaded?<EmptyState title="Sign in to manage your account"><Link className="kc-link" to="/login">Sign in</Link> to connect Google and manage your account.</EmptyState>
-    :<EmptyState title="Not available yet">{title} features are still being built. You can still <Link className="kc-link" to="/search">search</Link> and browse.</EmptyState>}
+      {googleStatus && <p role="status" className="kc-auth-copy">{googleMessages[googleStatus] ?? 'Google account linking status updated.'}</p>}
+    </section> : title === 'Settings' && loaded ? <section className="kc-account-panel">
+      <h2>Sign in to manage your account</h2><Link className="kc-link" to="/login">Sign in</Link>
+    </section> : <section className="kc-account-panel">
+      <h2>{title} is not available here</h2><p>Use the Movies library or the dedicated Anime section for media activity.</p>
+      <Link className="kc-link" to="/movies/library">Open Movies library</Link>
+    </section>}
   </>;
 }
+
 export function AboutPage() {
-  return <><header className="kc-page-head"><h1>About Kairo</h1><p>A personal anime and movie discovery catalogue.</p></header><section className="kc-about-panel" aria-labelledby="artwork-credit-title"><h2 id="artwork-credit-title">Artwork credits</h2><a className="kc-about-tmdb-logo" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg" alt="The Movie Database (TMDB)" loading="lazy" /></a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Kairo uses TMDB for movie discovery and catalogue metadata, and may also use its artwork and supplementary metadata for anime where catalogue fields are missing. Movie playback is provided exclusively by CineSrc using the movie's TMDB identifier; TMDB does not supply playable streams.</p><a className="kc-link" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">Visit The Movie Database</a><p><a className="kc-link" href="https://cinesrc.st/docs" target="_blank" rel="noopener noreferrer">CineSrc movie player documentation</a></p></section></>;
+  return <>
+    <header className="kc-page-head"><h1>About Kairo</h1><p>A media discovery platform for Movies and Anime.</p></header>
+    <section className="kc-about-panel" aria-labelledby="artwork-credit-title">
+      <h2 id="artwork-credit-title">Movies artwork credits</h2>
+      <a className="kc-about-tmdb-logo" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">
+        <img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg" alt="The Movie Database (TMDB)" loading="lazy" />
+      </a>
+      <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      <p>Kairo uses TMDB for Movies discovery and catalogue metadata. Movie playback is provided by CineSrc using the movie's TMDB identifier; TMDB does not supply playable streams.</p>
+      <a className="kc-link" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">Visit The Movie Database</a>
+      <p><a className="kc-link" href="https://cinesrc.st/docs" target="_blank" rel="noopener noreferrer">CineSrc movie player documentation</a></p>
+    </section>
+  </>;
 }
+
 export function NotFoundPage() {
-  return <><header className="kc-page-head"><h1>Page not found</h1></header><EmptyState title="That page doesn’t exist"><Link className="kc-link" to="/">Go to the home page</Link></EmptyState></>;
+  return <>
+    <header className="kc-page-head"><h1>Page not found</h1></header>
+    <section className="kc-account-panel"><p>That page does not exist.</p><Link className="kc-link" to="/">Go to the Movies home page</Link></section>
+  </>;
 }

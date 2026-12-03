@@ -1,4 +1,4 @@
-import { ProviderError } from '../types';
+import { ProviderError } from './errors';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 

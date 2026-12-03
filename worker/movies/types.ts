@@ -108,4 +108,4 @@ export interface MovieAvailabilityProvider {
 }
 
 // Reuse the platform's provider-neutral error class, not any Anime catalogue types.
-export { ProviderError as MovieProviderError } from '../metadata/types';
+export { ProviderError as MovieProviderError } from '../errors';

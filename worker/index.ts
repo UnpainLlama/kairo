@@ -1,21 +1,17 @@
 /// <reference types="@cloudflare/workers-types" />
 import { Hono, type Context, type Next } from 'hono';
 import { cors } from 'hono/cors';
-import { boundedInt, parseId, parsePagination, parseSearchParams } from './lib/validation';
+import { boundedInt } from './lib/validation';
 import { clearSessionCookie, findSessionUser, revokeSession } from './auth/session';
 import { registerAuthRoutes } from './auth/routes';
 import { registerYouTubeMediaRoutes } from './youtube/routes';
 import { registerYouTubeInnerTubeRoutes } from './youtube/innertube';
-import { GENRES_SQL, buildListQuery, buildRelatedQuery, buildSearchQuery } from './repositories/catalog';
-import { BASE_RECORD_SQL, INSERT_PROVIDER_ID_SQL, PROVIDER_IDS_SQL } from './repositories/providerIds';
-import { buildRegistry, createCache, resolveUnified, sharedBreaker, toBaseRecord, type BaseRow } from './metadata/service';
-import { createLiveHandlers, isLiveMode, type LiveHandlers } from './live/handlers';
-import type { LiveRequest, LiveResult } from './live/types';
+import { createCache } from './cache';
 import { createTmdbMovieProvider } from './movies/providers/tmdb';
 import { createMovieCatalogService } from './movies/service';
 import { movieIdentity, persistMovieDetail, persistMovieSummary, searchStoredMovies } from './movies/repository';
 import type { MovieDiscoverQuery, MovieListKind } from './movies/types';
-import { ProviderError } from './metadata/types';
+import { ProviderError } from './errors';
 
 interface Bindings {
   DB: D1Database;
@@ -42,22 +38,8 @@ interface Bindings {
   YOUTUBE_JS_GATEWAY_TOKEN?: string;
   AUTH_EMAIL_FROM?: string;
   ALLOWED_ORIGIN?: string;
-  /** Comma-separated metadata provider ids to enable, e.g. "anilist". Empty = none. */
-  METADATA_PROVIDERS?: string;
   /** Optional Workers KV namespace used as the provider-response cache (recommended on workers.dev). */
   METADATA_CACHE?: KVNamespace;
-  /** "live" (default): serve the public catalogue from live providers; account, library and history routes still use D1. "db": use the original D1 catalogue routes. */
-  CATALOG_SOURCE?: string;
-  /** Catalogue-provider priority, comma-separated. */
-  LIVE_PROVIDERS?: string;
-  /** Server-side MyAnimeList API v2 Client ID. Configure with wrangler secret put MAL_CLIENT_ID. */
-  MAL_CLIENT_ID?: string;
-  /** Independent episode-provider priority, e.g. "hianime,jikan". */
-  EPISODE_PROVIDERS?: string;
-  /** HiAnime mirror base URL; adapter enforces a fixed HTTPS host allowlist. */
-  HIANIME_BASE_URL?: string;
-  /** Opt-in to ZokoAnime's documented iframe route; disabled unless explicitly set to true. */
-  ZOKOANIME_EMBED_ENABLED?: string;
   /** TMDB API Read Access Token stored as a Cloudflare Worker secret. */
   TMDB_ACCESS_TOKEN?: string;
   /** Enable TMDB-powered Movies discovery/search only after credentials and provider terms are approved. */
@@ -321,354 +303,31 @@ app.get('/api/v1/movies/:externalId', async (c) => {
 
 app.get('/api/health', (c) => ok(c, { status: 'ok', service: 'kairo-api', environment: c.env.APP_ENV ?? 'unknown' }));
 
-// Live catalogue providers and independent episode-discovery providers. Public API paths remain stable. Each route below answers first when CATALOG_SOURCE is not "db" and otherwise falls through
-// to the original D1 route registered further down, so the API paths and response shapes are unchanged.
-const live = createLiveHandlers((input, init) => fetch(input, init));
-const serveLive = (pick: (h: LiveHandlers) => (r: LiveRequest) => Promise<LiveResult>) => async (c: AppContext, next: Next) => {
-  if (!isLiveMode(c.env.CATALOG_SOURCE)) return next();
-  const result = await pick(live)({ query: c.req.query(), param: (name) => c.req.param(name), requestId: c.get('requestId'), env: c.env });
-  return c.json(result.body as Record<string, unknown>, result.status as 200);
-};
-app.get('/api/ready', serveLive((h) => h.ready));
-app.get('/api/v1/catalog/featured', serveLive((h) => h.featured));
-app.get('/api/v1/catalog/trending', serveLive((h) => h.trending));
-app.get('/api/v1/catalog/latest', serveLive((h) => h.latest));
-app.get('/api/v1/catalog/search', serveLive((h) => h.search));
-app.get('/api/v1/catalog/browse', serveLive((h) => h.browse));
-app.get('/api/v1/catalog/genres', serveLive((h) => h.genres));
-app.get('/api/v1/providers', serveLive((h) => h.providers));
-app.get('/api/v1/anime/:id/episodes', serveLive((h) => h.episodes));
-app.get('/api/v1/anime/:id/episodes/:episodeNumber/servers', serveLive((h) => h.servers));
-app.get('/api/v1/anime/:id/episodes/:episodeNumber/servers/:serverId/playback', serveLive((h) => h.playback));
-app.get('/api/v1/anime/:id/related', serveLive((h) => h.related));
-app.get('/api/v1/anime/:id/metadata', serveLive((h) => h.metadata));
-app.get('/api/v1/anime/:id', serveLive((h) => h.anime));
-
-app.get('/api/v1/catalog/featured', async (c) => {
-  try {
-    const result = await c.env.DB.prepare(
-      `SELECT id, slug, title, synopsis, poster_url AS posterUrl, banner_url AS bannerUrl,
-              format, release_year AS releaseYear, season, status, rating,
-              episode_count AS episodeCount, genres_json AS genresJson
-       FROM anime WHERE featured = 1 ORDER BY popularity_score DESC, updated_at DESC LIMIT 12`
-    ).all();
-    const items = (result.results ?? []).map((row: Record<string, unknown>) => ({
-      ...row,
-      genres: safeJsonArray(row.genresJson),
-      genresJson: undefined,
-    }));
-    return ok(c, { items }, { count: items.length });
-  } catch (error) {
-    console.error(JSON.stringify({ event: 'catalog_featured_failed', requestId: c.get('requestId'), message: error instanceof Error ? error.message : 'unknown' }));
-    return fail(c, 503, 'CATALOG_UNAVAILABLE', 'The catalogue is temporarily unavailable.');
-  }
-});
-
 app.get('/api/ready', async (c) => {
   try {
     await c.env.DB.prepare('SELECT 1 AS ok').first();
-    // Proves migrations 0001 and 0002 ran: a reachable but empty/unmigrated database must not report ready.
-    const tables = await c.env.DB.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('anime', 'episodes', 'anime_provider_ids')`).all();
-    if ((tables.results ?? []).length < 3) {
-      logError(c, 'readiness_schema_missing', new Error('expected tables not found'));
-      return fail(c, 503, 'CATALOG_UNAVAILABLE', 'The database is reachable but its schema is not up to date. Apply migrations.');
+    // The main Kairo Worker depends on account and Movies tables, not the Anime schema.
+    const result = await c.env.DB.prepare(
+      `SELECT name FROM sqlite_master WHERE type = 'table'
+       AND name IN ('user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress')`
+    ).all<{ name: string }>();
+    const found = new Set((result.results ?? []).map((row) => row.name));
+    const required = ['user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress'];
+    if (required.some((name) => !found.has(name))) {
+      logError(c, 'readiness_schema_missing', new Error('required Kairo tables not found'));
+      return fail(c, 503, 'DATABASE_SCHEMA_NOT_READY', 'The database is reachable but its Kairo schema is incomplete. Apply migrations.');
     }
-    const providers = buildRegistry(c.env.METADATA_PROVIDERS, fetch).enabled.map((p) => p.id);
-    return ok(c, { status: 'ready', database: 'ok', schema: 'ok', cache: c.env.METADATA_CACHE ? 'kv' : 'none', providers });
+    return ok(c, { status: 'ready', database: 'ok', schema: 'ok', cache: c.env.METADATA_CACHE ? 'kv' : 'none' });
   } catch (error) {
     logError(c, 'readiness_failed', error);
-    return fail(c, 503, 'CATALOG_UNAVAILABLE', 'The service is not ready.');
+    return fail(c, 503, 'DATABASE_UNAVAILABLE', 'The service is not ready.');
   }
 });
-
-function listRoute(kind: 'trending' | 'latest') {
-  return async (c: AppContext) => {
-    const paging = parsePagination(c.req.query());
-    if (!paging.ok) return fail(c, 400, 'VALIDATION_ERROR', paging.message);
-    const { page, limit, offset } = paging.value;
-    const built = buildListQuery(kind, paging.value);
-    try {
-      const [items, count] = await Promise.all([
-        c.env.DB.prepare(built.sql).bind(...built.binds).all(),
-        c.env.DB.prepare(built.countSql).first<{ total: number }>(),
-      ]);
-      const total = Number(count?.total ?? 0);
-      return ok(c, { items: (items.results ?? []).map((row: Record<string, unknown>) => toCard(row)) }, { page, limit, total, hasNextPage: offset + limit < total });
-    } catch (error) {
-      logError(c, `catalog_${kind}_failed`, error);
-      return fail(c, 503, 'CATALOG_UNAVAILABLE', 'The catalogue is temporarily unavailable.');
-    }
-  };
-}
-app.get('/api/v1/catalog/trending', listRoute('trending'));
-app.get('/api/v1/catalog/latest', listRoute('latest'));
-
-app.get('/api/v1/catalog/search', async (c) => {
-  const parsed = parseSearchParams(c.req.query());
-  if (!parsed.ok) return fail(c, 400, 'VALIDATION_ERROR', parsed.message);
-  const { page, limit, offset } = parsed.value;
-  const built = buildSearchQuery(parsed.value);
-  try {
-    const [items, count] = await Promise.all([
-      c.env.DB.prepare(built.sql).bind(...built.binds).all(),
-      c.env.DB.prepare(built.countSql).bind(...built.countBinds).first<{ total: number }>(),
-    ]);
-    const total = Number(count?.total ?? 0);
-    return ok(c, { items: (items.results ?? []).map((row: Record<string, unknown>) => toCard(row)) }, { page, limit, total, hasNextPage: offset + limit < total });
-  } catch (error) {
-    logError(c, 'catalog_search_failed', error);
-    return fail(c, 503, 'CATALOG_UNAVAILABLE', 'Search is temporarily unavailable.');
-  }
-});
-
-app.get('/api/v1/catalog/genres', async (c) => {
-  try {
-    const result = await c.env.DB.prepare(GENRES_SQL).all<{ name: string; count: number }>();
-    return ok(c, { items: result.results ?? [] });
-  } catch (error) {
-    logError(c, 'catalog_genres_failed', error);
-    return fail(c, 503, 'CATALOG_UNAVAILABLE', 'Genres are temporarily unavailable.');
-  }
-});
-
-app.get('/api/v1/anime/:id', async (c) => {
-  const id = c.req.param('id');
-  if (!id || id.length > 128) return fail(c, 400, 'VALIDATION_ERROR', 'Invalid anime identifier.');
-  try {
-    const row = await c.env.DB.prepare(
-      `SELECT id, slug, title, alt_titles_json AS altTitlesJson, synopsis,
-              poster_url AS posterUrl, banner_url AS bannerUrl, format,
-              release_year AS releaseYear, season, status, rating,
-              episode_count AS episodeCount, genres_json AS genresJson
-       FROM anime WHERE id = ? OR slug = ? LIMIT 1`
-    ).bind(id, id).first<Record<string, unknown>>();
-    if (!row) return fail(c, 404, 'RESOURCE_NOT_FOUND', 'The requested title was not found.');
-    return ok(c, { ...row, altTitles: safeJsonArray(row.altTitlesJson), genres: safeJsonArray(row.genresJson), altTitlesJson: undefined, genresJson: undefined });
-  } catch (error) {
-    console.error(JSON.stringify({ event: 'anime_details_failed', requestId: c.get('requestId'), message: error instanceof Error ? error.message : 'unknown' }));
-    return fail(c, 503, 'CATALOG_UNAVAILABLE', 'Title details are temporarily unavailable.');
-  }
-});
-
-app.get('/api/v1/anime/:id/episodes', async (c) => {
-  const id = c.req.param('id');
-  const page = boundedInt(c.req.query('page'), 1, 1, 500);
-  const limit = boundedInt(c.req.query('limit'), 50, 1, 100);
-  if (!id || id.length > 128 || page === null || limit === null) return fail(c, 400, 'VALIDATION_ERROR', 'Invalid title or pagination values.');
-  try {
-    const anime = await c.env.DB.prepare('SELECT id FROM anime WHERE id = ? OR slug = ? LIMIT 1').bind(id, id).first<{ id: string }>();
-    if (!anime) return fail(c, 404, 'RESOURCE_NOT_FOUND', 'The requested title was not found.');
-    const offset = (page - 1) * limit;
-    const [items, count] = await Promise.all([
-      c.env.DB.prepare(
-        `SELECT id, anime_id AS animeId, episode_number AS episodeNumber, title,
-                synopsis, thumbnail_url AS thumbnailUrl, duration_seconds AS durationSeconds,
-                published_at AS publishedAt
-         FROM episodes WHERE anime_id = ? ORDER BY episode_number LIMIT ? OFFSET ?`
-      ).bind(anime.id, limit, offset).all(),
-      c.env.DB.prepare('SELECT COUNT(*) AS total FROM episodes WHERE anime_id = ?').bind(anime.id).first<{ total: number }>(),
-    ]);
-    const total = Number(count?.total ?? 0);
-    return ok(c, { items: items.results ?? [] }, { page, limit, total, hasNextPage: offset + limit < total });
-  } catch (error) {
-    console.error(JSON.stringify({ event: 'episodes_failed', requestId: c.get('requestId'), message: error instanceof Error ? error.message : 'unknown' }));
-    return fail(c, 503, 'CATALOG_UNAVAILABLE', 'Episode information is temporarily unavailable.');
-  }
-});
-
-app.get('/api/v1/anime/:id/related', async (c) => {
-  const id = parseId(c.req.param('id'));
-  const limit = boundedInt(c.req.query('limit'), 12, 1, 24);
-  if (id === null || limit === null) return fail(c, 400, 'VALIDATION_ERROR', 'Invalid title identifier or limit.');
-  try {
-    const source = await c.env.DB.prepare('SELECT id, genres_json AS genresJson FROM anime WHERE id = ? OR slug = ? LIMIT 1').bind(id, id).first<{ id: string; genresJson: string }>();
-    if (!source) return fail(c, 404, 'RESOURCE_NOT_FOUND', 'The requested title was not found.');
-    const genres = safeJsonArray(source.genresJson).filter((g): g is string => typeof g === 'string');
-    if (genres.length === 0) return ok(c, { items: [] }, { basis: 'shared_genres', limit });
-    const built = buildRelatedQuery(source.id, genres, limit);
-    const result = await c.env.DB.prepare(built.sql).bind(...built.binds).all();
-    return ok(c, { items: (result.results ?? []).map((row: Record<string, unknown>) => toCard(row)) }, { basis: 'shared_genres', limit });
-  } catch (error) {
-    logError(c, 'anime_related_failed', error);
-    return fail(c, 503, 'CATALOG_UNAVAILABLE', 'Related titles are temporarily unavailable.');
-  }
-});
-
-app.get('/api/v1/providers', (c) => {
-  const registry = buildRegistry(c.env.METADATA_PROVIDERS, fetch);
-  return ok(c, { items: registry.info, unknownConfigured: registry.unknown });
-});
-
-// Unified, multi-provider view of one title. The stored catalogue row is always the floor: if every provider fails, this still answers.
-app.get('/api/v1/anime/:id/metadata', async (c) => {
-  const id = parseId(c.req.param('id'));
-  if (id === null) return fail(c, 400, 'VALIDATION_ERROR', 'Invalid anime identifier.');
-  try {
-    const row = await c.env.DB.prepare(BASE_RECORD_SQL).bind(id, id).first<BaseRow>();
-    if (!row) return fail(c, 404, 'RESOURCE_NOT_FOUND', 'The requested title was not found.');
-    const mappings = (await c.env.DB.prepare(PROVIDER_IDS_SQL).bind(row.id).all<{ provider: string; externalId: string }>()).results ?? [];
-    const registry = buildRegistry(c.env.METADATA_PROVIDERS, fetch);
-    const { payload, discovered, degraded } = await resolveUnified(toBaseRecord(row, mappings), registry.enabled, { cache: createCache(c.env), breaker: sharedBreaker });
-    for (const d of discovered) {
-      try { await c.env.DB.prepare(INSERT_PROVIDER_ID_SQL).bind(row.id, d.provider, d.externalId, d.confidence).run(); } catch (error) { logError(c, 'provider_id_save_failed', error); }
-    }
-    return ok(c, payload, { degraded, basis: 'multi_provider' });
-  } catch (error) {
-    logError(c, 'anime_metadata_failed', error);
-    return fail(c, 503, 'CATALOG_UNAVAILABLE', 'Title metadata is temporarily unavailable.');
-  }
-});
-
 
 app.get('/api/v1/me', async (c) => {
   const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
   if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to access your profile.');
   return ok(c, { user });
-});
-
-app.get('/api/v1/me/history/sync', async (c) => {
-  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
-  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to restore watch history.');
-  const slug = c.req.query('slug');
-  const episodeNumber = c.req.query('episodeNumber');
-  try {
-    const clearMarker = await c.env.DB.prepare(
-      'SELECT cleared_at AS clearedAt FROM user_watch_history_clear_markers WHERE user_id = ?'
-    ).bind(user.id).first<{ clearedAt: number }>();
-    let result;
-    if (slug && episodeNumber) {
-      const [rows, tombstone] = await Promise.all([
-        c.env.DB.prepare(`
-          SELECT anime_slug AS slug, title, poster_url AS posterUrl,
-                 episode_number AS episodeNumber, episode_title AS episodeTitle,
-                 duration_seconds AS durationSeconds, progress_seconds AS progressSeconds,
-                 updated_at AS updatedAt
-          FROM user_watch_history
-          WHERE user_id = ? AND anime_slug = ? AND episode_number = ?
-          LIMIT 1
-        `).bind(user.id, slug, Number(episodeNumber)).all(),
-        c.env.DB.prepare(`
-          SELECT deleted_at AS deletedAt FROM user_watch_history_tombstones
-          WHERE user_id = ? AND anime_slug = ? AND episode_number = ?
-        `).bind(user.id, slug, Number(episodeNumber)).first<{ deletedAt: number }>(),
-      ]);
-      result = rows;
-      return ok(c, {
-        items: result.results ?? [],
-        deletedAt: Number(tombstone?.deletedAt ?? 0),
-        clearedAt: Number(clearMarker?.clearedAt ?? 0),
-      }, { count: result.results?.length ?? 0 });
-    }
-    result = await c.env.DB.prepare(`
-      SELECT anime_slug AS slug, title, poster_url AS posterUrl,
-             episode_number AS episodeNumber, episode_title AS episodeTitle,
-             duration_seconds AS durationSeconds, progress_seconds AS progressSeconds,
-             updated_at AS updatedAt
-      FROM user_watch_history WHERE user_id = ?
-      ORDER BY updated_at DESC LIMIT 100
-    `).bind(user.id).all();
-    return ok(c, { items: result.results ?? [], clearedAt: Number(clearMarker?.clearedAt ?? 0) }, { count: result.results?.length ?? 0 });
-  } catch (error) {
-    logError(c, 'watch_history_read_failed', error);
-    return fail(c, 503, 'HISTORY_UNAVAILABLE', 'Watch history is temporarily unavailable.');
-  }
-});
-
-app.post('/api/v1/me/history/sync', async (c) => {
-  const origin = c.req.header('Origin');
-  if (origin && origin !== new URL(c.req.url).origin) {
-    return fail(c, 403, 'ORIGIN_FORBIDDEN', 'This request origin is not allowed.');
-  }
-  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
-  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to sync watch history.');
-  let body: unknown;
-  try { body = await c.req.json(); } catch { return fail(c, 400, 'VALIDATION_ERROR', 'Provide valid JSON.'); }
-  const request = body as { items?: unknown; deleted?: unknown; clear?: unknown } | null;
-  const input = request?.items;
-  const deleted = Array.isArray(request?.deleted) ? request.deleted : [];
-  const clear = request?.clear === true;
-  if (!Array.isArray(input) || input.length > 100 || deleted.length > 100 || input.length + deleted.length > 100) {
-    return fail(c, 400, 'VALIDATION_ERROR', 'Watch history updates must contain at most 100 entries.');
-  }
-  const now = Date.now();
-  const statements: D1PreparedStatement[] = [];
-  if (clear) {
-    statements.push(c.env.DB.prepare(`
-      INSERT INTO user_watch_history_tombstones (user_id, anime_slug, episode_number, deleted_at)
-      SELECT user_id, anime_slug, episode_number, ? FROM user_watch_history WHERE user_id = ?
-      ON CONFLICT(user_id, anime_slug, episode_number)
-      DO UPDATE SET deleted_at = MAX(user_watch_history_tombstones.deleted_at, excluded.deleted_at)
-    `).bind(now, user.id));
-    statements.push(c.env.DB.prepare(`
-      INSERT INTO user_watch_history_clear_markers (user_id, cleared_at) VALUES (?, ?)
-      ON CONFLICT(user_id) DO UPDATE SET cleared_at = MAX(user_watch_history_clear_markers.cleared_at, excluded.cleared_at)
-    `).bind(user.id, now));
-    statements.push(c.env.DB.prepare('DELETE FROM user_watch_history WHERE user_id = ?').bind(user.id));
-  }
-  for (const value of input) {
-    if (!value || typeof value !== 'object' || clear) continue;
-    const item = value as Record<string, unknown>;
-    const slug = typeof item.slug === 'string' ? item.slug.trim() : '';
-    const title = typeof item.title === 'string' ? item.title.trim() : '';
-    const episodeNumber = Number(item.episodeNumber);
-    const updatedAt = Number(item.updatedAt);
-    if (!slug || slug.length > 128 || !title || title.length > 300 ||
-        !Number.isInteger(episodeNumber) || episodeNumber < 1 || episodeNumber > 100000 ||
-        !Number.isFinite(updatedAt) || updatedAt < 0) continue;
-    const posterUrl = typeof item.posterUrl === 'string' && item.posterUrl.length <= 2048 ? item.posterUrl : null;
-    const episodeTitle = typeof item.episodeTitle === 'string' ? item.episodeTitle.slice(0, 300) : '';
-    const duration = Number(item.durationSeconds);
-    const progress = Number(item.progressSeconds);
-    const timestamp = Math.floor(updatedAt);
-    statements.push(c.env.DB.prepare(`
-      INSERT INTO user_watch_history
-        (user_id, anime_slug, episode_number, title, poster_url, episode_title,
-         duration_seconds, progress_seconds, updated_at)
-      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
-      WHERE ? > COALESCE((SELECT cleared_at FROM user_watch_history_clear_markers WHERE user_id = ?), -1)
-        AND ? > COALESCE((SELECT deleted_at FROM user_watch_history_tombstones
-                           WHERE user_id = ? AND anime_slug = ? AND episode_number = ?), -1)
-      ON CONFLICT(user_id, anime_slug, episode_number) DO UPDATE SET
-        title=excluded.title, poster_url=excluded.poster_url,
-        episode_title=excluded.episode_title, duration_seconds=excluded.duration_seconds,
-        progress_seconds=excluded.progress_seconds, updated_at=excluded.updated_at
-      WHERE excluded.updated_at > user_watch_history.updated_at
-    `).bind(user.id, slug, episodeNumber, title, posterUrl, episodeTitle,
-      Number.isFinite(duration) && duration > 0 ? Math.min(86400, Math.floor(duration)) : null,
-      Number.isFinite(progress) && progress >= 0 ? Math.min(86400, progress) : 0,
-      timestamp, timestamp, user.id, timestamp, user.id, slug, episodeNumber));
-  }
-  if (!clear) {
-    for (const value of deleted) {
-      if (!value || typeof value !== 'object') continue;
-      const item = value as Record<string, unknown>;
-      const slug = typeof item.slug === 'string' ? item.slug.trim() : '';
-      const episodeNumber = Number(item.episodeNumber);
-      if (!slug || slug.length > 128 || !Number.isInteger(episodeNumber) || episodeNumber < 1 || episodeNumber > 100000) continue;
-      statements.push(c.env.DB.prepare(`
-        INSERT INTO user_watch_history_tombstones (user_id, anime_slug, episode_number, deleted_at)
-        VALUES (?, ?, ?, ?)
-        ON CONFLICT(user_id, anime_slug, episode_number)
-        DO UPDATE SET deleted_at = MAX(user_watch_history_tombstones.deleted_at, excluded.deleted_at)
-      `).bind(user.id, slug, episodeNumber, now));
-      statements.push(c.env.DB.prepare('DELETE FROM user_watch_history WHERE user_id = ? AND anime_slug = ? AND episode_number = ? AND updated_at <= ?').bind(user.id, slug, episodeNumber, now));
-    }
-  }
-  try {
-    if (statements.length) await c.env.DB.batch(statements);
-    const result = await c.env.DB.prepare(`
-      SELECT anime_slug AS slug, title, poster_url AS posterUrl,
-             episode_number AS episodeNumber, episode_title AS episodeTitle,
-             duration_seconds AS durationSeconds, progress_seconds AS progressSeconds,
-             updated_at AS updatedAt
-      FROM user_watch_history WHERE user_id = ?
-      ORDER BY updated_at DESC LIMIT 100
-    `).bind(user.id).all();
-    return ok(c, { items: result.results ?? [] }, { count: result.results?.length ?? 0 });
-  } catch (error) {
-    logError(c, 'watch_history_sync_failed', error);
-    return fail(c, 503, 'HISTORY_UNAVAILABLE', 'Watch history sync is temporarily unavailable.');
-  }
 });
 
 app.get('/api/v1/me/movies/library', async (c) => {
@@ -863,28 +522,6 @@ app.delete('/api/v1/me/movies/progress/:providerId/:externalId', async (c) => {
   }
 });
 
-app.get('/api/v1/me/library', async (c) => {
-  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
-  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to access your library.');
-  try {
-    const result = await c.env.DB.prepare(
-      `SELECT l.anime_id AS animeId, l.status, l.is_favorite AS isFavorite,
-              l.added_at AS addedAt, l.updated_at AS updatedAt,
-              a.slug, a.title, a.poster_url AS posterUrl, a.banner_url AS bannerUrl,
-              a.format, a.release_year AS releaseYear, a.rating, a.episode_count AS episodeCount
-       FROM user_library l
-       INNER JOIN anime a ON a.id = l.anime_id
-       WHERE l.user_id = ?
-       ORDER BY l.updated_at DESC
-       LIMIT 200`
-    ).bind(user.id).all();
-    return ok(c, { items: result.results ?? [] }, { count: result.results?.length ?? 0 });
-  } catch (error) {
-    logError(c, 'user_library_failed', error);
-    return fail(c, 503, 'LIBRARY_UNAVAILABLE', 'Your library is temporarily unavailable.');
-  }
-});
-
 app.post('/api/v1/auth/logout', async (c) => {
   const origin = c.req.header('Origin');
   if (origin && origin !== new URL(c.req.url).origin) {
@@ -899,7 +536,6 @@ app.post('/api/v1/auth/logout', async (c) => {
     return fail(c, 503, 'AUTH_UNAVAILABLE', 'Could not sign out. Please try again.');
   }
 });
-app.get('/api/v1/anime/:id/episodes/:episodeNumber/servers/:serverId/playback', (c) => fail(c, 503, 'SOURCE_UNAVAILABLE', 'Live playback is not enabled for this catalogue configuration.'));
 
 app.notFound((c) => fail(c, 404, 'RESOURCE_NOT_FOUND', 'The requested API route was not found.'));
 app.onError((error, c) => {
@@ -907,22 +543,9 @@ app.onError((error, c) => {
   return fail(c, 500, 'INTERNAL_ERROR', 'An unexpected error occurred.');
 });
 
-function toCard(row: Record<string, unknown>) {
-  return { ...row, genres: safeJsonArray(row.genresJson), genresJson: undefined };
-}
-
 function logError(c: AppContext, event: string, error: unknown) {
   console.error(JSON.stringify({ event, requestId: c.get('requestId'), message: error instanceof Error ? error.message : 'unknown' }));
 }
 
-function safeJsonArray(value: unknown): unknown[] {
-  if (typeof value !== 'string') return [];
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
 
 export default app;

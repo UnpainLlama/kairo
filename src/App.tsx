@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  Bookmark, CalendarDays, ChevronRight, Clapperboard, Compass, Flame, History,
+  Bookmark, ChevronRight, Clapperboard, Compass, Flame,
   LogIn, LogOut, Search, Settings, Tv, UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -12,25 +12,11 @@ import MoviesSearchPage from './pages/MoviesSearchPage';
 import MoviesLibraryPage from './pages/MoviesLibraryPage';
 import MoviesDetailPage from './pages/MoviesDetailPage';
 import MoviesWatchPage from './pages/MoviesWatchPage';
-import SearchPage from './pages/SearchPage';
-import BrowsePage from './pages/BrowsePage';
-import DiscoverPage from './pages/DiscoverPage';
-import AnimePage from './pages/AnimePage';
-import WatchPage from './pages/WatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
-import { AboutPage, AccountPage, HistoryPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
+import { AboutPage, AccountPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
-
-const navItems: NavItem[] = [
-  { to: '/browse/trending', label: 'Trending', icon: Flame },
-  { to: '/anime', label: 'Discover', icon: Compass },
-  { to: '/search', label: 'Search', icon: Search },
-  { to: '/browse/seasonal', label: 'Seasonal', icon: CalendarDays },
-  { to: '/history', label: 'History', icon: History },
-  { to: '/profile', label: 'Profile', icon: UserRound },
-];
 
 const moviesNavItems: NavItem[] = [
   { to: '/', label: 'Home', icon: Clapperboard, end: true },
@@ -38,13 +24,6 @@ const moviesNavItems: NavItem[] = [
   { to: '/movies/browse/popular', label: 'Discover', icon: Compass },
   { to: '/movies/search', label: 'Search', icon: Search },
   { to: '/movies/library', label: 'My list', icon: Bookmark },
-];
-
-const mobileNavItems: NavItem[] = [
-  { to: '/anime', label: 'Discover', icon: Compass },
-  { to: '/search', label: 'Search', icon: Search },
-  { to: '/history', label: 'History', icon: History },
-  { to: '/profile', label: 'Profile', icon: UserRound },
 ];
 
 function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
@@ -56,13 +35,23 @@ function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
   );
 }
 
+function LegacyAnimeBrowseRedirect() {
+  const { category = 'trending' } = useParams();
+  return <Navigate to={`/anime/browse/${encodeURIComponent(category)}`} replace />;
+}
+
+function LegacyAnimeWatchRedirect() {
+  const { slug = '', episodeNumber = '1' } = useParams();
+  return <Navigate to={`/anime/watch/${encodeURIComponent(slug)}/${encodeURIComponent(episodeNumber)}`} replace />;
+}
+
 export default function App() {
   const { pathname, search } = useLocation();
-  const isMoviesMode = pathname === '/' || pathname === '/movies' || pathname.startsWith('/movies/');
+  const isMoviesMode = true;
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
-  const activeNavItems = isMoviesMode ? moviesNavItems : navItems;
+  const activeNavItems = moviesNavItems;
   const activeMobileItems = [
-    ...(isMoviesMode ? moviesNavItems : mobileNavItems),
+    ...moviesNavItems,
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -133,7 +122,7 @@ export default function App() {
 
       <header className="kc-topbar">
         <div className="kc-topbar-inner">
-          <SearchBar mode={isMoviesMode ? 'movies' : 'anime'} />
+          <SearchBar mode="movies" />
           <div className={`kc-menu-wrap${menuOpen ? ' open' : ''}`} ref={menuRef}>
             <button
               ref={menuTriggerRef}
@@ -208,7 +197,6 @@ export default function App() {
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route path="/verify-email" element={<AuthPage mode="register" />} />
           <Route path="/" element={<MoviesHomePage />} />
-          <Route path="/anime" element={<DiscoverPage />} />
           <Route path="/youtube" element={<Navigate to="/" replace />} />
           <Route path="/youtube/*" element={<Navigate to="/" replace />} />
           <Route path="/movies" element={<Navigate to="/" replace />} />
@@ -217,15 +205,14 @@ export default function App() {
           <Route path="/movies/browse/:category" element={<MoviesBrowsePage />} />
           <Route path="/movies/:externalId/watch" element={<MoviesWatchPage />} />
           <Route path="/movies/:externalId" element={<MoviesDetailPage />} />
-          <Route path="/watch" element={<Navigate to="/" replace />} />
-          <Route path="/search" element={<SearchPage />} />
+          <Route path="/watch" element={<Navigate to="/anime" replace />} />
+          <Route path="/search" element={<Navigate to="/anime/search" replace />} />
           <Route path="/browse/movies" element={<Navigate to="/" replace />} />
           <Route path="/browse/anime" element={<Navigate to="/anime" replace />} />
-          <Route path="/browse" element={<Navigate to="/anime" replace />} />
-          <Route path="/browse/:category" element={<BrowsePage />} />
-          <Route path="/anime/:slug" element={<AnimePage />} />
-          <Route path="/watch/:slug/:episodeNumber" element={<WatchPage />} />
-          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/browse" element={<Navigate to="/anime/browse" replace />} />
+          <Route path="/browse/:category" element={<LegacyAnimeBrowseRedirect />} />
+          <Route path="/watch/:slug/:episodeNumber" element={<LegacyAnimeWatchRedirect />} />
+          <Route path="/history" element={<Navigate to="/anime/history" replace />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/library" element={<AccountPage title="My Library" />} />
           <Route path="/favorites" element={<AccountPage title="Favorites" />} />

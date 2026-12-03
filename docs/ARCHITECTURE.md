@@ -1,97 +1,66 @@
-# Technical architecture
+# Kairo architecture
 
-## 1. Deployment model
+Kairo is deployed as one public site with separate application Workers behind it. The root Kairo Worker owns the platform shell and non-Anime services. Anime is a dedicated application and Worker; it is not duplicated inside the root application.
 
-Use one Cloudflare Worker deployment to serve the React SPA assets and `/api/*` application routes. The Cloudflare Vite plugin runs the Worker in a Workers-like environment during local development and creates the deployment output. D1 provides relational persistence. KV is optional for short-lived public metadata caching. R2 is optional for artwork the project owns or is licensed to store.
-
-## 2. High-level flow
+## Deployment layout
 
 ```text
-Browser (React + Vite)
-  |-- / assets ----------------------> Cloudflare Workers Static Assets
+Browser
   |
-  |-- /api/v1/* ---------------------> Cloudflare Worker API (Hono)
-                                          |-- D1: catalogue + user data
-                                          |-- KV: optional public cache
-                                          |-- Identity provider: OIDC/OAuth
-                                          |-- Metadata provider adapters
-                                          |-- Authorized playback adapters
-                                          `-- R2: optional authorized artwork
+  | https://kairo.unpainllama.workers.dev/
+  v
+Main Kairo Worker (wrangler.jsonc, worker/index.ts)
+  |-- Root React app (src/)
+  |-- Movies API, account/authentication, YouTube services
+  |
+  |-- /anime/* ------+
+  |-- /api/anime/* -+--> ANIME_SERVICE Cloudflare Service Binding
+                         |
+                         v
+                   Anime Worker (apps/anime/)
+                     |-- React UI (apps/anime/src/)
+                     |-- Anime API and providers (apps/anime/worker/)
+                     |-- MIRURO_API Service Binding
+                         |
+                         v
+                   Vendored compatibility Worker (apps/miruro-api/)
 ```
 
-## 3. Frontend boundaries
+The user-facing Anime application is served at `/anime` on the Kairo origin. The root Worker forwards `/anime/*` and `/api/anime/*` to the dedicated Anime Worker. The root Worker does not implement Anime catalogue, detail, episode, history, or playback features.
 
-- `src/pages/` owns route-level compositions.
-- `src/components/` owns reusable UI.
-- `src/features/` groups search, catalogue, library, profile, and player logic.
-- `src/lib/api.ts` is the only general HTTP client entry point.
-- `src/theme/` owns theme tokens and persistence.
-- `src/types/` owns shared frontend contracts.
+## Application ownership
 
-Do not call provider APIs directly from UI components. The frontend talks only to the application API.
+| Area | Owning code | Responsibility |
+|---|---|---|
+| Main Kairo frontend | `src/` | Movies workspace, account pages, shared platform shell |
+| Main Kairo backend | `worker/` | Movies APIs, identity/session endpoints, YouTube endpoints, Anime request forwarding |
+| Anime frontend | `apps/anime/src/` | All Anime pages, navigation, watch history UI and playback interface |
+| Anime backend | `apps/anime/worker/` | AnimeSchedule catalogue, metadata, episode discovery, artwork and playback adapters |
+| Legacy Anime compatibility | `apps/miruro-api/` | Service-bound compatibility layer used only by the Anime Worker |
 
-## 4. Worker boundaries
+Do not add Anime catalogue or playback endpoints back into the root Worker. New Anime features belong in `apps/anime`.
 
-- Route handlers validate request input and call service functions.
-- Services own business logic.
-- Repositories own D1 queries.
-- Provider adapters normalize third-party authorized data into internal types.
-- Authentication middleware validates identity-provider tokens/sessions.
-- Authorization checks resource ownership at every user-data boundary.
-- Error middleware returns stable JSON envelopes and request IDs.
+## Service boundaries
 
-## 5. Provider adapter contracts
+- The root Worker keeps the `ANIME_SERVICE` binding and only forwards Anime UI/API requests.
+- The Anime Worker keeps its own Wrangler config, build, test suite, health endpoint and deployment workflow.
+- The Anime Worker may call the legacy Miruro compatibility Worker through `MIRURO_API`; that dependency does not make Miruro the active Kairo Anime frontend or catalogue.
+- Movies APIs and data types remain under `worker/movies`. CineSrc is the only Movie playback embed.
+- Shared identity/session endpoints remain in the root Worker. The standalone Anime app currently manages its own local Anime list/history as implemented in `apps/anime/src/lib/watchHistory.ts`.
+- Historical D1 migrations are retained. Removing unused root Anime routes does not drop existing database tables or delete user data.
 
-Metadata provider interface (illustrative):
+## Main Kairo code boundaries
 
-```ts
-export interface AnimeMetadataProvider {
-  readonly id: string;
-  search(input: { query: string; page: number; limit: number }): Promise<CatalogPage>;
-  getTitle(providerTitleId: string): Promise<AnimeRecord | null>;
-  getEpisodes(providerTitleId: string): Promise<EpisodeRecord[]>;
-}
-```
+- `src/pages`, `src/components`, and `src/lib` own the root app's Movies and platform UI.
+- `worker/movies` owns Movie provider contracts, catalogue service and persistence.
+- `worker/auth` owns account identity, OAuth and session behavior.
+- `worker/youtube` owns YouTube API endpoints and account-linked channel functionality.
+- `worker/cache.ts` and `worker/errors.ts` provide provider-neutral primitives for platform services.
 
-Playback provider interface (illustrative):
+## Security and reliability
 
-```ts
-export interface AuthorizedPlaybackProvider {
-  readonly id: string;
-  resolve(input: { providerEpisodeId: string; requestedAudio?: string }): Promise<AuthorizedPlaybackResult>;
-}
-```
-
-`AuthorizedPlaybackResult` identifies the provider and may describe either an HLS manifest (with subtitle tracks and variants supplied by the provider) or an approved iframe embed URL. Both forms may include an expiry. Never place provider secrets in the browser. Do not treat arbitrary user-supplied URLs as playable sources. The backend must allowlist provider hosts, require HTTPS, reject credentials and non-standard ports, and validate expiry before returning a source. Iframe sources are not equivalent to direct media extraction; the client must render them in a restricted player frame.
-
-## 6. Data ownership
-
-- Canonical anime and episode records may be shared catalogue data.
-- User profile, preference, library, and progress rows must be scoped to the authenticated subject ID.
-- Never infer identity from a client-supplied `userId` field.
-- Keep provider identifiers namespaced by provider ID to avoid collisions.
-- Keep cache entries public and non-sensitive. Never cache personalized responses under a shared cache key.
-
-## 7. Caching
-
-- Cache public catalogue metadata only when the provider terms permit it.
-- Use short TTLs for rapidly changing episode updates and longer TTLs for stable metadata.
-- Use a versioned cache key and provider ID.
-- Cache misses must not break the request.
-- Do not put access tokens, cookies, user progress, or private account data in KV.
-
-## 8. Playback and media
-
-The Watch page requests playback only after a user selects a discovered server. It renders a provider iframe only when the Worker returns a validated `protocol: "embed"` result, using a sandboxed iframe and no-referrer policy. A server ID is an opaque identifier, never a URL. The current route intentionally returns `SOURCE_UNAVAILABLE` until an approved resolver is configured. The app may use HLS.js for browser playback of authorized HLS manifests. Anime playback uses Kairo's media player for authorized HLS/files and approved provider embeds. YouTube playback uses the official YouTube IFrame API directly. Cross-origin controls remain provider-owned; media is not re-streamed through Kairo. Keep player logic behind a `PlaybackAdapter` so providers can change independently. Only accept source URLs returned by a configured, approved provider. Use secure HTTPS, provider entitlement checks, source expiry handling, and appropriate CORS configuration. Do not proxy third-party media unless the provider contract explicitly permits it.
-
-## 9. Optional Cloudflare products
-
-- **KV:** public metadata cache.
-- **R2:** original/authorized posters, banners, avatars, and artwork. Use signed upload/download flows if private objects are needed.
-- **Turnstile:** only for appropriate public forms where bot protection is useful; don't build a mechanism to circumvent other providers' challenges.
-- **Queues:** optional background catalogue sync when permitted by provider terms.
-- **Analytics Engine:** optional aggregate usage metrics, avoiding personal or sensitive payloads.
-
-Add these bindings only when the feature is implemented and configured. Do not leave dummy IDs in production bindings.
-
-Playback resolution is fail-closed: configure `HIANIME_PLAYBACK_ALLOWED_HOSTS` as a comma-separated list of exact hosts or `*.subdomain` patterns for playback hosts explicitly approved for use. ZokoAnime iframe generation is separately controlled by `ZOKOANIME_EMBED_ENABLED` and remains disabled until terms and permissions are reviewed. An empty value disables source resolution. The HiAnime adapter accepts only plain HTTPS URL fields returned by its source endpoint; it does not decrypt source payloads or bypass challenges. Validated HLS manifests can play through native browser HLS support, and approved embed URLs render in a sandboxed iframe.
+- Keep credentials in Cloudflare Worker secrets or GitHub Actions secrets, never in browser bundles.
+- Authenticate and authorize account-owned operations using the server-side session; never trust a client-supplied account ID.
+- Validate request parameters and use parameterized SQL.
+- Keep third-party media playback within the owning provider's approved integration; do not extract protected streams or bypass access controls.
+- Keep provider timeouts and bounded retries so one upstream service cannot take down unrelated application areas.

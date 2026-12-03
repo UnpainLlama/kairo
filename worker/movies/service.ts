@@ -1,5 +1,5 @@
-import type { MetadataCache } from '../metadata/cache';
-import { ProviderError } from '../metadata/types';
+import type { ResponseCache } from '../cache';
+import { ProviderError } from '../errors';
 import type {
   MovieCatalogProvider,
   MovieDetail,
@@ -25,7 +25,7 @@ function hash(value: string): string {
 /** A cache is only a temporary accelerator; it is not the Movies database. */
 export function createMovieCatalogService(
   provider: MovieCatalogProvider,
-  cache: MetadataCache,
+  cache: ResponseCache,
   now: () => number = Date.now,
   timeoutMs = 8000,
 ) {
