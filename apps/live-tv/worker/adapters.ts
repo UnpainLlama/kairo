@@ -574,7 +574,7 @@ const definitions: Record<string, AdapterDefinition> = {
       const page = await providerText("https://arabic.rt.com/live/", ["arabic.rt.com"], fetcher);
       const player = page.match(/<div\b[^>]*class=["'][^"']*live-player__main-video[^"']*["'][^>]*>/i)?.[0] ?? "";
       const stream = player.match(/data-src=["']([^"']+)["']/i)?.[1]
-        ?? page.match(/data-src=["'](https:\\/\\/[^"']+\.m3u8[^"']*)["']/i)?.[1];
+        ?? page.match(/data-src=["']([^"']+\.m3u8[^"']*)["']/i)?.[1];
       return {
         provider: "RT",
         url: requireStreamUrl(stream, "RT"),
