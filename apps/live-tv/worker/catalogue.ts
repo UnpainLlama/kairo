@@ -3266,5 +3266,1069 @@ export const channels: LiveChannel[] = [
     "region": "Tunisia",
     "enabled": true,
     "resolver": "/resources/lib/channels/tn/watania:get_live_url"
+  },
+  {
+    "id": "24tv",
+    "name": "24 TV",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/24tv:get_live_url"
+  },
+  {
+    "id": "360tv",
+    "name": "360 TV",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/360tv:get_live_url"
+  },
+  {
+    "id": "a2tv",
+    "name": "a2",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/turkuvaz:get_live_url"
+  },
+  {
+    "id": "ahaberhd",
+    "name": "A Haber",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/turkuvaz:get_live_url"
+  },
+  {
+    "id": "aparahd",
+    "name": "A Para",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/turkuvaz:get_live_url"
+  },
+  {
+    "id": "asporhd",
+    "name": "A Spor",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/turkuvaz:get_live_url"
+  },
+  {
+    "id": "atvhd",
+    "name": "atv",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/turkuvaz:get_live_url"
+  },
+  {
+    "id": "atvavrupa",
+    "name": "atv Avrupa",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/turkuvaz:get_live_url"
+  },
+  {
+    "id": "beyaz",
+    "name": "Beyaz TV",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/beyaz:get_live_url"
+  },
+  {
+    "id": "bloomberght",
+    "name": "Bloomberg HT",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/cinergroup:get_live_url"
+  },
+  {
+    "id": "cine5",
+    "name": "Cine5",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/cine5:get_live_url"
+  },
+  {
+    "id": "cnnturk",
+    "name": "CNN TURK",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/cnnturk:get_live_url"
+  },
+  {
+    "id": "dmax",
+    "name": "DMAX",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/dogus:get_live_url"
+  },
+  {
+    "id": "eurod",
+    "name": "Euro D",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/dogan:get_live_url"
+  },
+  {
+    "id": "eurostar",
+    "name": "Euro Star",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/eurostar:get_live_url"
+  },
+  {
+    "id": "fox",
+    "name": "FOX",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/fox:get_live_url"
+  },
+  {
+    "id": "haberglobal",
+    "name": "Haber Global",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/haberglobal:get_live_url"
+  },
+  {
+    "id": "haberturk",
+    "name": "Haber Türk",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/cinergroup:get_live_url"
+  },
+  {
+    "id": "kanal7",
+    "name": "Kanal 7",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/kanal7:get_live_url"
+  },
+  {
+    "id": "kanal7avrupa",
+    "name": "Kanal 7 Avrupa",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/kanal7:get_live_url"
+  },
+  {
+    "id": "kanald",
+    "name": "Kanal D",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/dogan:get_live_url"
+  },
+  {
+    "id": "minikagococuk",
+    "name": "Minika Çocuk",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/turkuvaz:get_live_url"
+  },
+  {
+    "id": "minikago",
+    "name": "Minika Go",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/turkuvaz:get_live_url"
+  },
+  {
+    "id": "ntv",
+    "name": "NTV",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/ntv:get_live_url"
+  },
+  {
+    "id": "showtv",
+    "name": "Show TV",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/cinergroup:get_live_url"
+  },
+  {
+    "id": "showmax",
+    "name": "Show MAX",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/cinergroup:get_live_url"
+  },
+  {
+    "id": "showturk",
+    "name": "Show Türk",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/cinergroup:get_live_url"
+  },
+  {
+    "id": "star",
+    "name": "Star TV",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/star:get_live_url"
+  },
+  {
+    "id": "tele1",
+    "name": "Tele 1",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/tele1:get_live_url"
+  },
+  {
+    "id": "teve2",
+    "name": "Teve2",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/teve2:get_live_url"
+  },
+  {
+    "id": "tlc",
+    "name": "TLC",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/dogus:get_live_url"
+  },
+  {
+    "id": "trt1",
+    "name": "TRT 1",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/trt:get_live_url"
+  },
+  {
+    "id": "trt2",
+    "name": "TRT 2",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/trt:get_live_url"
+  },
+  {
+    "id": "trtavaz",
+    "name": "TRT Avaz",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/trt:get_live_url"
+  },
+  {
+    "id": "trtbelgesel",
+    "name": "TRT Belgesel",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/trt:get_live_url"
+  },
+  {
+    "id": "trtcocuk",
+    "name": "TRT Çocuk",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/trt:get_live_url"
+  },
+  {
+    "id": "trthaber",
+    "name": "TRT Haber",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/trt:get_live_url"
+  },
+  {
+    "id": "tv5",
+    "name": "TV 5",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/tv5:get_live_url"
+  },
+  {
+    "id": "tv8",
+    "name": "TV 8",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/tv8:get_live_url"
+  },
+  {
+    "id": "tv8int",
+    "name": "TV 8 Int",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/tv8:get_live_url"
+  },
+  {
+    "id": "tvnet",
+    "name": "Tvnet",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/tvnet:get_live_url"
+  },
+  {
+    "id": "ulke",
+    "name": "Ulke TV",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/ulke:get_live_url"
+  },
+  {
+    "id": "vavtv",
+    "name": "Vav TV",
+    "regionCode": "tr",
+    "region": "Turkey",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tr/turkuvaz:get_live_url"
+  },
+  {
+    "id": "blaze",
+    "name": "Blaze",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/blaze:get_live_url",
+    "xmltvId": "64.freeview.co.uk"
+  },
+  {
+    "id": "dave",
+    "name": "U&Dave",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uktvplay:get_live_url",
+    "xmltvId": "19.freeview.co.uk"
+  },
+  {
+    "id": "yesterday",
+    "name": "U&Yesterday",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uktvplay:get_live_url",
+    "xmltvId": "27.freeview.co.uk"
+  },
+  {
+    "id": "drama",
+    "name": "U&Drama",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uktvplay:get_live_url",
+    "xmltvId": "20.freeview.co.uk"
+  },
+  {
+    "id": "skynews",
+    "name": "Sky News",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/sky:get_live_url",
+    "xmltvId": "233.freeview.co.uk"
+  },
+  {
+    "id": "stv",
+    "name": "STV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/stv:get_live_url",
+    "xmltvId": "103.freeview.co.uk"
+  },
+  {
+    "id": "stv-plus-1",
+    "name": "STV +1",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/stv:get_live_url",
+    "xmltvId": "35.freeview.co.uk"
+  },
+  {
+    "id": "C4",
+    "name": "Channel 4",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/channel4:get_live_url",
+    "xmltvId": "4.freeview.co.uk"
+  },
+  {
+    "id": "E4",
+    "name": "E4",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/channel4:get_live_url",
+    "xmltvId": "13.freeview.co.uk"
+  },
+  {
+    "id": "M4",
+    "name": "More4",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/channel4:get_live_url",
+    "xmltvId": "18.freeview.co.uk"
+  },
+  {
+    "id": "F4",
+    "name": "Film4",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/channel4:get_live_url",
+    "xmltvId": "14.freeview.co.uk"
+  },
+  {
+    "id": "4S",
+    "name": "4seven",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/channel4:get_live_url",
+    "xmltvId": "49.freeview.co.uk"
+  },
+  {
+    "id": "birminghamlocal",
+    "name": "Birmingham Local TV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uklocaltv:get_live_url"
+  },
+  {
+    "id": "bristollocal",
+    "name": "Bristol Local TV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uklocaltv:get_live_url"
+  },
+  {
+    "id": "cardifflocal",
+    "name": "Cardiff Local TV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uklocaltv:get_live_url"
+  },
+  {
+    "id": "leedslocal",
+    "name": "Leeds Local TV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uklocaltv:get_live_url"
+  },
+  {
+    "id": "liverpoollocal",
+    "name": "Liverpool Local TV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uklocaltv:get_live_url"
+  },
+  {
+    "id": "northwaleslocal",
+    "name": "North Wales Local TV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uklocaltv:get_live_url"
+  },
+  {
+    "id": "teessidelocal",
+    "name": "Teesside Local TV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uklocaltv:get_live_url"
+  },
+  {
+    "id": "twlocal",
+    "name": "Tyne & Wear Local TV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/uklocaltv:get_live_url"
+  },
+  {
+    "id": "really",
+    "name": "Really",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/discoveryplus:get_live_url",
+    "xmltvId": "17.freeview.co.uk"
+  },
+  {
+    "id": "food-network",
+    "name": "Food Network",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/discoveryplus:get_live_url",
+    "xmltvId": "43.freeview.co.uk"
+  },
+  {
+    "id": "dmax",
+    "name": "DMAX",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/discoveryplus:get_live_url",
+    "xmltvId": "39.freeview.co.uk"
+  },
+  {
+    "id": "home",
+    "name": "HGTV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/discoveryplus:get_live_url",
+    "xmltvId": "44.freeview.co.uk"
+  },
+  {
+    "id": "quest",
+    "name": "Quest",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/discoveryplus:get_live_url",
+    "xmltvId": "12.freeview.co.uk"
+  },
+  {
+    "id": "quest-red",
+    "name": "Quest RED",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": false,
+    "resolver": "/resources/lib/channels/uk/discoveryplus:get_live_url",
+    "xmltvId": "40.freeview.co.uk"
+  },
+  {
+    "id": "C5",
+    "name": "5",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "5.freeview.co.uk"
+  },
+  {
+    "id": "C6",
+    "name": "5 Star",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "32.freeview.co.uk"
+  },
+  {
+    "id": "C7",
+    "name": "5 USA",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "21.freeview.co.uk"
+  },
+  {
+    "id": "C0",
+    "name": "5 Action",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "46.freeview.co.uk"
+  },
+  {
+    "id": "C8",
+    "name": "5 Drama",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "33.freeview.co.uk"
+  },
+  {
+    "id": "C5CH02",
+    "name": "5 Police Interceptors",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH02"
+  },
+  {
+    "id": "C5CH01",
+    "name": "5 Cops",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH01"
+  },
+  {
+    "id": "C5CH18",
+    "name": "5 Christmas In Summer",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH18"
+  },
+  {
+    "id": "C5CH16",
+    "name": "5 Movies",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH16"
+  },
+  {
+    "id": "C5CH05",
+    "name": "5 Bargain-Loving Brits",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH05"
+  },
+  {
+    "id": "C5CH07",
+    "name": "5 A&E",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH07"
+  },
+  {
+    "id": "C5CH10",
+    "name": "5 Crime",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH10"
+  },
+  {
+    "id": "C5CH04",
+    "name": "5 Medical",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH04"
+  },
+  {
+    "id": "C5CH03",
+    "name": "5 Trucking Hell",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH03"
+  },
+  {
+    "id": "C5CH06",
+    "name": "5 Yorkshire Vet",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH06"
+  },
+  {
+    "id": "C5CH09",
+    "name": "5 History",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH09"
+  },
+  {
+    "id": "C5CH14",
+    "name": "MTV Reality",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH14"
+  },
+  {
+    "id": "C5CH11",
+    "name": "Milkshake!",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "C5CH11"
+  },
+  {
+    "id": "3P-HEARST-FAST-01",
+    "name": "Inside Crime",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "3P-HEARST-FAST-01"
+  },
+  {
+    "id": "3P-HEARST-FAST-02",
+    "name": "Mystery TV",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "3P-HEARST-FAST-02"
+  },
+  {
+    "id": "3P-AMC-FAST-03",
+    "name": "True Crime UK",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "3P-AMC-FAST-03"
+  },
+  {
+    "id": "3P-AMC-FAST-04",
+    "name": "Love After Lockup",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "3P-AMC-FAST-04"
+  },
+  {
+    "id": "3P-AMC-FAST-01",
+    "name": "AMC Reality",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "3P-AMC-FAST-01"
+  },
+  {
+    "id": "3P-AMC-FAST-02",
+    "name": "AMC Cupid",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/my5:get_live_url",
+    "xmltvId": "3P-AMC-FAST-02"
+  },
+  {
+    "id": "great-romance",
+    "name": "Great! Christmas",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/stv:get_live_url",
+    "xmltvId": "GREATromance.uk"
+  },
+  {
+    "id": "great-mystery",
+    "name": "Great! Mystery",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/stv:get_live_url",
+    "xmltvId": "GREATmystery.uk"
+  },
+  {
+    "id": "great-movies",
+    "name": "Great! Movies",
+    "regionCode": "uk",
+    "region": "United Kingdom",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/uk/stv:get_live_url",
+    "xmltvId": "GREATmovies.uk"
+  },
+  {
+    "id": "cbsnews",
+    "name": "CBS News",
+    "regionCode": "us",
+    "region": "United States",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/us/cbsnews:get_live_url"
+  },
+  {
+    "id": "tbd",
+    "name": "TBD",
+    "regionCode": "us",
+    "region": "United States",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/us/tbd:get_live_url"
+  },
+  {
+    "id": "abcnews",
+    "name": "ABC News",
+    "regionCode": "us",
+    "region": "United States",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/us/abcnews:get_live_url"
+  },
+  {
+    "id": "pbskids",
+    "name": "PBS Kids",
+    "regionCode": "us",
+    "region": "United States",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/us/pbskids:get_live_url"
+  },
+  {
+    "id": "venezolana",
+    "name": "Venezolana",
+    "regionCode": "ve",
+    "region": "Venezuela",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ve/venezolana:get_live_url"
+  },
+  {
+    "id": "france24",
+    "name": "France 24",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/france24:get_live_url",
+    "xmltvId": "C529.api.telerama.fr",
+    "options": [
+      "FR",
+      "EN",
+      "AR"
+    ]
+  },
+  {
+    "id": "euronews",
+    "name": "Euronews",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/euronews:get_live_url",
+    "xmltvId": "C140.api.telerama.fr",
+    "options": [
+      "FR",
+      "EN",
+      "AR",
+      "IT",
+      "ES",
+      "PL",
+      "PT",
+      "RU",
+      "RO",
+      "TR",
+      "FA",
+      "GR",
+      "HU",
+      "BG"
+    ]
+  },
+  {
+    "id": "tv5mondeinfo",
+    "name": "TV5Monde Info",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/tv5monde:get_live_url"
+  },
+  {
+    "id": "nhkworld",
+    "name": "NHK World",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/nhkworld:get_live_url"
+  },
+  {
+    "id": "channelnewsasia",
+    "name": "Channel NewsAsia",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/channelnewsasia:get_live_url"
+  },
+  {
+    "id": "africa24",
+    "name": "Africa 24",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/africa24:get_live_url"
+  },
+  {
+    "id": "cgtn",
+    "name": "CGTN",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/cgtn:get_live_url"
+  },
+  {
+    "id": "aljazeera",
+    "name": "Aljazeera",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/aljazeera:get_live_url"
+  },
+  {
+    "id": "rt",
+    "name": "RT",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/rt:get_live_url"
+  },
+  {
+    "id": "eptw",
+    "name": "EPT World",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/eptworld:get_live_url"
+  },
+  {
+    "id": "arte",
+    "name": "Arte",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/arte:get_live_url",
+    "group": "France TNT",
+    "xmltvId": "C111.api.telerama.fr",
+    "options": [
+      "FR",
+      "DE"
+    ]
+  },
+  {
+    "id": "tv5mondefbs",
+    "name": "TV5Monde France Belgique Suisse",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/tv5monde:get_live_url",
+    "xmltvId": "C205.api.telerama.fr"
+  },
+  {
+    "id": "tivi5monde",
+    "name": "Tivi 5Monde",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/tivi5monde:get_live_url"
+  },
+  {
+    "id": "bvn",
+    "name": "BVN",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/bvn:get_live_url"
+  },
+  {
+    "id": "icitelevision",
+    "name": "ICI Télévision",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/icitelevision:get_live_url"
+  },
+  {
+    "id": "dw",
+    "name": "DW",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/dw:get_live_url",
+    "xmltvId": "C61.api.telerama.fr",
+    "options": [
+      "EN",
+      "AR"
+    ]
+  },
+  {
+    "id": "arirang",
+    "name": "Arirang (아리랑)",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/arirang:get_live_url"
+  },
+  {
+    "id": "cgtndocumentary",
+    "name": "CGTN Documentary",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/cgtn:get_live_url"
+  },
+  {
+    "id": "afriquemedia",
+    "name": "Afrique Media",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/afriquemedia:get_live_url"
+  },
+  {
+    "id": "qvc",
+    "name": "QVC",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/qvc:get_live_url"
+  },
+  {
+    "id": "failarmy",
+    "name": "Fail Army",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/failarmy:get_live_url"
+  },
+  {
+    "id": "petcollective",
+    "name": "The Pet Collective",
+    "regionCode": "wo",
+    "region": "Worldwide",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/wo/petcollective:get_live_url"
   }
 ];
