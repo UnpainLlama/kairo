@@ -108,7 +108,7 @@ describe("Resolver adapter contracts", () => {
     expect(listSupportedResolvers()).toHaveLength(45);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 45, enabledChannelsWithPortedAdapters: 49 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 45, enabledChannelsWithPortedAdapters: 50 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -387,6 +387,7 @@ describe("Resolver adapter contracts", () => {
       CARAC1: "https://event.vedge.infomaniak.com/livecast/ik:event/manifest.m3u8",
       CARAC2: "https://onefmmd.vedge.infomaniak.com/livecast/ik:onefmmd/manifest.m3u8",
       CARAC3: "https://lfmmd.vedge.infomaniak.com/livecast/ik:lfmmd/manifest.m3u8",
+      CARAC4: "https://compack_media_1.vedge.infomaniak.com/livecast/ik:compack_media_1/manifest.m3u8",
     };
     for (const [id, url] of Object.entries(expected)) {
       const channel = channels.find((entry) => entry.id === id);
@@ -426,7 +427,7 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input, init) => {
       const url = String(input);
-      if (url === "https://www.tv7.fr") {
+      if (url.startsWith("https://www.tv7.fr/")) {
         return new Response('<div class="HDR_VISIO" data-url="/live/player?id=42"></div>', {
           status: 200, headers: { "Content-Type": "text/html" },
         });
@@ -470,12 +471,16 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input) => {
       const url = String(input);
-      if (url.includes("sudradio.fr")) {
-        return new Response('<iframe data-src="https://www.dailymotion.com/video/x8jqxru"></iframe>', {
-          status: 200, headers: { "Content-Type": "text/html" },
-        });
+      if (url.includes("dailymotion.com")) {
+        expect(url).toContain("/player/metadata/video/x8jqxru");
+        return new Response(JSON.stringify({
+          qualities: { auto: [{ url: "https://cdn.example.net/sudradio/live.m3u8" }] },
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
-      expect(url).toContain("/player/metadata/video/x8jqxru");
+      expect(url).toContain("sudradio.fr");
+      return new Response('<iframe data-src="https://www.dailymotion.com/video/x8jqxru"></iframe>', {
+        status: 200, headers: { "Content-Type": "text/html" },
+      });
       return new Response(JSON.stringify({
         qualities: { auto: [{ url: "https://cdn.example.net/sudradio/live.m3u8" }] },
       }), { status: 200, headers: { "Content-Type": "application/json" } });
