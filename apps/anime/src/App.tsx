@@ -34,9 +34,6 @@ function ProfilePage() {
     </UtilityPage>
   );
 }
-function SettingsPage() {
-  return <UtilityPage eyebrow="PREFERENCES" title="Settings" description="Settings controls will be added when the matching Miruro settings reference is available." />;
-}
 function MyListPage() {
   const [items, setItems] = useState<SavedAnime[]>(() => getSavedAnime());
   useEffect(() => {
@@ -104,7 +101,7 @@ function AppHeader() {
           ))}
         </nav>
         <nav className="miruro-rail__secondary" aria-label="Preferences">
-          <Link className={"miruro-rail__item" + (location.pathname === "/settings" ? " is-active" : "")} to="/settings" aria-label="Settings" title="Settings"><Settings size={19} /></Link>
+          <a className="miruro-rail__item" href="/settings" aria-label="Settings" title="Settings"><Settings size={19} /></a>
           <a className="miruro-rail__item" href="https://kairo.unpainllama.workers.dev/" aria-label="Back to Kairo" title="Back to Kairo"><LogOut size={19} /></a>
         </nav>
       </aside>
@@ -128,7 +125,6 @@ export default function App() {
         <Route path="/my-list" element={<MyListPage />} />
         <Route path="/community" element={<CommunityPage />} />
         <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/watch/:id/:episode" element={<WatchGuidePage />} />
         <Route path="*" element={<main className="anime-content-page"><PageHeading title="Page not found" description="This Anime route does not exist." /></main>} />
       </Routes>
