@@ -105,10 +105,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(39);
+    expect(listSupportedResolvers()).toHaveLength(45);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 39, enabledChannelsWithPortedAdapters: 41 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 45, enabledChannelsWithPortedAdapters: 49 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -378,6 +378,111 @@ describe("Resolver adapter contracts", () => {
     expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
       provider: "Channel NewsAsia",
       url: "https://cdn.example.net/cna/live.m3u8",
+    });
+  });
+
+
+  it("resolves CARAC1, CARAC2 and CARAC3 from the catalogue-specific public feeds", async () => {
+    const expected: Record<string, string> = {
+      CARAC1: "https://event.vedge.infomaniak.com/livecast/ik:event/manifest.m3u8",
+      CARAC2: "https://onefmmd.vedge.infomaniak.com/livecast/ik:onefmmd/manifest.m3u8",
+      CARAC3: "https://lfmmd.vedge.infomaniak.com/livecast/ik:lfmmd/manifest.m3u8",
+    };
+    for (const [id, url] of Object.entries(expected)) {
+      const channel = channels.find((entry) => entry.id === id);
+      expect(channel, id).toBeDefined();
+      expect(await resolveChannel(channel!)).toEqual({ provider: id, url });
+    }
+  });
+
+  it("extracts Tele M1's escaped contentUrl HLS source", async () => {
+    const channel = channels.find((entry) => entry.id === "telem1");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(
+      String.raw`{"contentUrl":"https:\/\/cdn.example.net\/telem1\/live.m3u8"}`,
+      { status: 200, headers: { "Content-Type": "text/html" } },
+    );
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Tele M1",
+      url: "https://cdn.example.net/telem1/live.m3u8",
+    });
+  });
+
+  it("extracts Teleticino's public HLS file URL", async () => {
+    const channel = channels.find((entry) => entry.id === "teleticino");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(
+      '<script>{"file":"https://cdn.example.net/teleticino/live.m3u8"}</script>',
+      { status: 200, headers: { "Content-Type": "text/html" } },
+    );
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Teleticino",
+      url: "https://cdn.example.net/teleticino/live.m3u8",
+    });
+  });
+
+  it("resolves TV7 Colmar's public DASH manifest from its player API", async () => {
+    const channel = channels.find((entry) => entry.id === "tv7colmar");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url === "https://www.tv7.fr") {
+        return new Response('<div class="HDR_VISIO" data-url="/live/player?id=42"></div>', {
+          status: 200, headers: { "Content-Type": "text/html" },
+        });
+      }
+      expect(url).toContain("/live/player?id=42&mode=html");
+      expect(new Headers(init?.headers).get("referer")).toBe("https://www.tv7.fr/");
+      return new Response(JSON.stringify({
+        files: { auto: "https://cdn.example.net/tv7colmar/live/manifest.mpd" },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "TV7 Colmar",
+      url: "https://cdn.example.net/tv7colmar/live/manifest.mpd",
+      headers: { Referer: "https://www.tv7.fr/" },
+    });
+  });
+
+  it("resolves TL7 through its official Dailymotion live embed", async () => {
+    const channel = channels.find((entry) => entry.id === "tl7");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("tl7.fr/direct.html")) {
+        return new Response('<iframe src="https://www.dailymotion.com/embed/video/x8tl712"></iframe>', {
+          status: 200, headers: { "Content-Type": "text/html" },
+        });
+      }
+      expect(url).toContain("/player/metadata/video/x8tl712");
+      return new Response(JSON.stringify({
+        qualities: { auto: [{ url: "https://cdn.example.net/tl7/live.m3u8" }] },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "TL7",
+      url: "https://cdn.example.net/tl7/live.m3u8",
+    });
+  });
+
+  it("resolves Sud Radio through its public Dailymotion iframe or documented fallback", async () => {
+    const channel = channels.find((entry) => entry.id === "sudradio");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("sudradio.fr")) {
+        return new Response('<iframe data-src="https://www.dailymotion.com/video/x8jqxru"></iframe>', {
+          status: 200, headers: { "Content-Type": "text/html" },
+        });
+      }
+      expect(url).toContain("/player/metadata/video/x8jqxru");
+      return new Response(JSON.stringify({
+        qualities: { auto: [{ url: "https://cdn.example.net/sudradio/live.m3u8" }] },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "Sud Radio",
+      url: "https://cdn.example.net/sudradio/live.m3u8",
     });
   });
 
