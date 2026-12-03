@@ -305,6 +305,10 @@ const definitions: Record<string, AdapterDefinition> = {
         `https://api.arte.tv/api/player/v2/config/${language}/LIVE`,
         ["api.arte.tv"],
         fetcher,
+        {
+          Accept: "application/vnd.api+json",
+          Authorization: `Bearer ${ARTE_API_TOKEN}`,
+        },
       );
       const streams = data.data?.attributes?.streams ?? [];
       const stream = streams.find((entry) => typeof entry.url === "string" && entry.url.length > 0);
