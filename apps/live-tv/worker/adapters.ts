@@ -724,8 +724,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "TL7",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.tl7.fr/direct.html", ["tl7.fr"], fetcher);
-      const videoId = page.match(/dailymotion\\.com\\/embed\\/video\\/([a-z0-9]+)/i)?.[1]
-        ?? page.match(/dailymotion\.com\/embed\/video\/([a-z0-9]+)/i)?.[1];
+      const videoId = page.match(/dailymotion\.com\/embed\/video\/([a-z0-9]+)/i)?.[1];
       if (!videoId) throw new Error("TL7 did not expose its Dailymotion live video ID");
       return resolveDailymotion("TL7", videoId, "https://www.tl7.fr/direct.html", fetcher);
     },
