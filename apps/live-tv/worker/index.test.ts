@@ -105,10 +105,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(45);
+    expect(listSupportedResolvers()).toHaveLength(49);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 45, enabledChannelsWithPortedAdapters: 50 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 49, enabledChannelsWithPortedAdapters: 54 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -489,6 +489,80 @@ describe("Resolver adapter contracts", () => {
     expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
       provider: "Sud Radio",
       url: "https://cdn.example.net/sudradio/live.m3u8",
+    });
+  });
+
+
+  it("resolves TéléPaese from its public static HLS fallback", async () => {
+    const channel = channels.find((entry) => entry.id === "telepaese");
+    expect(channel).toBeDefined();
+    expect(await resolveChannel(channel!)).toEqual({
+      provider: "TéléPaese",
+      url: "https://srv.webtvmanager.fr:3970/live/viatelepaeselive.m3u8",
+    });
+  });
+
+  it("resolves LN24 from its public channel CDN HLS feed", async () => {
+    const channel = channels.find((entry) => entry.id === "ln24");
+    expect(channel).toBeDefined();
+    expect(await resolveChannel(channel!)).toEqual({
+      provider: "LN24",
+      url: "https://live.cdn.ln24.be/out/v1/b191621c8b9a436cad37bb36a82d2e1c/index.m3u8",
+    });
+  });
+
+  it("extracts TVA's current public direct HLS URL from its channel page", async () => {
+    const channel = channels.find((entry) => entry.id === "tva");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://www.qub.ca/tvaplus/tva/en-direct");
+      return new Response(
+        String.raw`<script>window.data={"videoSourceUrl":"https:\/\/cdn.example.net\/tva\/live.m3u8"}</script>`,
+        { status: 200, headers: { "Content-Type": "text/html" } },
+      );
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "TVA",
+      url: "https://cdn.example.net/tva/live.m3u8",
+    });
+  });
+
+  it("resolves Télé-Québec through its public EPG and non-DRM Brightcove source", async () => {
+    const channel = channels.find((entry) => entry.id === "telequebec");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.includes("/api/epg?")) {
+        expect(url).toContain("device_type=web");
+        return new Response(JSON.stringify({
+          data: { blocks: [{ widgets: [{ playlist: { contents: [{
+            id: "tq-content-1", streams: [{ id: "tq-stream-1" }],
+          }] } }] }] },
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      if (url.includes("/assets/tq-content-1/streams/tq-stream-1")) {
+        expect(init?.method).toBe("POST");
+        expect(String(init?.body)).toContain("device_type=web");
+        return new Response(JSON.stringify({
+          data: { stream: { video_provider_details: { account_id: "6101674910001" }, url: "tq-video-123" } },
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      if (url.includes("players.brightcove.net")) {
+        return new Response('var player={policyKey:"tq-public-policy"};', {
+          status: 200, headers: { "Content-Type": "application/javascript" },
+        });
+      }
+      expect(url).toContain("/playback/v1/accounts/6101674910001/videos/tq-video-123");
+      return new Response(JSON.stringify({
+        sources: [
+          { src: "https://cdn.example.net/telequebec/live.m3u8", type: "application/x-mpegURL" },
+          { src: "https://cdn.example.net/telequebec/drm.mpd", key_systems: { "com.widevine.alpha": {} } },
+        ],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "Télé-Québec",
+      url: "https://cdn.example.net/telequebec/live.m3u8",
     });
   });
 
