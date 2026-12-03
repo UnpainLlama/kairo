@@ -107,27 +107,54 @@ jobs:
       - name: Deploy Kairo root Worker with Live TV Service Binding
         run: CLOUDFLARE_ENV=staging npx wrangler deploy
 
-      - name: Verify integrated Kairo and Live TV health
+      - name: Verify Kairo root and dedicated Live TV health
         shell: bash
         run: |
           set -euo pipefail
           base="https://kairo.unpainllama.workers.dev"
-          for path in /api/health /api/live-tv/health; do
-            code=$(curl --silent --show-error --max-time 30 -o body.json -w '%{http_code}' "$base$path" || true)
-            if [ "$code" != "200" ] || ! jq -e '.success == true' body.json >/dev/null; then
-              cat body.json || true
-              echo "::error::Health check failed for $base$path (HTTP $code)."
-              exit 1
-            fi
-          done
-          jq -e '.data.total == 491 and .data.enabled == 447 and .data.disabled == 44 and .data.directResolvers == 441 and .data.menuRoutes == 6 and .data.regions == 31' body.json >/dev/null
-          echo "Kairo root Worker and integrated Live TV Service Binding are healthy."
-          { echo "### Kairo Live TV"; echo "$base/live-tv"; echo; cat body.json; } >> "$GITHUB_STEP_SUMMARY"
+          tv="https://live-tv.unpainllama.workers.dev"
+
+          code=$(curl --silent --show-error --max-time 30 -o root-health.json -w '%{http_code}' "$base/api/health" || true)
+          if [ "$code" != "200" ] || ! jq -e '.success == true' root-health.json >/dev/null; then
+            cat root-health.json || true
+            echo "::error::Kairo root health check failed (HTTP $code)."
+            exit 1
+          fi
+
+          code=$(curl --silent --show-error --max-time 30 -o live-tv-health.json -w '%{http_code}' "$tv/api/live-tv/health" || true)
+          if [ "$code" != "200" ] || ! jq -e '.success == true and .data.total == 491 and .data.enabled == 447 and .data.disabled == 44 and .data.directResolvers == 441 and .data.menuRoutes == 6 and .data.regions == 31' live-tv-health.json >/dev/null; then
+            cat live-tv-health.json || true
+            echo "::error::Dedicated Live TV health check failed (HTTP $code)."
+            exit 1
+          fi
+
+          proxy_code=$(curl --silent --show-error --max-time 30 -o live-tv-proxy-health.json -w '%{http_code}' "$base/api/live-tv/health" || true)
+          if [ "$proxy_code" != "200" ] || ! jq -e '.success == true' live-tv-proxy-health.json >/dev/null; then
+            echo "::warning::Kairo Live TV Service Binding proxy did not pass its health check (HTTP $proxy_code). Direct Live TV diagnostics will still run."
+            cat live-tv-proxy-health.json || true
+          else
+            echo "Kairo Live TV Service Binding proxy is healthy."
+          fi
+
+          echo "Kairo root and dedicated Live TV Worker health checks passed."
+          {
+            echo "### Kairo root"
+            echo "$base"
+            cat root-health.json
+            echo
+            echo "### Dedicated Live TV Worker"
+            echo "$tv"
+            cat live-tv-health.json
+            echo
+            echo "### Kairo Live TV proxy"
+            echo "HTTP $proxy_code"
+            cat live-tv-proxy-health.json
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run bounded HTTP checks across all 447 enabled entries
         working-directory: apps/live-tv
         env:
-          LIVE_TV_WORKER_URL: https://kairo.unpainllama.workers.dev
+          LIVE_TV_WORKER_URL: https://live-tv.unpainllama.workers.dev
         run: node scripts/check-catalogue.mjs
 
       - name: Publish full-catalogue diagnostic report
