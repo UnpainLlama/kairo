@@ -202,7 +202,7 @@ const definitions: Record<string, AdapterDefinition> = {
   },
   "/resources/lib/channels/us/pbskids:get_live_url": {
     provider: "PBS Kids",
-    async resolve(_channel, fetcher) {
+    async resolve() {
       // PBS retired the old JSON livestream endpoint; this is its current public eastern-feed HLS asset.
       return {
         provider: "PBS Kids",
