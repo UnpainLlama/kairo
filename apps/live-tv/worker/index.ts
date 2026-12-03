@@ -185,7 +185,7 @@ export default {
       return json({ success: true, data: { service: "kairo-live-tv", api: "/api/live-tv", health: "/api/health" } });
     }
 
-    if (url.pathname === "/api/health" && request.method === "GET") {
+    if ((url.pathname === "/api/health" || url.pathname === "/api/live-tv/health") && request.method === "GET") {
       return json({ success: true, data: { service: "kairo-live-tv", status: "ok", environment: env.APP_ENV ?? "unknown", catalogueSource, ...getStats() } });
     }
 
