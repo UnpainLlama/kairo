@@ -227,9 +227,9 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "BX1",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://bx1.be/lives/direct-tv/", ["bx1.be"], fetcher);
-      const match = page.match(/"file"\\s*:\\s*"([^"]+\\.m3u8[^"]*)"/i);
+      const match = page.match(/"file"\s*:\s*"([^"]+\.m3u8[^"]*)"/i);
       if (!match?.[1]) throw new Error("BX1 did not expose its live HLS URL");
-      return { provider: "BX1", url: requireStreamUrl(match[1].replace(/\\\\\\//g, "/"), "BX1") };
+      return { provider: "BX1", url: requireStreamUrl(match[1].replaceAll("\\/", "/"), "BX1") };
     },
   },
   "/resources/lib/channels/be/telemb:get_live_url": {
