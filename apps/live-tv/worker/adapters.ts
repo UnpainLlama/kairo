@@ -151,7 +151,7 @@ async function resolveBrightcove(
     },
   );
   const source = data.sources?.find((item) =>
-    !item.key_systems && typeof item.src === "string" && /\\.m3u8(?:$|[?#])/i.test(item.src),
+    !item.key_systems && typeof item.src === "string" && /\.m3u8(?:$|[?#])/i.test(item.src),
   );
   if (!source) throw new Error(`${provider} did not provide a public non-DRM HLS source`);
   return {
@@ -572,7 +572,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "RT",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://arabic.rt.com/live/", ["arabic.rt.com"], fetcher);
-      const player = page.match(/<div\\b[^>]*class=["'][^"']*live-player__main-video[^"']*["'][^>]*>/i)?.[0] ?? "";
+      const player = page.match(/<div\b[^>]*class=["'][^"']*live-player__main-video[^"']*["'][^>]*>/i)?.[0] ?? "";
       const stream = player.match(/data-src=["']([^"']+)["']/i)?.[1]
         ?? page.match(/data-src=["'](https:\\/\\/[^"']+\.m3u8[^"']*)["']/i)?.[1];
       return {
@@ -596,7 +596,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "Public Sénat",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.publicsenat.fr/direct", ["publicsenat.fr"], fetcher);
-      const videoId = page.match(/dailymotion\\.com\\/embed\\/video\\/([a-z0-9]+)/i)?.[1]
+      const videoId = page.match(/dailymotion\.com\/embed\/video\/([a-z0-9]+)/i)?.[1]
         ?? page.match(/dailymotion\.com\/embed\/video\/([a-z0-9]+)/i)?.[1];
       if (!videoId) throw new Error("Public Sénat did not expose its Dailymotion live video ID");
       return resolveDailymotion("Public Sénat", videoId, "https://www.publicsenat.fr/direct", fetcher);
@@ -646,7 +646,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "Channel NewsAsia",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.channelnewsasia.com/watch", ["channelnewsasia.com"], fetcher);
-      const videoTag = page.match(/<video-js\\b[^>]*>/i)?.[0]
+      const videoTag = page.match(/<video-js\b[^>]*>/i)?.[0]
         ?? page.match(/<video\\b[^>]*>/i)?.[0]
         ?? "";
       const accountId = videoTag.match(/data-account=["']([0-9]+)["']/i)?.[1];
