@@ -3039,5 +3039,191 @@ export interface LiveChannel {
     "enabled": true,
     "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
     "xmltvId": "TVPParlamentSenat.pl"
+  },
+  {
+    "id": "atomicacademytv",
+    "name": "Atomic Academy TV",
+    "regionCode": "ro",
+    "region": "Romania",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ro/atomic:get_live_url",
+    "group": "Atomic",
+    "xmltvId": "AtomicAcademyTV.ro@SD"
+  },
+  {
+    "id": "atomictv",
+    "name": "Atomic TV",
+    "regionCode": "ro",
+    "region": "Romania",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ro/atomic:get_live_url",
+    "group": "Atomic",
+    "xmltvId": "AtomicTV.ro@SD"
+  },
+  {
+    "id": "banat-tv",
+    "name": "Banat TV",
+    "regionCode": "ro",
+    "region": "Romania",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ro/regional:get_live_url",
+    "group": "Regional",
+    "xmltvId": "BanatTV.ro@SD"
+  },
+  {
+    "id": "387238",
+    "name": "MBC1",
+    "regionCode": "sa",
+    "region": "Saudi Arabia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/sa/shahid:get_live_url"
+  },
+  {
+    "id": "400917",
+    "name": "MBC2",
+    "regionCode": "sa",
+    "region": "Saudi Arabia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/sa/shahid:get_live_url"
+  },
+  {
+    "id": "409385",
+    "name": "MBC3",
+    "regionCode": "sa",
+    "region": "Saudi Arabia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/sa/shahid:get_live_url"
+  },
+  {
+    "id": "400919",
+    "name": "MBC4",
+    "regionCode": "sa",
+    "region": "Saudi Arabia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/sa/shahid:get_live_url"
+  },
+  {
+    "id": "cna",
+    "name": "Channel News Asia",
+    "regionCode": "sg",
+    "region": "Singapore",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/sg/cna:get_live_url"
+  },
+  {
+    "id": "slo1",
+    "name": "TV SLO 1",
+    "regionCode": "si",
+    "region": "Slovenia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/si/rtvslo:get_live_url"
+  },
+  {
+    "id": "slo2",
+    "name": "TV SLO 2",
+    "regionCode": "si",
+    "region": "Slovenia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/si/rtvslo:get_live_url"
+  },
+  {
+    "id": "slo3",
+    "name": "TV SLO 3",
+    "regionCode": "si",
+    "region": "Slovenia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/si/rtvslo:get_live_url"
+  },
+  {
+    "id": "kp1",
+    "name": "Koper",
+    "regionCode": "si",
+    "region": "Slovenia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/si/rtvslo:get_live_url"
+  },
+  {
+    "id": "mb1",
+    "name": "Maribor",
+    "regionCode": "si",
+    "region": "Slovenia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/si/rtvslo:get_live_url"
+  },
+  {
+    "id": "mmctv",
+    "name": "MMC",
+    "regionCode": "si",
+    "region": "Slovenia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/si/rtvslo:get_live_url"
+  },
+  {
+    "id": "joj",
+    "name": "JOJ.sk",
+    "regionCode": "sk",
+    "region": "Slovakia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/sk/joj:get_live_url",
+    "group": "Slovakia"
+  },
+  {
+    "id": "jojplus",
+    "name": "Televízia PLUS",
+    "regionCode": "sk",
+    "region": "Slovakia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/sk/joj:get_live_url",
+    "group": "Slovakia"
+  },
+  {
+    "id": "jojwau",
+    "name": "Televízia WAU",
+    "regionCode": "sk",
+    "region": "Slovakia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/sk/joj:get_live_url",
+    "group": "Slovakia"
+  },
+  {
+    "id": "jojfamily",
+    "name": "JOJ Family",
+    "regionCode": "sk",
+    "region": "Slovakia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/sk/joj:get_live_url",
+    "group": "Slovakia"
+  },
+  {
+    "id": "elhiwarettounsi",
+    "name": "Elhiwar Ettounsi",
+    "regionCode": "tn",
+    "region": "Tunisia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tn/elhiwarettounsi:get_live_url"
+  },
+  {
+    "id": "nessma",
+    "name": "نسمة تي في",
+    "regionCode": "tn",
+    "region": "Tunisia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tn/nessma:get_live_url"
+  },
+  {
+    "id": "watania1",
+    "name": "التلفزة التونسية الوطنية 1",
+    "regionCode": "tn",
+    "region": "Tunisia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tn/watania:get_live_url"
+  },
+  {
+    "id": "watania2",
+    "name": "التلفزة التونسية الوطنية 2",
+    "regionCode": "tn",
+    "region": "Tunisia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/tn/watania:get_live_url"
   }
 ];
