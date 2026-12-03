@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryCache } from '../metadata/cache';
+import { MemoryCache } from '../cache';
 import type { MovieCatalogProvider, MoviePage } from './types';
 import { createMovieCatalogService } from './service';
-import { ProviderError } from '../metadata/types';
+import { ProviderError } from '../errors';
 
 const page: MoviePage = { items: [], page: 1, totalPages: 0, totalResults: 0 };
 

@@ -12,7 +12,7 @@ All root API endpoints are same-origin under `/api`. JSON responses use the stan
 | GET | `/api/ready` | Main Kairo D1 and schema readiness |
 | GET | `/api/v1/me` | Current signed-in account |
 | POST | `/api/v1/auth/logout` | Revoke current session |
-| GET/POST | `/api/v1/movies/discover` | Provider-backed Movies discovery |
+| GET | `/api/v1/movies/discover` | Provider-backed Movies discovery |
 | GET | `/api/v1/movies/search` | Provider-backed Movies search |
 | GET | `/api/v1/movies/genres` | Movies genre metadata |
 | GET | `/api/v1/movies/:externalId` | Movie details |

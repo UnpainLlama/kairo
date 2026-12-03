@@ -547,14 +547,5 @@ function logError(c: AppContext, event: string, error: unknown) {
   console.error(JSON.stringify({ event, requestId: c.get('requestId'), message: error instanceof Error ? error.message : 'unknown' }));
 }
 
-function safeJsonArray(value: unknown): unknown[] {
-  if (typeof value !== 'string') return [];
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
 
 export default app;

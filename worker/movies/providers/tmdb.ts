@@ -1,4 +1,4 @@
-import { providerFetch, readJson, USER_AGENT, type FetchLike, isObject, asString } from '../../metadata/providers/http';
+import { providerFetch, readJson, USER_AGENT, type FetchLike, isObject, asString } from '../../http';
 import type {
   MovieCatalogProvider,
   MovieCredit,

@@ -4,7 +4,7 @@ Kairo is a React, TypeScript, Vite and Cloudflare Workers media-discovery applic
 
 ## Project areas
 
-- **Anime:** catalogue discovery, metadata enrichment, episode discovery and provider-gated playback.
+- **Anime:** a separate React/Vite application and Cloudflare Worker in `apps/anime/`, integrated at `/anime` through the main Kairo Worker's `ANIME_SERVICE` binding.
 - **Movies:** TMDB-powered catalogue search and details, with **CineSrc as the only movie playback provider**.
 - **YouTube:** public video/channel discovery and the user's saved channel feed through the official YouTube Data API.
 
