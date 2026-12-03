@@ -427,16 +427,17 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input, init) => {
       const url = String(input);
-      if (url.startsWith("https://www.tv7.fr/")) {
-        return new Response('<div class="HDR_VISIO" data-url="/live/player?id=42"></div>', {
-          status: 200, headers: { "Content-Type": "text/html" },
-        });
+      if (url.includes("/live/player?id=42")) {
+        expect(url).toContain("mode=html");
+        expect(new Headers(init?.headers).get("referer")).toBe("https://www.tv7.fr/");
+        return new Response(JSON.stringify({
+          files: { auto: "https://cdn.example.net/tv7colmar/live/manifest.mpd" },
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
-      expect(url).toContain("/live/player?id=42&mode=html");
-      expect(new Headers(init?.headers).get("referer")).toBe("https://www.tv7.fr/");
-      return new Response(JSON.stringify({
-        files: { auto: "https://cdn.example.net/tv7colmar/live/manifest.mpd" },
-      }), { status: 200, headers: { "Content-Type": "application/json" } });
+      expect(url).toBe("https://www.tv7.fr/");
+      return new Response('<div class="HDR_VISIO" data-url="/live/player?id=42"></div>', {
+        status: 200, headers: { "Content-Type": "text/html" },
+      });
     };
     expect(await resolveChannel(channel!, fetchMock)).toEqual({
       provider: "TV7 Colmar",
