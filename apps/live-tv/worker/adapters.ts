@@ -265,10 +265,14 @@ const definitions: Record<string, AdapterDefinition> = {
       if (!token) throw new Error("Télé MB did not expose its live player token");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${token}.json`,
-        ["freecaster.com"],
+        FREECASTER_HOSTS,
         fetcher,
       );
-      return { provider: "Télé MB", url: requireStreamUrl(data.video?.src?.[0]?.src, "Télé MB") };
+      return {
+        provider: "Télé MB",
+        url: requireStreamUrl(data.video?.src?.[0]?.src, "Télé MB"),
+        headers: { Referer: "https://www.telemb.be/" },
+      };
     },
   },
   "/resources/lib/channels/be/rtc:get_live_url": {
@@ -280,10 +284,14 @@ const definitions: Record<string, AdapterDefinition> = {
       if (!videoId) throw new Error("RTC did not expose its Freecaster video ID");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${videoId}.json`,
-        ["freecaster.com"],
+        FREECASTER_HOSTS,
         fetcher,
       );
-      return { provider: "RTC Télé Liège", url: requireStreamUrl(data.video?.src?.[0]?.src, "RTC") };
+      return {
+        provider: "RTC Télé Liège",
+        url: requireStreamUrl(data.video?.src?.[0]?.src, "RTC"),
+        headers: { Referer: "https://www.rtc.be/" },
+      };
     },
   },
   "/resources/lib/channels/ch/lemanbleu:get_live_url": {
@@ -351,22 +359,19 @@ const definitions: Record<string, AdapterDefinition> = {
   },
   "/resources/lib/channels/wo/tv5monde:get_live_url": {
     provider: "TV5Monde",
-    async resolve(channel, fetcher) {
-      const liveId = channel.id === "tv5mondeinfo" ? "infoplus" : channel.id === "tv5mondefbs" ? "fbs" : "";
-      if (!liveId) throw new Error("TV5Monde channel ID is not mapped");
-      const page = await providerText(`https://live.tv5monde.com/${liveId}.html`, ["tv5monde.com"], fetcher);
-      const raw = page.match(/data-broadcast='([^']+)'/i)?.[1] ?? page.match(/data-broadcast="([^"]+)"/i)?.[1];
-      if (!raw) throw new Error("TV5Monde did not expose its live broadcast configuration");
-      let config: Array<{ url?: unknown }>;
-      try {
-        config = JSON.parse(raw) as Array<{ url?: unknown }>;
-      } catch {
-        throw new Error("TV5Monde returned an invalid broadcast configuration");
-      }
-      return { provider: "TV5Monde", url: requireStreamUrl(config[0]?.url, "TV5Monde") };
+    async resolve(channel) {
+      const feeds: Record<string, string> = {
+        tv5mondeinfo: "info",
+        tv5mondefbs: "fbs",
+      };
+      const feed = feeds[channel.id];
+      if (!feed) throw new Error("TV5Monde channel ID is not mapped");
+      return {
+        provider: "TV5Monde",
+        url: `https://ott.tv5monde.com/Content/HLS/Live/channel(${feed})/variant.m3u8`,
+      };
     },
   },
-
   "/resources/lib/channels/be/actv:get_live_url": {
     provider: "Antenne Centre TV",
     async resolve(_channel, fetcher) {
@@ -375,10 +380,14 @@ const definitions: Record<string, AdapterDefinition> = {
       if (!token) throw new Error("Antenne Centre TV did not expose its live player token");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${token}.json`,
-        ["freecaster.com"],
+        FREECASTER_HOSTS,
         fetcher,
       );
-      return { provider: "Antenne Centre TV", url: requireStreamUrl(data.video?.src?.[0]?.src, "Antenne Centre TV") };
+      return {
+        provider: "Antenne Centre TV",
+        url: requireStreamUrl(data.video?.src?.[0]?.src, "Antenne Centre TV"),
+        headers: { Referer: "https://www.antennecentre.tv/" },
+      };
     },
   },
   "/resources/lib/channels/be/telesambre:get_live_url": {
@@ -389,10 +398,14 @@ const definitions: Record<string, AdapterDefinition> = {
       if (!token) throw new Error("Télésambre did not expose its live player token");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${token}.json`,
-        ["freecaster.com"],
+        FREECASTER_HOSTS,
         fetcher,
       );
-      return { provider: "Télésambre", url: requireStreamUrl(data.video?.src?.[0]?.src, "Télésambre") };
+      return {
+        provider: "Télésambre",
+        url: requireStreamUrl(data.video?.src?.[0]?.src, "Télésambre"),
+        headers: { Referer: "https://www.telesambre.be/" },
+      };
     },
   },
   "/resources/lib/channels/be/tvlux:get_live_url": {
@@ -404,10 +417,14 @@ const definitions: Record<string, AdapterDefinition> = {
       if (!token) throw new Error("TV Lux did not expose its Freecaster token");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${token}.json`,
-        ["freecaster.com"],
+        FREECASTER_HOSTS,
         fetcher,
       );
-      return { provider: "TV Lux", url: requireStreamUrl(data.video?.src?.[0]?.src, "TV Lux") };
+      return {
+        provider: "TV Lux",
+        url: requireStreamUrl(data.video?.src?.[0]?.src, "TV Lux"),
+        headers: { Referer: "https://www.tvlux.be/" },
+      };
     },
   },
   "/resources/lib/channels/be/focuswtv:get_live_url": {
