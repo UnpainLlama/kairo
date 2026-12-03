@@ -97,7 +97,7 @@ async function checkStream(url: string, fetcher: typeof fetch): Promise<{
   const response = await fetcher(safeUrl, {
     method: "GET",
     redirect: "follow",
-    headers: { Range: "bytes=0-8191", Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,application/dash+xml,*/*" },
+    headers: { Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,application/dash+xml,*/*" },
     signal: AbortSignal.timeout(12_000),
   });
   const contentType = response.headers.get("content-type") ?? "";
@@ -123,19 +123,30 @@ async function checkChannel(channel: (typeof channels)[number], fetcher: typeof 
   if (!adapter) {
     return { id: channel.id, name: channel.name, regionCode: channel.regionCode, region: channel.region, resolver: channel.resolver ?? null, adapter: null, status: "not_ported" };
   }
+  let resolved;
   try {
-    const resolved = await resolveChannel(channel, fetcher);
+    resolved = await resolveChannel(channel, fetcher);
     if (!resolved) throw new Error("Resolver did not return a stream");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown resolver failure";
+    return {
+      id: channel.id, name: channel.name, regionCode: channel.regionCode, region: channel.region,
+      resolver: channel.resolver ?? null, adapter: adapter.provider, status: "resolve_error",
+      error: message.slice(0, 240),
+    };
+  }
+
+  try {
     const checked = await checkStream(resolved.url, fetcher);
     return {
       id: channel.id, name: channel.name, regionCode: channel.regionCode, region: channel.region,
       resolver: channel.resolver ?? null, adapter: resolved.provider, ...checked,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown resolver failure";
+    const message = error instanceof Error ? error.message : "Unknown stream check failure";
     return {
       id: channel.id, name: channel.name, regionCode: channel.regionCode, region: channel.region,
-      resolver: channel.resolver ?? null, adapter: adapter.provider, status: "resolve_error",
+      resolver: channel.resolver ?? null, adapter: resolved.provider, status: "network_error",
       error: message.slice(0, 240),
     };
   }
