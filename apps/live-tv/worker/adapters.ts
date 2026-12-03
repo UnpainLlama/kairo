@@ -336,6 +336,83 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "TV5Monde", url: requireStreamUrl(config[0]?.url, "TV5Monde") };
     },
   },
+
+  "/resources/lib/channels/be/actv:get_live_url": {
+    provider: "Antenne Centre TV",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.antennecentre.tv/direct", ["antennecentre.tv"], fetcher);
+      const token = page.match(/"live_token"\\s*:\\s*"([a-z0-9-]{8,128})"/i)?.[1];
+      if (!token) throw new Error("Antenne Centre TV did not expose its live player token");
+      const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
+        `https://tvlocales-player.freecaster.com/embed/${token}.json`,
+        ["freecaster.com"],
+        fetcher,
+      );
+      return { provider: "Antenne Centre TV", url: requireStreamUrl(data.video?.src?.[0]?.src, "Antenne Centre TV") };
+    },
+  },
+  "/resources/lib/channels/be/telesambre:get_live_url": {
+    provider: "Télésambre",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.telesambre.be/direct", ["telesambre.be"], fetcher);
+      const token = page.match(/"live_token"\\s*:\\s*"([a-z0-9-]{8,128})"/i)?.[1];
+      if (!token) throw new Error("Télésambre did not expose its live player token");
+      const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
+        `https://tvlocales-player.freecaster.com/embed/${token}.json`,
+        ["freecaster.com"],
+        fetcher,
+      );
+      return { provider: "Télésambre", url: requireStreamUrl(data.video?.src?.[0]?.src, "Télésambre") };
+    },
+  },
+  "/resources/lib/channels/be/tvlux:get_live_url": {
+    provider: "TV Lux",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.tvlux.be/live", ["tvlux.be"], fetcher);
+      const player = page.match(/<div\\b[^>]*class=["'][^"']*freecaster-player[^"']*["'][^>]*>/i)?.[0] ?? "";
+      const token = player.match(/data-fc-token=["']([a-z0-9_-]{4,128})["']/i)?.[1];
+      if (!token) throw new Error("TV Lux did not expose its Freecaster token");
+      const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
+        `https://tvlocales-player.freecaster.com/embed/${token}.json`,
+        ["freecaster.com"],
+        fetcher,
+      );
+      return { provider: "TV Lux", url: requireStreamUrl(data.video?.src?.[0]?.src, "TV Lux") };
+    },
+  },
+  "/resources/lib/channels/be/focuswtv:get_live_url": {
+    provider: "Focus WTV",
+    async resolve() {
+      return {
+        provider: "Focus WTV",
+        url: "https://hls-origin01-focus-wtv.cdn01.rambla.be/main/adliveorigin-focus-wtv/_definst_/WqY7Y3.smil/playlist.m3u8",
+      };
+    },
+  },
+  "/resources/lib/channels/be/atv:get_live_url": {
+    provider: "ATV",
+    async resolve() {
+      return { provider: "ATV", url: "https://live.zendzend.com/cmaf/29375_107244/master.m3u8?HLS_version=ts" };
+    },
+  },
+  "/resources/lib/channels/be/robtv:get_live_url": {
+    provider: "ROB TV",
+    async resolve() {
+      return { provider: "ROB TV", url: "https://live.zendzend.com/cmaf/29375_395477/master.m3u8?HLS_version=ts" };
+    },
+  },
+  "/resources/lib/channels/be/tvl:get_live_url": {
+    provider: "TVL",
+    async resolve() {
+      return { provider: "TVL", url: "https://live.zendzend.com/cmaf/29375_395474/master.m3u8?HLS_version=ts" };
+    },
+  },
+  "/resources/lib/channels/be/tvoost:get_live_url": {
+    provider: "TV Oost",
+    async resolve() {
+      return { provider: "TV Oost", url: "https://live.zendzend.com/cmaf/29375_399410/master.m3u8?HLS_version=ts" };
+    },
+  },
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {
