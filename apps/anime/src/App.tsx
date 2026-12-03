@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
-  CalendarDays, ChevronRight, Clapperboard, Compass, Flame, History, Home, Search,
-  MessageCircle, UserRound, Settings, ArrowUpRight, Bookmark, Clock3, Tv,
+  CalendarDays, Compass, Flame, History, Home, Search, MessageCircle, UserRound,
+  Settings, ArrowUpRight, Bookmark, Clock3,
 } from "lucide-react";
 import { HomePage } from "./pages/HomePage";
 import { SearchPage } from "./pages/SearchPage";
@@ -114,22 +114,12 @@ function SectionSwitcher() {
         aria-hidden={!open}
         inert={!open}
       >
-        <div className="kc-orb-heading">
-          <small>SWITCH YOUR SPACE</small>
-          <strong>One Kairo. Two worlds.</strong>
-        </div>
         <div className="kc-orb-options">
           <a href="/" className="kc-orb-option">
-            <span className="kc-orb-number">01</span>
-            <span className="kc-orb-icon"><Clapperboard size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-            <span className="kc-orb-copy"><b>Movies</b><small>Films and collections</small></span>
-            <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
+            <span className="kc-orb-copy"><b>Movies</b></span>
           </a>
           <a href="/anime" className="kc-orb-option active" aria-current="page">
-            <span className="kc-orb-number">02</span>
-            <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-            <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
-            <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
+            <span className="kc-orb-copy"><b>Anime</b></span>
           </a>
         </div>
       </nav>
