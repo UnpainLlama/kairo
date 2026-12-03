@@ -172,18 +172,22 @@ const definitions: Record<string, AdapterDefinition> = {
       );
       const sources = data.channel?.item?.["media-group"]?.["media-content"] ?? [];
       const source = sources.find((item) => item["@attributes"]?.type?.includes("application/x-mpegURL") && !item["@attributes"]?.url?.includes("preview"));
-      return { provider: "ABC News", url: requireStreamUrl(source?.["@attributes"]?.url, "ABC News") };
+      const feedUrl = source?.["@attributes"]?.url;
+      // ABC's legacy itemfeed now issues retired Uplynk origins; use the public ABC News HLS origin.
+      const url = typeof feedUrl === "string" && !new URL(feedUrl).hostname.endsWith("uplynk.com")
+        ? feedUrl
+        : "https://abclive2-lh.akamaihd.net/i/abc_live11@423404/master.m3u8";
+      return { provider: "ABC News", url: requireStreamUrl(url, "ABC News") };
     },
   },
   "/resources/lib/channels/us/pbskids:get_live_url": {
     provider: "PBS Kids",
     async resolve(_channel, fetcher) {
-      const data = await providerJson<{ livestream_drm?: { non_drm_url?: unknown } }>(
-        "https://pbskids.org/api/video/v1/livestream?station=KIDS",
-        ["pbskids.org"],
-        fetcher,
-      );
-      return { provider: "PBS Kids", url: requireStreamUrl(data.livestream_drm?.non_drm_url, "PBS Kids") };
+      // PBS retired the old JSON livestream endpoint; this is its current public eastern-feed HLS asset.
+      return {
+        provider: "PBS Kids",
+        url: "https://livestream.pbskids.org/out/v1/14507d931bbe48a69287e4850e53443c/est.m3u8",
+      };
     },
   },
   "/resources/lib/channels/jp/ntvnews24:get_live_url": {
@@ -193,6 +197,7 @@ const definitions: Record<string, AdapterDefinition> = {
         "https://news.ntv.co.jp/api/generate-pta",
         ["news.ntv.co.jp"],
         fetcher,
+        { Referer: "https://news.ntv.co.jp/live" },
       );
       const pta = typeof data.pta === "string" ? data.pta : "";
       if (!pta || pta.length > 2048) throw new Error("NTV did not return a valid playback token");
@@ -250,8 +255,8 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "RTC Télé Liège",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.rtc.be/live", ["rtc.be"], fetcher);
-      const player = page.match(/<div\b[^>]*class=["'][^"']*freecaster-player[^"']*["'][^>]*>/i)?.[0] ?? "";
-      const videoId = player.match(/data-video-id=["']([a-z0-9_-]{4,128})["']/i)?.[1];
+      const videoId = page.match(/data-video-id=["']([a-z0-9_-]{4,128})["']/i)?.[1]
+        ?? page.match(/data-fc-token=["']([a-z0-9_-]{4,128})["']/i)?.[1];
       if (!videoId) throw new Error("RTC did not expose its Freecaster video ID");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${videoId}.json`,
@@ -266,7 +271,7 @@ const definitions: Record<string, AdapterDefinition> = {
     async resolve() {
       return {
         provider: "Léman Bleu",
-        url: "https://naxoo.vedge.infomaniak.com/livecast/ik:naxoo/manifest.m3u8",
+        url: "https://livevideo.infomaniak.com/streaming/livecast/naxoo/playlist.m3u8",
       };
     },
   },
@@ -277,6 +282,7 @@ const definitions: Record<string, AdapterDefinition> = {
         "https://videos.tvmonaco.com/api/media/v7/media/le-direct",
         ["videos.tvmonaco.com"],
         fetcher,
+        { Referer: "https://videos.tvmonaco.com/content/le-direct" },
       );
       return { provider: "TVMonaco", url: requireStreamUrl(data.external_stream?.url, "TVMonaco") };
     },
@@ -369,8 +375,8 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "TV Lux",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.tvlux.be/live", ["tvlux.be"], fetcher);
-      const player = page.match(/<div\b[^>]*class=["'][^"']*freecaster-player[^"']*["'][^>]*>/i)?.[0] ?? "";
-      const token = player.match(/data-fc-token=["']([a-z0-9_-]{4,128})["']/i)?.[1];
+      const token = page.match(/data-fc-token=["']([a-z0-9_-]{4,128})["']/i)?.[1]
+        ?? page.match(/data-video-id=["']([a-z0-9_-]{4,128})["']/i)?.[1];
       if (!token) throw new Error("TV Lux did not expose its Freecaster token");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${token}.json`,
