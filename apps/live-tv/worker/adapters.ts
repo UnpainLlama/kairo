@@ -325,7 +325,7 @@ const definitions: Record<string, AdapterDefinition> = {
       const liveId = channel.id === "tv5mondeinfo" ? "infoplus" : channel.id === "tv5mondefbs" ? "fbs" : "";
       if (!liveId) throw new Error("TV5Monde channel ID is not mapped");
       const page = await providerText(`https://live.tv5monde.com/${liveId}.html`, ["tv5monde.com"], fetcher);
-      const raw = page.match(/data-broadcast=["']([^"']+)["']/i)?.[1];
+      const raw = page.match(/data-broadcast='([^']+)'/i)?.[1] ?? page.match(/data-broadcast="([^"]+)"/i)?.[1];
       if (!raw) throw new Error("TV5Monde did not expose its live broadcast configuration");
       let config: Array<{ url?: unknown }>;
       try {
