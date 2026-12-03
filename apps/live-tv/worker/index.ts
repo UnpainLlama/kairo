@@ -13,6 +13,7 @@ type CheckStatus =
   | "resolve_error"
   | "http_200_manifest"
   | "http_200_non_manifest"
+  | "http_403"
   | "http_error"
   | "network_error";
 
@@ -96,6 +97,7 @@ async function checkStream(
   contentType: string;
   manifestType?: "hls" | "dash";
   streamHost: string;
+  error?: string;
 }> {
   const safeUrl = safeStreamUrl(url);
   const response = await fetcher(safeUrl, {
@@ -115,6 +117,15 @@ async function checkStream(
   const isDash = /<MPD[\s>]/i.test(sample) || /dash\+xml/i.test(contentType);
   const finalUrl = response.url ? safeStreamUrl(response.url) : safeUrl;
   const streamHost = new URL(finalUrl).host;
+  if (response.status === 403) {
+    return {
+      status: "http_403",
+      httpStatus: 403,
+      contentType,
+      streamHost,
+      error: "Provider refused the request; this may reflect regional, referer, account, or access policy.",
+    };
+  }
   if (response.status !== 200) {
     return { status: "http_error", httpStatus: response.status, contentType, streamHost };
   }
