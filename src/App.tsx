@@ -35,19 +35,25 @@ function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
   );
 }
 
+function AnimeAppRedirect({ to }: { to: string }) {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return <p role="status" className="kc-page-loading">Opening Anime… <a href={to}>Continue</a></p>;
+}
+
 function LegacyAnimeBrowseRedirect() {
   const { category = 'trending' } = useParams();
-  return <Navigate to={`/anime/browse/${encodeURIComponent(category)}`} replace />;
+  return <AnimeAppRedirect to={`/anime/browse/${encodeURIComponent(category)}`} />;
 }
 
 function LegacyAnimeWatchRedirect() {
   const { slug = '', episodeNumber = '1' } = useParams();
-  return <Navigate to={`/anime/watch/${encodeURIComponent(slug)}/${encodeURIComponent(episodeNumber)}`} replace />;
+  return <AnimeAppRedirect to={`/anime/watch/${encodeURIComponent(slug)}/${encodeURIComponent(episodeNumber)}`} />;
 }
 
 export default function App() {
   const { pathname, search } = useLocation();
-  const isMoviesMode = true;
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
   const activeNavItems = moviesNavItems;
   const activeMobileItems = [
@@ -106,7 +112,7 @@ export default function App() {
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <div className={`kc-app${isMoviesMode ? ' mv-app' : ''}${isMoviesWatchMode ? ' mv-watch-app' : ''}`}>
+    <div className={`kc-app mv-app${isMoviesWatchMode ? ' mv-watch-app' : ''}`}>
       <a className="kc-skip" href="#main">Skip to content</a>
 
       <aside className="kc-rail" aria-label="Primary">
@@ -151,8 +157,8 @@ export default function App() {
                 <Link
                   ref={(element) => { orbLinksRef.current[0] = element; }}
                   to="/"
-                  className={`kc-orb-option${isMoviesMode ? ' active' : ''}`}
-                  aria-current={isMoviesMode ? 'page' : undefined}
+                  className="kc-orb-option active"
+                  aria-current="page"
                   onClick={closeMenu}
                 >
                   <span className="kc-orb-number">01</span>
@@ -160,18 +166,17 @@ export default function App() {
                   <span className="kc-orb-copy"><b>Movies</b><small>Films and collections</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                 </Link>
-                <Link
+                <a
                   ref={(element) => { orbLinksRef.current[1] = element; }}
-                  to="/anime"
-                  className={`kc-orb-option${!isMoviesMode ? ' active' : ''}`}
-                  aria-current={!isMoviesMode ? 'page' : undefined}
+                  href="/anime"
+                  className="kc-orb-option"
                   onClick={closeMenu}
                 >
                   <span className="kc-orb-number">02</span>
                   <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
                   <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
-                </Link>
+                </a>
               </div>
               <div className="kc-orb-footer">
                 <Link to={currentUser ? '/profile' : '/login'} onClick={closeMenu}>
@@ -205,14 +210,14 @@ export default function App() {
           <Route path="/movies/browse/:category" element={<MoviesBrowsePage />} />
           <Route path="/movies/:externalId/watch" element={<MoviesWatchPage />} />
           <Route path="/movies/:externalId" element={<MoviesDetailPage />} />
-          <Route path="/watch" element={<Navigate to="/anime" replace />} />
-          <Route path="/search" element={<Navigate to="/anime/search" replace />} />
+          <Route path="/watch" element={<AnimeAppRedirect to="/anime" />} />
+          <Route path="/search" element={<AnimeAppRedirect to="/anime/search" />} />
           <Route path="/browse/movies" element={<Navigate to="/" replace />} />
-          <Route path="/browse/anime" element={<Navigate to="/anime" replace />} />
-          <Route path="/browse" element={<Navigate to="/anime/browse" replace />} />
+          <Route path="/browse/anime" element={<AnimeAppRedirect to="/anime" />} />
+          <Route path="/browse" element={<AnimeAppRedirect to="/anime/browse" />} />
           <Route path="/browse/:category" element={<LegacyAnimeBrowseRedirect />} />
           <Route path="/watch/:slug/:episodeNumber" element={<LegacyAnimeWatchRedirect />} />
-          <Route path="/history" element={<Navigate to="/anime/history" replace />} />
+          <Route path="/history" element={<AnimeAppRedirect to="/anime/history" />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/library" element={<AccountPage title="My Library" />} />
           <Route path="/favorites" element={<AccountPage title="Favorites" />} />

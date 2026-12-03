@@ -2213,3 +2213,150 @@ body { background:#080808; }
   .miruro-watch-series-summary { grid-template-columns:58px minmax(0,1fr); }
   .miruro-watch-series-summary__poster { width:58px; height:78px; }
 }
+
+
+/* Two-way Kairo section switcher. App boundaries require full-page navigation. */
+.anime-section-switcher {
+  position: fixed;
+  z-index: 100;
+  top: 5px;
+  right: 14px;
+}
+.anime-section-switcher__trigger {
+  display: grid;
+  width: 29px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #c9c9c9;
+  box-shadow: none;
+  transition: color .14s ease, transform .14s ease;
+}
+.anime-section-switcher__trigger span {
+  display: block;
+  font-family: 'Kumbh Sans', Arial, sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -.055em;
+  transform: translateY(-1px);
+}
+.anime-section-switcher__trigger:hover,
+.anime-section-switcher.is-open .anime-section-switcher__trigger {
+  background: transparent;
+  color: #fff;
+}
+.anime-section-switcher.is-open .anime-section-switcher__trigger { transform: scale(.94); }
+.anime-section-switcher__trigger:focus-visible {
+  outline: 1px solid #999;
+  outline-offset: 1px;
+}
+.anime-section-switcher__panel {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(204px, calc(100vw - 20px));
+  padding: 6px;
+  border: 1px solid #353535;
+  border-radius: 8px;
+  background: #111;
+  box-shadow: 0 14px 38px rgba(0,0,0,.55);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-5px);
+  transform-origin: top right;
+  transition: opacity .16s ease, transform .18s ease, visibility 0s linear .18s;
+}
+.anime-section-switcher__panel.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+.anime-section-switcher__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px 9px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.anime-section-switcher__heading small {
+  color: #858585;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: .1em;
+}
+.anime-section-switcher__heading strong {
+  color: #e8e8e8;
+  font-size: 11px;
+  font-weight: 650;
+}
+.anime-section-switcher__options {
+  display: grid;
+  gap: 2px;
+  padding-top: 5px;
+}
+.anime-section-switcher__option {
+  display: flex;
+  min-height: 39px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 9px;
+  border-radius: 5px;
+  color: #c9c9c9;
+  text-decoration: none;
+  transition: background .14s ease, color .14s ease;
+}
+.anime-section-switcher__option>svg:first-child { flex: 0 0 auto; color: #929292; }
+.anime-section-switcher__option>svg:last-child { margin-left: auto; color: #777; }
+.anime-section-switcher__option>span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.anime-section-switcher__option b {
+  color: inherit;
+  font-size: 11px;
+  font-weight: 550;
+}
+.anime-section-switcher__option small {
+  color: #8d8d8d;
+  font-size: 9px;
+}
+.anime-section-switcher__option:hover,
+.anime-section-switcher__option.is-active {
+  background: #202020;
+  color: #fff;
+}
+.anime-section-switcher__option.is-active>svg:first-child { color: #b6a7ff; }
+.anime-section-switcher__option:focus-visible {
+  outline: 1px solid #999;
+  outline-offset: -1px;
+}
+@media (max-width: 720px) {
+  .miruro-searchbar {
+    left: 12px;
+    right: 54px;
+    width: auto;
+    transform: none;
+  }
+  .anime-section-switcher {
+    top: 7px;
+    right: 11px;
+  }
+  .anime-section-switcher__trigger {
+    width: 30px;
+    height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anime-section-switcher__trigger,
+  .anime-section-switcher__panel,
+  .anime-section-switcher__option { transition: none !important; }
+}
