@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
-  CalendarDays, Compass, Flame, History, Home, Search, MessageCircle, UserRound,
-  Settings, LogOut, ArrowUpRight, Bookmark, Clock3,
+  CalendarDays, ChevronRight, Clapperboard, Compass, Flame, History, Home, Search, MessageCircle, UserRound,
+  Settings, ArrowUpRight, Bookmark, Clock3, Tv,
 } from "lucide-react";
 import { HomePage } from "./pages/HomePage";
 import { SearchPage } from "./pages/SearchPage";
@@ -69,6 +69,72 @@ const primaryNavigation = [
   { to: "/profile", label: "Profile", Icon: UserRound, matches: (path: string) => path === "/profile" || path === "/my-list" },
 ];
 
+function SectionSwitcher() {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className={`anime-section-switcher${open ? " is-open" : ""}`} ref={rootRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="anime-section-switcher__trigger"
+        aria-label={open ? "Close section switcher" : "Open section switcher"}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls="anime-section-switcher-menu"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span aria-hidden="true">O</span>
+      </button>
+      <nav
+        className={`anime-section-switcher__panel${open ? " is-open" : ""}`}
+        id="anime-section-switcher-menu"
+        aria-label="Choose a Kairo section"
+        aria-hidden={!open}
+        inert={!open}
+      >
+        <div className="anime-section-switcher__heading">
+          <small>SWITCH YOUR SPACE</small>
+          <strong>One Kairo. Two worlds.</strong>
+        </div>
+        <div className="anime-section-switcher__options">
+          <a href="/" className="anime-section-switcher__option">
+            <Clapperboard size={18} aria-hidden="true" />
+            <span><b>Movies</b><small>Films and collections</small></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </a>
+          <a href="/anime" className="anime-section-switcher__option is-active" aria-current="page">
+            <Tv size={18} aria-hidden="true" />
+            <span><b>Anime</b><small>Series and discovery</small></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </a>
+        </div>
+      </nav>
+    </div>
+  );
+}
+
 function AppHeader() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -91,6 +157,7 @@ function AppHeader() {
           <button type="submit" aria-label="Search"><Search size={17} /></button>
         </form>
       </header>
+      <SectionSwitcher />
       <aside className="miruro-rail" aria-label="Anime navigation">
         <span className="miruro-rail__logo" aria-label="Miruro">M</span>
         <nav className="miruro-rail__primary">
@@ -102,7 +169,6 @@ function AppHeader() {
         </nav>
         <nav className="miruro-rail__secondary" aria-label="Preferences">
           <a className="miruro-rail__item" href="/settings" aria-label="Settings" title="Settings"><Settings size={19} /></a>
-          <a className="miruro-rail__item" href="https://kairo.unpainllama.workers.dev/" aria-label="Back to Kairo" title="Back to Kairo"><LogOut size={19} /></a>
         </nav>
       </aside>
     </>
