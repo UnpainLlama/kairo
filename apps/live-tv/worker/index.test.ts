@@ -113,7 +113,7 @@ describe("Resolver adapter contracts", () => {
 
   it("resolves static public HLS adapters without provider requests", async () => {
     const cases: Array<[string, string, string]> = [
-      ["lemanbleu", "Léman Bleu", "https://naxoo.vedge.infomaniak.com/livecast/ik:naxoo/manifest.m3u8"],
+      ["lemanbleu", "Léman Bleu", "https://livevideo.infomaniak.com/streaming/livecast/naxoo/playlist.m3u8"],
       ["figarotv", "Figaro TV", "https://static.lefigaro.fr/secom/tnt.m3u8"],
       ["focuswtv", "Focus WTV", "https://hls-origin01-focus-wtv.cdn01.rambla.be/main/adliveorigin-focus-wtv/_definst_/WqY7Y3.smil/playlist.m3u8"],
       ["atv", "ATV", "https://live.zendzend.com/cmaf/29375_107244/master.m3u8?HLS_version=ts"],
@@ -150,7 +150,8 @@ describe("Resolver adapter contracts", () => {
       const channel = channels.find((entry) => entry.id === id);
       expect(channel, id).toBeDefined();
       const stream = await resolveChannel(channel!, fetchMock);
-      expect(stream).toEqual({ provider, url: `https://cdn.example.net/${id}/live.m3u8` });
+      expect(stream).toMatchObject({ provider, url: `https://cdn.example.net/${id}/live.m3u8` });
+      expect(stream?.headers?.Referer).toContain("https://");
     }
   });
 
@@ -169,8 +170,11 @@ describe("Resolver adapter contracts", () => {
   it("resolves ARTE live configuration using the catalogue language option", async () => {
     const channel = channels.find((entry) => entry.id === "arte");
     expect(channel?.options?.[0]).toBe("FR");
-    const fetchMock: typeof fetch = async (input) => {
+    const fetchMock: typeof fetch = async (input, init) => {
       expect(String(input)).toContain("/config/fr/LIVE");
+      const headers = new Headers(init?.headers);
+      expect(headers.get("accept")).toBe("application/vnd.api+json");
+      expect(headers.get("authorization")).toMatch(/^Bearer /);
       return new Response(JSON.stringify({
         data: { attributes: { streams: [{ url: "https://cdn.example.net/arte/live.m3u8" }] } },
       }), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -197,26 +201,67 @@ describe("Resolver adapter contracts", () => {
   it("resolves TVMonaco's public external stream field", async () => {
     const channel = channels.find((entry) => entry.id === "tvmonaco");
     expect(channel).toBeDefined();
-    const fetchMock: typeof fetch = async () => new Response(JSON.stringify({
-      external_stream: { url: "https://cdn.example.net/tvmonaco/live.m3u8" },
-    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    const fetchMock: typeof fetch = async (_input, init) => {
+      expect(new Headers(init?.headers).get("referer")).toBe("https://videos.tvmonaco.com/content/le-direct");
+      return new Response(JSON.stringify({
+        external_stream: { url: "https://cdn.example.net/tvmonaco/live.m3u8" },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
     expect(await resolveChannel(channel!, fetchMock)).toEqual({
       provider: "TVMonaco", url: "https://cdn.example.net/tvmonaco/live.m3u8",
     });
   });
 
-  it("resolves TV5Monde's two catalogue channel IDs via their public player pages", async () => {
-    const fetchMock: typeof fetch = async () => new Response(
-      '<div data-broadcast=\'[{"url":"https://cdn.example.net/tv5monde/live.m3u8"}]\'></div>',
-      { status: 200, headers: { "Content-Type": "text/html" } },
-    );
-    for (const id of ["tv5mondeinfo", "tv5mondefbs"]) {
+  it("maps TV5Monde Info and FBS to their public regional HLS feeds", async () => {
+    const expected: Record<string, string> = {
+      tv5mondeinfo: "https://ott.tv5monde.com/Content/HLS/Live/channel(info)/variant.m3u8",
+      tv5mondefbs: "https://ott.tv5monde.com/Content/HLS/Live/channel(fbs)/variant.m3u8",
+    };
+    for (const [id, url] of Object.entries(expected)) {
       const channel = channels.find((entry) => entry.id === id);
       expect(channel, id).toBeDefined();
-      expect(await resolveChannel(channel!, fetchMock)).toEqual({
-        provider: "TV5Monde", url: "https://cdn.example.net/tv5monde/live.m3u8",
-      });
+      expect(await resolveChannel(channel!)).toEqual({ provider: "TV5Monde", url });
     }
+  });
+
+
+  it("uses the current PBS Kids public eastern HLS feed", async () => {
+    const channel = channels.find((entry) => entry.id === "pbskids");
+    expect(channel).toBeDefined();
+    expect(await resolveChannel(channel!)).toEqual({
+      provider: "PBS Kids",
+      url: "https://livestream.pbskids.org/out/v1/14507d931bbe48a69287e4850e53443c/est.m3u8",
+    });
+  });
+
+  it("falls back from the retired ABC Uplynk feed to its public Akamai HLS origin", async () => {
+    const channel = channels.find((entry) => entry.id === "abcnews");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(JSON.stringify({
+      channel: { item: { "media-group": { "media-content": [{
+        "@attributes": { type: "application/x-mpegURL", url: "https://content.uplynk.com/retired.m3u8" },
+      }] } } },
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "ABC News",
+      url: "https://abclive2-lh.akamaihd.net/i/abc_live11@423404/master.m3u8",
+    });
+  });
+
+  it("requests NTV News24's public playback token with the source referrer", async () => {
+    const channel = channels.find((entry) => entry.id === "ntvnews24");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input, init) => {
+      expect(String(input)).toContain("/api/generate-pta");
+      expect(new Headers(init?.headers).get("referer")).toBe("https://news.ntv.co.jp/live");
+      return new Response(JSON.stringify({ pta: "public-playback-token" }), {
+        status: 200, headers: { "Content-Type": "application/json" },
+      });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "日テレ News24",
+      url: "https://n24-cdn-live-x.ntv.co.jp/ch01/index.m3u8?pta=public-playback-token",
+    });
   });
 
   it("returns null for callbacks that have not been ported", async () => {
