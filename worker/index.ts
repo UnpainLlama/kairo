@@ -17,6 +17,8 @@ interface Bindings {
   DB: D1Database;
   /** Cloudflare Service Binding to the independent Anime Worker. */
   ANIME_SERVICE?: { fetch(request: Request): Promise<Response> };
+  /** Cloudflare Service Binding to the independent Live TV Worker. */
+  LIVE_TV_SERVICE?: { fetch(request: Request): Promise<Response> };
   APP_ENV?: string;
   APP_BASE_URL?: string;
   RESEND_API_KEY?: string;
@@ -113,6 +115,21 @@ app.all('/anime', (c) => proxyAnimeRequest(c, true));
 app.all('/anime/*', (c) => proxyAnimeRequest(c, true));
 app.all('/api/anime', (c) => proxyAnimeRequest(c));
 app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
+
+/** Forward Live TV UI/API requests to the independent Live TV Worker. */
+async function proxyLiveTvRequest(c: AppContext, stripUiPrefix = false): Promise<Response> {
+  const service = c.env.LIVE_TV_SERVICE;
+  if (!service) return fail(c, 503, 'LIVE_TV_UNAVAILABLE', 'Live TV is temporarily unavailable.');
+  const target = new URL(c.req.url);
+  if (stripUiPrefix) target.pathname = target.pathname.replace(/^\\/live-tv(?=\\/|$)/, '') || '/';
+  return service.fetch(new Request(target.toString(), c.req.raw));
+}
+
+app.all('/live-tv', (c) => proxyLiveTvRequest(c, true));
+app.all('/live-tv/*', (c) => proxyLiveTvRequest(c, true));
+app.all('/api/live-tv', (c) => proxyLiveTvRequest(c));
+app.all('/api/live-tv/*', (c) => proxyLiveTvRequest(c));
+
 
 registerAuthRoutes(app);
 registerYouTubeMediaRoutes(app);
