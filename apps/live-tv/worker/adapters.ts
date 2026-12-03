@@ -681,21 +681,19 @@ const definitions: Record<string, AdapterDefinition> = {
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.telem1.ch/live", ["telem1.ch"], fetcher);
       const marker = page.indexOf("contentUrl");
-      const section = marker >= 0 ? page.slice(marker, marker + 4096) : page;
-      const encoded = section.match(/https?:\\?\/\\?\/[^"'\\s]+?\\?\.m3u8[^"'\\s]*/i)?.[0];
-      if (!encoded) throw new Error("Tele M1 did not expose a public HLS URL");
-      return {
-        provider: "Tele M1",
-        url: requireStreamUrl(encoded.replaceAll("\\\\/", "/"), "Tele M1"),
-      };
+      const section = (marker >= 0 ? page.slice(marker, marker + 4096) : page).replaceAll("\\/", "/");
+      const url = section.match(/https?:\/\/[^"'\s]+?\.m3u8[^"'\s]*/i)?.[0];
+      return { provider: "Tele M1", url: requireStreamUrl(url, "Tele M1") };
     },
   },
+
   "/resources/lib/channels/ch/teleticino:get_live_url": {
     provider: "Teleticino",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://teleticino.ch/diretta", ["teleticino.ch"], fetcher);
-      const urls = [...page.matchAll(/file["']?\\s*:\\s*["']([^"']+\\.m3u8[^"']*)["']/gi)]
-        .map((match) => match[1].replaceAll("\\\\/", "/"));
+      const normalised = page.replaceAll("\\/", "/");
+      const urls = [...normalised.matchAll(/file["']?\s*:\s*["']([^"']+\.m3u8[^"']*)["']/gi)]
+        .map((match) => match[1]);
       const url = urls.find((value) => value.includes(".m3u8"));
       return { provider: "Teleticino", url: requireStreamUrl(url, "Teleticino") };
     },
@@ -704,7 +702,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "TV7 Colmar",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.tv7.fr", ["tv7.fr"], fetcher);
-      const container = page.match(/<div\\b[^>]*class=["']HDR_VISIO["'][^>]*>/i)?.[0] ?? "";
+      const container = page.match(/<div\b[^>]*class=["']HDR_VISIO["'][^>]*>/i)?.[0] ?? "";
       const dataUrl = container.match(/data-url=["']([^"']+)["']/i)?.[1];
       if (!dataUrl) throw new Error("TV7 Colmar did not expose its public live player");
       const endpoint = new URL(dataUrl, "https://www.tv7.fr");
@@ -736,8 +734,8 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "Sud Radio",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.sudradio.fr/", ["sudradio.fr"], fetcher);
-      const iframe = page.match(/<iframe\\b[^>]*data-src=["']([^"']+)["'][^>]*>/i)?.[1]
-        ?? page.match(/<iframe\\b[^>]*src=["']([^"']+)["'][^>]*>/i)?.[1];
+      const iframe = page.match(/<iframe\b[^>]*data-src=["']([^"']+)["'][^>]*>/i)?.[1]
+        ?? page.match(/<iframe\b[^>]*src=["']([^"']+)["'][^>]*>/i)?.[1];
       const videoId = iframe?.match(/dailymotion\.com\/(?:video|embed\/video)\/([a-z0-9]+)/i)?.[1] ?? "x8jqxru";
       return resolveDailymotion("Sud Radio", videoId, "https://www.sudradio.fr/", fetcher);
     },
