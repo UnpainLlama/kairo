@@ -128,7 +128,6 @@ jobs:
         working-directory: apps/live-tv
         env:
           LIVE_TV_WORKER_URL: https://kairo.unpainllama.workers.dev
-          LIVE_TV_DIAGNOSTICS_TOKEN: ${{ env.LIVE_TV_DIAGNOSTICS_TOKEN }}
         run: node scripts/check-catalogue.mjs
 
       - name: Publish full-catalogue diagnostic report
@@ -143,6 +142,6 @@ jobs:
           retention-days: 30
 
       - name: Remove temporary diagnostics credential
-        if: always() && env.LIVE_TV_DIAGNOSTICS_TOKEN != ''
+        if: always()
         working-directory: apps/live-tv
         run: npx wrangler secret delete LIVE_TV_DIAGNOSTICS_TOKEN --config wrangler.jsonc || true
