@@ -107,7 +107,7 @@ async function proxyAnimeRequest(c: AppContext, stripUiPrefix = false): Promise<
   const service = c.env.ANIME_SERVICE;
   if (!service) return fail(c, 503, 'ANIME_UNAVAILABLE', 'Anime is temporarily unavailable.');
   const target = new URL(c.req.url);
-  if (stripUiPrefix) target.pathname = target.pathname.replace(/^\/anime(?=\/|$)/, '') || '/';
+  if (stripUiPrefix) target.pathname = target.pathname.startsWith('/live-tv') ? target.pathname.slice('/live-tv'.length) || '/' : target.pathname;
   return service.fetch(new Request(target.toString(), c.req.raw));
 }
 
