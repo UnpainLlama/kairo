@@ -9,7 +9,7 @@ on:
       - 'wrangler.jsonc'
       - '.github/workflows/deploy-live-tv.yml'
   push:
-    branches: [main]
+    branches: [main, feature/live-tv-worker]
     paths:
       - 'apps/live-tv/**'
       - 'worker/index.ts'
@@ -51,7 +51,7 @@ jobs:
     name: Deploy Live TV and Kairo service binding
     needs: verify
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/live-tv-worker')) ||
       github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: staging
