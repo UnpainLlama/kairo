@@ -1,67 +1,30 @@
-# Implementation roadmap and acceptance checklist
+# Kairo implementation roadmap
 
-## Phase 0 — Foundation
+The repository contains two separately owned application areas. Keep their source and release responsibilities separate.
 
-- [ ] Install dependencies and generate package lock.
-- [ ] Replace Worker name and D1 ID.
-- [ ] Create Cloudflare D1 and apply initial migration.
-- [ ] Run local app and verify `/api/health`.
-- [ ] Push repo to GitHub and configure Actions secrets.
+## Main Kairo platform
 
-## Phase 1 — Design system
+- [ ] Continue Movies quality, accessibility and mobile checks.
+- [ ] Expand Movies API and account integration tests.
+- [ ] Verify Google sign-in and account linking in staging.
+- [ ] Keep deployment readiness checks aligned with the root Kairo schema.
+- [ ] Review privacy, attribution and security requirements before production enablement.
 
-- [ ] Extract design tokens into CSS variables.
-- [ ] Implement four theme palettes and persistent selection.
-- [ ] Complete nav rail, mobile nav, cards, chips, buttons, dialogs, toasts, skeletons, and typography.
-- [ ] Add licensed/original hero character artwork and source manifest.
-- [ ] Check contrast and reduced-motion behavior.
+## Dedicated Anime application
 
-## Phase 2 — Catalogue
+Anime feature work belongs exclusively in `apps/anime`.
 
-- [ ] Define canonical anime/episode TypeScript models.
-- [ ] Implement provider adapter interface.
-- [ ] Configure one authorized metadata source.
-- [ ] Add catalogue ingestion/sync process if permitted.
-- [ ] Implement trending/latest/search/genres/details/episodes/related.
-- [ ] Add cache only where provider terms allow it.
+- [ ] Keep catalogue, details, schedule, episode metadata and playback changes within the Anime Worker and its UI.
+- [ ] Keep the Anime Service Binding integration and root deployment smoke checks current.
+- [ ] Maintain independent Anime adapter tests and deployment health checks.
+- [ ] Remove or replace the vendored Miruro compatibility dependency only after confirming no required Anime route depends on it.
 
-## Phase 3 — User identity and library
+## Release acceptance
 
-- [ ] Select and configure an identity provider.
-- [ ] Implement session validation in Worker.
-- [ ] Add profile and preferences routes.
-- [ ] Implement library CRUD with ownership checks.
-- [ ] Implement favorites and viewing history.
-- [ ] Add export/delete flows as required by privacy policy.
-
-## Phase 4 — Player and progress
-
-- [ ] Connect an authorized playback provider.
-- [ ] Validate provider response and URL host.
-- [ ] Implement HLS.js player for authorized HLS.
-- [ ] Implement subtitle selection and variant menu when available.
-- [ ] Save/resume progress with debounce and retry boundaries.
-- [ ] Add unavailable-source, expired-source, and retry UI.
-
-## Phase 5 — Quality
-
-- [ ] Add unit and integration tests.
-- [ ] Add accessibility checks and keyboard test pass.
-- [ ] Test mobile widths and touch controls.
-- [ ] Test provider timeout and invalid response handling.
-- [ ] Verify no secrets are committed.
-- [ ] Run typecheck, lint, tests, and production build.
-
-## Phase 6 — Release
-
-- [ ] Apply reviewed remote D1 migrations.
-- [ ] Configure production secrets.
-- [ ] Confirm GitHub Actions deployment.
-- [ ] Add custom domain and verify TLS.
-- [ ] Verify health, catalogue, player, and account routes.
-- [ ] Configure error monitoring and privacy-conscious analytics.
-- [ ] Publish content-provider attribution and privacy/terms pages.
-
-## Release acceptance criteria
-
-A release candidate is acceptable only when all critical routes have real loading/error/empty states, no primary control is inert, protected data is authenticated and ownership-checked, no demo content is mistaken for live provider content, API errors are stable, and the Cloudflare deployment can be reproduced from a clean checkout using the documentation.
+- Main Kairo builds, typechecks and passes its tests.
+- The dedicated Anime app builds, typechecks and passes its tests.
+- The root Worker forwards Anime paths to the dedicated Worker.
+- Staging health and integrated smoke tests pass for both applications.
+- No credentials or tokens are committed.
+- No primary UI control is inert and no demo content is presented as live data.
+- Production deployment remains separately gated until explicitly approved.
