@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
-  CalendarDays, ChevronRight, Clapperboard, Compass, Flame, History, Home, Search, MessageCircle, UserRound,
-  Settings, ArrowUpRight, Bookmark, Clock3, Tv,
+  CalendarDays, Compass, Flame, History, Home, Search, MessageCircle, UserRound,
+  Settings, ArrowUpRight, Bookmark, Clock3,
 } from "lucide-react";
 import { HomePage } from "./pages/HomePage";
 import { SearchPage } from "./pages/SearchPage";
@@ -94,47 +94,38 @@ function SectionSwitcher() {
   }, [open]);
 
   return (
-    <div className={`anime-section-switcher${open ? " is-open" : ""}`} ref={rootRef}>
+    <div className={`kc-menu-wrap${open ? " open" : ""}`} ref={rootRef}>
       <button
         ref={triggerRef}
         type="button"
-        className="anime-section-switcher__trigger"
+        className={`kc-menu-trigger${open ? " active" : ""}`}
         aria-label={open ? "Close section switcher" : "Open section switcher"}
         aria-haspopup="true"
         aria-expanded={open}
-        aria-controls="anime-section-switcher-menu"
+        aria-controls="anime-kc-navigation-menu"
         onClick={() => setOpen((value) => !value)}
       >
-        <span aria-hidden="true">O</span>
+        <span className="kc-menu-letter" aria-hidden="true">O</span>
       </button>
       <nav
-        className={`anime-section-switcher__panel${open ? " is-open" : ""}`}
-        id="anime-section-switcher-menu"
+        className={`kc-orb-panel${open ? " open" : ""}`}
+        id="anime-kc-navigation-menu"
         aria-label="Choose a Kairo section"
         aria-hidden={!open}
         inert={!open}
       >
-        <div className="anime-section-switcher__heading">
-          <small>SWITCH YOUR SPACE</small>
-          <strong>One Kairo. Two worlds.</strong>
-        </div>
-        <div className="anime-section-switcher__options">
-          <a href="/" className="anime-section-switcher__option">
-            <Clapperboard size={18} aria-hidden="true" />
-            <span><b>Movies</b><small>Films and collections</small></span>
-            <ChevronRight size={16} aria-hidden="true" />
+        <div className="kc-orb-options">
+          <a href="/" className="kc-orb-option">
+            <span className="kc-orb-copy"><b>Movies</b></span>
           </a>
-          <a href="/anime" className="anime-section-switcher__option is-active" aria-current="page">
-            <Tv size={18} aria-hidden="true" />
-            <span><b>Anime</b><small>Series and discovery</small></span>
-            <ChevronRight size={16} aria-hidden="true" />
+          <a href="/anime" className="kc-orb-option active" aria-current="page">
+            <span className="kc-orb-copy"><b>Anime</b></span>
           </a>
         </div>
       </nav>
     </div>
   );
 }
-
 function AppHeader() {
   const location = useLocation();
   const navigate = useNavigate();
