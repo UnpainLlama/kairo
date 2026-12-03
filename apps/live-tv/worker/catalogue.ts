@@ -7,7 +7,8 @@ export interface LiveChannel {
   id: string; name: string; regionCode: string; region: string; enabled: boolean;
   resolver?: string; route?: string; group?: string; xmltvId?: string; options?: string[];
 }
-[
+
+export const channels: LiveChannel[] = [
   {
     "id": "rtl_tvi",
     "name": "RTL-TVI",
@@ -2118,6 +2119,46 @@ export interface LiveChannel {
     "region": "Ireland",
     "enabled": true,
     "resolver": "/resources/lib/channels/ie/rte:get_live_url"
+  },
+  {
+    "id": "RTE2",
+    "name": "RTÉ2",
+    "regionCode": "ie",
+    "region": "Ireland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ie/rte:get_live_url"
+  },
+  {
+    "id": "RTENewsNow",
+    "name": "RTÉ News",
+    "regionCode": "ie",
+    "region": "Ireland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ie/rte:get_live_url"
+  },
+  {
+    "id": "RTEJr",
+    "name": "RTÉjr",
+    "regionCode": "ie",
+    "region": "Ireland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ie/rte:get_live_url"
+  },
+  {
+    "id": "tg4",
+    "name": "TG4",
+    "regionCode": "ie",
+    "region": "Ireland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ie/tg4:get_live_url"
+  },
+  {
+    "id": "cula4",
+    "name": "Cúla4",
+    "regionCode": "ie",
+    "region": "Ireland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ie/cula4:get_live_url"
   },
   {
     "id": "la7",
