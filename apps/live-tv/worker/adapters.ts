@@ -164,7 +164,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "ABC News",
     async resolve(_channel, fetcher) {
       const data = await providerJson<{
-        channel?: { item?: { media-group?: { "media-content"?: Array<{ "@attributes"?: { type?: string; url?: string } }> } } };
+        channel?: { item?: { "media-group"?: { "media-content"?: Array<{ "@attributes"?: { type?: string; url?: string } }> } } };
       }>(
         "https://abcnews.go.com/video/itemfeed?id=abc_live11&secure=true",
         ["abcnews.go.com"],
