@@ -95,6 +95,72 @@ function requireStreamUrl(value: unknown, provider: string): string {
   return assertHttpsUrl(value.trim(), provider);
 }
 
+async function resolveDailymotion(
+  provider: string,
+  videoId: string,
+  embedder: string,
+  fetcher: typeof fetch,
+): Promise<ResolvedStream> {
+  const endpoint = new URL(`https://www.dailymotion.com/player/metadata/video/${encodeURIComponent(videoId)}`);
+  endpoint.searchParams.set("embedder", embedder);
+  const data = await providerJson<{
+    qualities?: Record<string, Array<{ url?: unknown }>>;
+  }>(
+    endpoint.toString(),
+    ["dailymotion.com"],
+    fetcher,
+    { Referer: "https://www.dailymotion.com/", Accept: "*/*" },
+  );
+  const url = data.qualities?.auto?.find((item) => typeof item.url === "string")?.url;
+  return {
+    provider,
+    url: requireStreamUrl(url, provider),
+    headers: { Referer: "https://www.dailymotion.com/", Accept: "*/*" },
+  };
+}
+
+async function resolveBrightcove(
+  provider: string,
+  accountId: string,
+  playerId: string,
+  videoId: string,
+  referer: string,
+  fetcher: typeof fetch,
+): Promise<ResolvedStream> {
+  const playerScript = await providerText(
+    `https://players.brightcove.net/${accountId}/${playerId}_default/index.min.js`,
+    ["players.brightcove.net"],
+    fetcher,
+    { Referer: referer },
+  );
+  const policyKey = playerScript.match(/policyKey:"([^"]+)"/)?.[1]
+    ?? playerScript.match(/policyKey:'([^']+)'/)?.[1];
+  if (!policyKey) throw new Error(`${provider} did not expose its Brightcove public policy key`);
+  const data = await providerJson<{
+    sources?: Array<{
+      src?: unknown;
+      key_systems?: Record<string, unknown>;
+    }>;
+  }>(
+    `https://edge.api.brightcove.com/playback/v1/accounts/${accountId}/videos/${encodeURIComponent(videoId)}`,
+    ["edge.api.brightcove.com"],
+    fetcher,
+    {
+      Accept: `application/json;pk=${policyKey}`,
+      Referer: referer,
+    },
+  );
+  const source = data.sources?.find((item) =>
+    !item.key_systems && typeof item.src === "string" && /\\.m3u8(?:$|[?#])/i.test(item.src),
+  );
+  if (!source) throw new Error(`${provider} did not provide a public non-DRM HLS source`);
+  return {
+    provider,
+    url: requireStreamUrl(source.src, provider),
+    headers: { Referer: referer },
+  };
+}
+
 const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/wo/arirang:get_live_url": {
     provider: "Arirang",
@@ -196,7 +262,7 @@ const definitions: Record<string, AdapterDefinition> = {
       // ABC's legacy itemfeed now issues retired Uplynk origins; use the public ABC News HLS origin.
       const url = typeof feedUrl === "string" && !new URL(feedUrl).hostname.endsWith("uplynk.com")
         ? feedUrl
-        : "https://abclive2-lh.akamaihd.net/i/abc_live11@423404/master.m3u8";
+        : "https://abcnews-streams.akamaized.net/hls/live/2023560/abcnewshudson1/master.m3u8";
       return { provider: "ABC News", url: requireStreamUrl(url, "ABC News") };
     },
   },
@@ -276,21 +342,13 @@ const definitions: Record<string, AdapterDefinition> = {
     },
   },
   "/resources/lib/channels/be/rtc:get_live_url": {
-    provider: "RTC Télé Liège",
-    async resolve(_channel, fetcher) {
-      const page = await providerText("https://www.rtc.be/live", ["rtc.be"], fetcher);
-      const videoId = page.match(/data-video-id=["']([a-z0-9_-]{4,128})["']/i)?.[1]
-        ?? page.match(/data-fc-token=["']([a-z0-9_-]{4,128})["']/i)?.[1];
-      if (!videoId) throw new Error("RTC did not expose its Freecaster video ID");
-      const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
-        `https://tvlocales-player.freecaster.com/embed/${videoId}.json`,
-        FREECASTER_HOSTS,
-        fetcher,
-      );
+    provider: "Qu4tre",
+    async resolve() {
+      // RTC Télé Liège was renamed Qu4tre; use the broadcaster's current public channel listing.
       return {
-        provider: "RTC Télé Liège",
-        url: requireStreamUrl(data.video?.src?.[0]?.src, "RTC"),
-        headers: { Referer: "https://www.rtc.be/" },
+        provider: "Qu4tre",
+        url: "https://tvlocales-live.freecaster.com/rtc/95d2f6ec-22f7-4027-b23d-d5372116b2ad/95d2f6ec-22f7-4027-b23d-d5372116b2ad.isml/master.m3u8",
+        headers: { Referer: "https://www.qu4tre.be/" },
       };
     },
   },
@@ -299,20 +357,17 @@ const definitions: Record<string, AdapterDefinition> = {
     async resolve() {
       return {
         provider: "Léman Bleu",
-        url: "https://livevideo.infomaniak.com/streaming/livecast/naxoo/playlist.m3u8",
+        url: "https://livevideo.vedge.infomaniak.com/livecast/naxoo/master.m3u8",
       };
     },
   },
   "/resources/lib/channels/fr/tvmonaco:get_live_url": {
     provider: "TVMonaco",
-    async resolve(_channel, fetcher) {
-      const data = await providerJson<{ external_stream?: { url?: unknown } }>(
-        "https://videos.tvmonaco.com/api/media/v7/media/le-direct",
-        ["videos.tvmonaco.com"],
-        fetcher,
-        { Referer: "https://videos.tvmonaco.com/content/le-direct" },
-      );
-      return { provider: "TVMonaco", url: requireStreamUrl(data.external_stream?.url, "TVMonaco") };
+    async resolve() {
+      return {
+        provider: "TVMonaco",
+        url: "https://production-fast-mcrtv.content.okast.tv/channels/2116dc08-1959-465d-857f-3619daefb66b/b702b2b9-aebd-436c-be69-2118f56f3d86/master.m3u8",
+      };
     },
   },
   "/resources/lib/channels/fr/figarotv:get_live_url": {
@@ -327,6 +382,12 @@ const definitions: Record<string, AdapterDefinition> = {
       const requested = channel.options?.[0] ?? "FR";
       const language = requested.toLowerCase();
       if (!["fr", "de"].includes(language)) throw new Error("ARTE language option is unsupported");
+      if (language === "fr") {
+        return {
+          provider: "ARTE",
+          url: "https://artelive.akamaized.net/hls/live/2031003/artelive_fr/master.m3u8",
+        };
+      }
       const data = await providerJson<{
         data?: { attributes?: { streams?: Array<{ url?: unknown }> } };
       }>(
@@ -458,6 +519,148 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "TV Oost",
     async resolve() {
       return { provider: "TV Oost", url: "https://live.zendzend.com/cmaf/29375_399410/master.m3u8?HLS_version=ts" };
+    },
+  },
+  "/resources/lib/channels/wo/afriquemedia:get_live_url": {
+    provider: "Afrique Media",
+    async resolve() {
+      return {
+        provider: "Afrique Media",
+        url: "https://cloud.odysee.live/content/fe06b3cdc9412e359368b2455b6ea5e93856e382/master.m3u8",
+        headers: { Referer: "https://odysee.com" },
+      };
+    },
+  },
+  "/resources/lib/channels/ch/canal9:get_live_url": {
+    provider: "CANAL9",
+    async resolve() {
+      return {
+        provider: "CANAL9",
+        url: "https://livehd.vedge.infomaniak.com/livecast/ik:livehd/manifest.m3u8",
+      };
+    },
+  },
+  "/resources/lib/channels/ch/canalalpha:get_live_url": {
+    provider: "CANALALPHA",
+    async resolve() {
+      return {
+        provider: "CANALALPHA",
+        url: "https://canalalpha.vedge.infomaniak.com/livecast/ik:canalalpha/playlist.m3u8",
+      };
+    },
+  },
+  "/resources/lib/channels/ch/latele:get_live_url": {
+    provider: "LATELE",
+    async resolve() {
+      return {
+        provider: "LATELE",
+        url: "https://latele2.vedge.infomaniak.com/livecast/ik:latele2/manifest.m3u8",
+      };
+    },
+  },
+  "/resources/lib/channels/be/bruzz:get_live_url": {
+    provider: "BRUZZ",
+    async resolve() {
+      return {
+        provider: "BRUZZ",
+        url: "https://hls-origin01-bruzz.cdn02.rambla.be/main/adliveorigin-bruzz/_definst_/V3n5YY.smil/playlist.m3u8",
+        headers: { Referer: "https://player.cdn01.rambla.be/players/video-js/" },
+      };
+    },
+  },
+  "/resources/lib/channels/wo/rt:get_live_url": {
+    provider: "RT",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://arabic.rt.com/live/", ["arabic.rt.com"], fetcher);
+      const player = page.match(/<div\\b[^>]*class=["'][^"']*live-player__main-video[^"']*["'][^>]*>/i)?.[0] ?? "";
+      const stream = player.match(/data-src=["']([^"']+)["']/i)?.[1]
+        ?? page.match(/data-src=["'](https:\\/\\/[^"']+\.m3u8[^"']*)["']/i)?.[1];
+      return {
+        provider: "RT",
+        url: requireStreamUrl(stream, "RT"),
+      };
+    },
+  },
+  "/resources/lib/channels/fr/franceinter:get_live_url": {
+    provider: "France Inter",
+    async resolve(_channel, fetcher) {
+      return resolveDailymotion(
+        "France Inter",
+        "x17qw0a",
+        "https://www.radiofrance.fr/franceinter/direct",
+        fetcher,
+      );
+    },
+  },
+  "/resources/lib/channels/fr/publicsenat:get_live_url": {
+    provider: "Public Sénat",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.publicsenat.fr/direct", ["publicsenat.fr"], fetcher);
+      const videoId = page.match(/dailymotion\\.com\\/embed\\/video\\/([a-z0-9]+)/i)?.[1]
+        ?? page.match(/dailymotion\.com\/embed\/video\/([a-z0-9]+)/i)?.[1];
+      if (!videoId) throw new Error("Public Sénat did not expose its Dailymotion live video ID");
+      return resolveDailymotion("Public Sénat", videoId, "https://www.publicsenat.fr/direct", fetcher);
+    },
+  },
+  "/resources/lib/channels/fr/sportenfrance:get_live_url": {
+    provider: "Sport en France",
+    async resolve(_channel, fetcher) {
+      const endpoint = new URL("https://apisef.mytvchain.com/public/api.php");
+      for (const [key, value] of Object.entries({
+        a: "getVideos",
+        mode: "live",
+        onair: "yes",
+        reallyLive: "false",
+      })) endpoint.searchParams.set(key, value);
+      let videoId = "x8sayn8";
+      try {
+        const data = await providerJson<{ videos?: Array<{ daily_id?: unknown }> }>(
+          endpoint.toString(),
+          ["apisef.mytvchain.com"],
+          fetcher,
+          { Referer: "https://www.sportenfrance.com" },
+        );
+        if (typeof data.videos?.[0]?.daily_id === "string" && data.videos[0].daily_id) {
+          videoId = data.videos[0].daily_id;
+        }
+      } catch {
+        // The pinned source resolver explicitly falls back to this public channel ID.
+      }
+      return resolveDailymotion("Sport en France", videoId, "https://www.sportenfrance.com", fetcher);
+    },
+  },
+  "/resources/lib/channels/wo/aljazeera:get_live_url": {
+    provider: "Al Jazeera English",
+    async resolve(_channel, fetcher) {
+      return resolveBrightcove(
+        "Al Jazeera English",
+        "665003303001",
+        "AvByVmBYDu",
+        "6368602483112",
+        "https://www.aljazeera.com/",
+        fetcher,
+      );
+    },
+  },
+  "/resources/lib/channels/wo/channelnewsasia:get_live_url": {
+    provider: "Channel NewsAsia",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.channelnewsasia.com/watch", ["channelnewsasia.com"], fetcher);
+      const videoTag = page.match(/<video-js\\b[^>]*>/i)?.[0]
+        ?? page.match(/<video\\b[^>]*>/i)?.[0]
+        ?? "";
+      const accountId = videoTag.match(/data-account=["']([0-9]+)["']/i)?.[1];
+      const playerId = videoTag.match(/data-player=["']([a-z0-9_-]+)["']/i)?.[1];
+      const videoId = videoTag.match(/data-video-id=["']([a-z0-9_-]+)["']/i)?.[1];
+      if (!accountId || !playerId || !videoId) throw new Error("Channel NewsAsia did not expose its Brightcove player details");
+      return resolveBrightcove(
+        "Channel NewsAsia",
+        accountId,
+        playerId,
+        videoId,
+        "https://www.channelnewsasia.com/watch",
+        fetcher,
+      );
     },
   },
 };
