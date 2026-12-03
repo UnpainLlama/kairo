@@ -236,7 +236,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "Télé MB",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.telemb.be/direct", ["telemb.be"], fetcher);
-      const token = page.match(/"live_token"\\s*:\\s*"([a-z0-9-]{8,128})"/i)?.[1];
+      const token = page.match(/"live_token"\s*:\s*"([a-z0-9-]{8,128})"/i)?.[1];
       if (!token) throw new Error("Télé MB did not expose its live player token");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${token}.json`,
@@ -250,7 +250,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "RTC Télé Liège",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.rtc.be/live", ["rtc.be"], fetcher);
-      const player = page.match(/<div\\b[^>]*class=["'][^"']*freecaster-player[^"']*["'][^>]*>/i)?.[0] ?? "";
+      const player = page.match(/<div\b[^>]*class=["'][^"']*freecaster-player[^"']*["'][^>]*>/i)?.[0] ?? "";
       const videoId = player.match(/data-video-id=["']([a-z0-9_-]{4,128})["']/i)?.[1];
       if (!videoId) throw new Error("RTC did not expose its Freecaster video ID");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
@@ -315,7 +315,7 @@ const definitions: Record<string, AdapterDefinition> = {
         MediaFiles?: Array<{ Formats?: Array<{ Url?: unknown }> }>;
       }>(endpoint.toString(), ["api.app.ertflix.gr"], fetcher);
       const formats = data.MediaFiles?.[0]?.Formats ?? [];
-      const hls = formats.find((format) => typeof format.Url === "string" && /\\.m3u8(?:$|[?#])/i.test(format.Url));
+      const hls = formats.find((format) => typeof format.Url === "string" && /\.m3u8(?:$|[?#])/i.test(format.Url));
       return { provider: "EPT World", url: requireStreamUrl(hls?.Url, "EPT World") };
     },
   },
@@ -341,7 +341,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "Antenne Centre TV",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.antennecentre.tv/direct", ["antennecentre.tv"], fetcher);
-      const token = page.match(/"live_token"\\s*:\\s*"([a-z0-9-]{8,128})"/i)?.[1];
+      const token = page.match(/"live_token"\s*:\s*"([a-z0-9-]{8,128})"/i)?.[1];
       if (!token) throw new Error("Antenne Centre TV did not expose its live player token");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${token}.json`,
@@ -355,7 +355,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "Télésambre",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.telesambre.be/direct", ["telesambre.be"], fetcher);
-      const token = page.match(/"live_token"\\s*:\\s*"([a-z0-9-]{8,128})"/i)?.[1];
+      const token = page.match(/"live_token"\s*:\s*"([a-z0-9-]{8,128})"/i)?.[1];
       if (!token) throw new Error("Télésambre did not expose its live player token");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
         `https://tvlocales-player.freecaster.com/embed/${token}.json`,
@@ -369,7 +369,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "TV Lux",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.tvlux.be/live", ["tvlux.be"], fetcher);
-      const player = page.match(/<div\\b[^>]*class=["'][^"']*freecaster-player[^"']*["'][^>]*>/i)?.[0] ?? "";
+      const player = page.match(/<div\b[^>]*class=["'][^"']*freecaster-player[^"']*["'][^>]*>/i)?.[0] ?? "";
       const token = player.match(/data-fc-token=["']([a-z0-9_-]{4,128})["']/i)?.[1];
       if (!token) throw new Error("TV Lux did not expose its Freecaster token");
       const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
