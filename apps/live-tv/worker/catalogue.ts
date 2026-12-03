@@ -7,7 +7,7 @@ export interface LiveChannel {
   id: string; name: string; regionCode: string; region: string; enabled: boolean;
   resolver?: string; route?: string; group?: string; xmltvId?: string; options?: string[];
 }
-export const channels: LiveChannel[] = [
+[
   {
     "id": "rtl_tvi",
     "name": "RTL-TVI",
@@ -2110,5 +2110,934 @@ export const channels: LiveChannel[] = [
     "region": "Greece",
     "enabled": true,
     "resolver": "/resources/lib/channels/gr/ept:get_live_url"
+  },
+  {
+    "id": "RTEONE",
+    "name": "RTÉ One",
+    "regionCode": "ie",
+    "region": "Ireland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ie/rte:get_live_url"
+  },
+  {
+    "id": "la7",
+    "name": "La7",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/la7:get_live_url",
+    "xmltvId": "www.la7.it"
+  },
+  {
+    "id": "rainews24",
+    "name": "Rai News 24",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url"
+  },
+  {
+    "id": "rai1",
+    "name": "Rai 1",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "www.raiuno.rai.it"
+  },
+  {
+    "id": "rai2",
+    "name": "Rai 2",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "www.raidue.rai.it"
+  },
+  {
+    "id": "rai3",
+    "name": "Rai 3",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "www.raitre.rai.it"
+  },
+  {
+    "id": "rai4",
+    "name": "Rai 4",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "rai4.raisat.it"
+  },
+  {
+    "id": "rai5",
+    "name": "Rai 5",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "rai5.rai.it"
+  },
+  {
+    "id": "raisportpiuhd",
+    "name": "Rai Sport",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "raisport.guidatv.sky.it"
+  },
+  {
+    "id": "raimovie",
+    "name": "Rai Movie",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "raimovie.rai.it"
+  },
+  {
+    "id": "raipremium",
+    "name": "Rai Premium",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "raipremium.guidatv.sky.it"
+  },
+  {
+    "id": "raiyoyo",
+    "name": "Rai Yoyo",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "yoyo.raisat.it"
+  },
+  {
+    "id": "raigulp",
+    "name": "Rai Gulp",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "raigulp.rai.it"
+  },
+  {
+    "id": "raistoria",
+    "name": "Rai Storia",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "raistoria.rai.it"
+  },
+  {
+    "id": "raiscuola",
+    "name": "Rai Scuola",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/raiplay:get_live_url",
+    "xmltvId": "raiscuola.rai.it"
+  },
+  {
+    "id": "paramountchannel_it",
+    "name": "Paramount Channel (IT)",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/paramountchannel_it:get_live_url"
+  },
+  {
+    "id": "C5",
+    "name": "Canale 5",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "I1",
+    "name": "Italia 1",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "R4",
+    "name": "Rete 4",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "LB",
+    "name": "20",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "KA",
+    "name": "La 5",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "I2",
+    "name": "Italia 2",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "B6",
+    "name": "Cine34",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "KQ",
+    "name": "Mediaset Extra",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "FU",
+    "name": "Focus",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "LT",
+    "name": "Top Crime",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "KI",
+    "name": "Iris",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "BP",
+    "name": "Boing Plus",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "LA",
+    "name": "Cartoonito",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "KF",
+    "name": "TGCom",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/it/mediaset:get_live_url"
+  },
+  {
+    "id": "rtl",
+    "name": "RTL 102.5 Radiovisione",
+    "regionCode": "it",
+    "region": "Italy",
+    "enabled": true,
+    "route": "/resources/lib/channels/it/rtl:list_lives"
+  },
+  {
+    "id": "ntvnews24",
+    "name": "日テレ News24",
+    "regionCode": "jp",
+    "region": "Japan",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/jp/ntvnews24:get_live_url"
+  },
+  {
+    "id": "qvc",
+    "name": "QVC",
+    "regionCode": "jp",
+    "region": "Japan",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/jp/qvc:get_live_url"
+  },
+  {
+    "id": "weathernewsjp",
+    "name": "株式会社ウェザーニューズ",
+    "regionCode": "jp",
+    "region": "Japan",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/jp/weathernewsjp:get_live_url"
+  },
+  {
+    "id": "LTV1",
+    "name": "LRT TELEVIZIJA",
+    "regionCode": "lt",
+    "region": "Lithuania",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/lt/lrt:get_live_url"
+  },
+  {
+    "id": "LTV2",
+    "name": "LRT PLIUS",
+    "regionCode": "lt",
+    "region": "Lithuania",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/lt/lrt:get_live_url"
+  },
+  {
+    "id": "WORLD",
+    "name": "LRT LITUANICA",
+    "regionCode": "lt",
+    "region": "Lithuania",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/lt/lrt:get_live_url"
+  },
+  {
+    "id": "rtl",
+    "name": "RTL",
+    "regionCode": "lu",
+    "region": "Luxembourg",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/lu/rtl:get_live_url"
+  },
+  {
+    "id": "rtl-zwee",
+    "name": "RTL Zwee",
+    "regionCode": "lu",
+    "region": "Luxembourg",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/lu/rtl:get_live_url"
+  },
+  {
+    "id": "rtl-gold",
+    "name": "RTL Gold",
+    "regionCode": "lu",
+    "region": "Luxembourg",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/lu/rtl:get_live_url"
+  },
+  {
+    "id": "radio",
+    "name": "RTL Radio Lëtzebuerg",
+    "regionCode": "lu",
+    "region": "Luxembourg",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/lu/rtl:get_live_url"
+  },
+  {
+    "id": "rtl-today-radio",
+    "name": "RTL Today Radio",
+    "regionCode": "lu",
+    "region": "Luxembourg",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/lu/rtl:get_live_url"
+  },
+  {
+    "id": "rtl-lx",
+    "name": "RTL LX",
+    "regionCode": "lu",
+    "region": "Luxembourg",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/lu/rtl:get_live_url"
+  },
+  {
+    "id": "57",
+    "name": "Al Aoula",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/snrt:get_live_url",
+    "group": "Maroc"
+  },
+  {
+    "id": "58",
+    "name": "Al Aoula Laâyoune",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/snrt:get_live_url",
+    "group": "Maroc"
+  },
+  {
+    "id": "59",
+    "name": "Arryadia",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/snrt:get_live_url",
+    "group": "Maroc"
+  },
+  {
+    "id": "60",
+    "name": "Arryadia TNT",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/snrt:get_live_url",
+    "group": "Maroc"
+  },
+  {
+    "id": "66",
+    "name": "Arryadia HD1",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/snrt:get_live_url",
+    "group": "Maroc"
+  },
+  {
+    "id": "61",
+    "name": "Athaqafia",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/snrt:get_live_url",
+    "group": "Maroc"
+  },
+  {
+    "id": "62",
+    "name": "Al Maghribia",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/snrt:get_live_url",
+    "group": "Maroc"
+  },
+  {
+    "id": "63",
+    "name": "Assadissa",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/snrt:get_live_url",
+    "group": "Maroc"
+  },
+  {
+    "id": "64",
+    "name": "Tamazight",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/snrt:get_live_url",
+    "group": "Maroc"
+  },
+  {
+    "id": "télémaroc",
+    "name": "Télé Maroc",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/telemaroc:get_live_url"
+  },
+  {
+    "id": "MEDI1TV Maghreb",
+    "name": "Medi1 Maghreb",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/medi1:get_live_url"
+  },
+  {
+    "id": "MEDI1TV Arabic",
+    "name": "Medi1 Arabic",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/medi1:get_live_url"
+  },
+  {
+    "id": "MEDI1TV Afrique",
+    "name": "Medi1 Afrique",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/medi1:get_live_url"
+  },
+  {
+    "id": "m24",
+    "name": "M24",
+    "regionCode": "ma",
+    "region": "Morocco",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/ma/m24:get_live_url"
+  },
+  {
+    "id": "MPT 1",
+    "name": "MPT1",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "MPT 2",
+    "name": "MPT2",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "MPT 3",
+    "name": "MPT3",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "MPT 4",
+    "name": "MPT4",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "MPT 5",
+    "name": "MPT5",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "СОБРАНИСКИ КАНАЛ",
+    "name": "СОБРАНИСКИ КАНАЛ",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "МРТ 1 САТ",
+    "name": "МРТ1 САТ",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "МРТ 2 САТ",
+    "name": "МРТ2 САТ",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "МАКЕДОНСКО РАДИО 1",
+    "name": "MАКЕДОНСКО РАДИО1",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "МАКЕДОНСКО РАДИО 2",
+    "name": "MАКЕДОНСКО РАДИО2",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "МАКЕДОНСКО РАДИО 3",
+    "name": "MАКЕДОНСКО РАДИО3",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "МАКЕДОНСКО РАДИО САТ",
+    "name": "MАКЕДОНСКО РМАКЕДОНСКО РАДИО САТ",
+    "regionCode": "mk",
+    "region": "North Macedonia",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/mk/mpt:get_live_url"
+  },
+  {
+    "id": "npo-1",
+    "name": "NPO 1",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/npo:get_live_url"
+  },
+  {
+    "id": "npo-2",
+    "name": "NPO 2",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/npo:get_live_url"
+  },
+  {
+    "id": "npo-zapp",
+    "name": "NPO Zapp",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/npo:get_live_url"
+  },
+  {
+    "id": "npo-1-extra",
+    "name": "NPO 1 Extra",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/npo:get_live_url"
+  },
+  {
+    "id": "npo-2-extra",
+    "name": "NPO 2 Extra",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/npo:get_live_url"
+  },
+  {
+    "id": "npo-zappelin-extra",
+    "name": "NPO Zappelin Extra",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/npo:get_live_url"
+  },
+  {
+    "id": "npo-nieuws",
+    "name": "NPO Nieuws",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/npo:get_live_url"
+  },
+  {
+    "id": "npo-politiek",
+    "name": "NPO Politiek",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/npo:get_live_url"
+  },
+  {
+    "id": "at5",
+    "name": "AT5",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/at5:get_live_url"
+  },
+  {
+    "id": "ob",
+    "name": "Omroep Brabant",
+    "regionCode": "nl",
+    "region": "Netherlands",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/nl/ob:get_live_url"
+  },
+  {
+    "id": "atv",
+    "name": "ATV",
+    "regionCode": "pe",
+    "region": "Peru",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pe/atv:get_live_url"
+  },
+  {
+    "id": "atvmas",
+    "name": "ATV+",
+    "regionCode": "pe",
+    "region": "Peru",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pe/atv:get_live_url"
+  },
+  {
+    "id": "enlace",
+    "name": "Enlace",
+    "regionCode": "pe",
+    "region": "Peru",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pe/enlace:get_live_url"
+  },
+  {
+    "id": "panamericana",
+    "name": "Panamericana TV",
+    "regionCode": "pe",
+    "region": "Peru",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pe/panamericana:get_live_url"
+  },
+  {
+    "id": "tvp1",
+    "name": "TVP 1",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_live_url",
+    "xmltvId": "TVP1.pl"
+  },
+  {
+    "id": "tvp2",
+    "name": "TVP 2",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_live_url",
+    "xmltvId": "TVP2.pl"
+  },
+  {
+    "id": "tvp3",
+    "name": "TVP 3",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_live_url",
+    "xmltvId": "TVP3Bialystok.pl",
+    "options": [
+      "Białystok",
+      "Bydgoszcz",
+      "Gdańsk",
+      "Gorzów Wielkopolski",
+      "Katowice",
+      "Kielce",
+      "Kraków",
+      "Lublin",
+      "Łódź",
+      "Olsztyn",
+      "Opole",
+      "Poznań",
+      "Rzeszów",
+      "Szczecin",
+      "Warszawa",
+      "Wrocław"
+    ]
+  },
+  {
+    "id": "tvpinfo",
+    "name": "TVP Info",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_live_url",
+    "xmltvId": "TVPInfo.pl"
+  },
+  {
+    "id": "tvpworld",
+    "name": "TVP World",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_live_url",
+    "xmltvId": "TVPWorld.pl"
+  },
+  {
+    "id": "tvppolonia",
+    "name": "TVP Polonia",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_live_url",
+    "xmltvId": "TVPPolonia.pl"
+  },
+  {
+    "id": "tvpwilno",
+    "name": "TVP Wilno",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_live_url",
+    "xmltvId": "TVPWilno.pl"
+  },
+  {
+    "id": "tvpalfa",
+    "name": "TVP Alfa",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_live_url",
+    "xmltvId": "AlfaTVP.pl"
+  },
+  {
+    "id": "tvpabc",
+    "name": "TVP ABC",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPABC.pl"
+  },
+  {
+    "id": "tvpabc2",
+    "name": "TVP ABC 2",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPABC2.pl"
+  },
+  {
+    "id": "tvpkryminaly",
+    "name": "TVP Kryminały",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPKryminaly.pl"
+  },
+  {
+    "id": "tvpmilosc",
+    "name": "TVP Miłość",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPMilosc.pl"
+  },
+  {
+    "id": "tvpmuzyka",
+    "name": "TVP Muzyka i Koncerty",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPMuzykaiKoncerty.pl"
+  },
+  {
+    "id": "tvpkultura",
+    "name": "TVP Kultura",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPKultura.pl"
+  },
+  {
+    "id": "tvpkobieta",
+    "name": "TVP Kobieta",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPKobieta.pl"
+  },
+  {
+    "id": "tvpsport",
+    "name": "TVP Sport",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPSport.pl"
+  },
+  {
+    "id": "tvphistoria",
+    "name": "TVP Historia",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPHistoria.pl"
+  },
+  {
+    "id": "tvpdokument",
+    "name": "TVP Dokument",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPDokument.pl"
+  },
+  {
+    "id": "tvpnauka",
+    "name": "TVP Nauka",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPNauka.pl"
+  },
+  {
+    "id": "tvprozrywka",
+    "name": "TVP Rozrywka",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPRozrywka.pl"
+  },
+  {
+    "id": "tvphistoria2",
+    "name": "TVP Historia 2",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPHistoria2.pl"
+  },
+  {
+    "id": "tvpkultura2",
+    "name": "TVP Kultura 2",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPKultura2.pl"
+  },
+  {
+    "id": "belsat",
+    "name": "Belsat",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "BelsatTV.pl"
+  },
+  {
+    "id": "tvpsejm",
+    "name": "TVP Parlament Sejm",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPParlamentSejm.pl"
+  },
+  {
+    "id": "tvpsenat",
+    "name": "TVP Parlament Senat",
+    "regionCode": "pl",
+    "region": "Poland",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/pl/tvp:get_vod_live_url",
+    "xmltvId": "TVPParlamentSenat.pl"
   }
 ];
