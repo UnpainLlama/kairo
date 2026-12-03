@@ -90,6 +90,37 @@ async function providerJson<T>(
   return response.json() as Promise<T>;
 }
 
+async function providerJsonPost<T>(
+  url: string,
+  hosts: string[],
+  fetcher: typeof fetch,
+  body: URLSearchParams,
+  requestHeaders: Record<string, string> = {},
+): Promise<T> {
+  const safeUrl = assertHttpsUrl(url, "Provider");
+  if (!hostAllowed(safeUrl, hosts)) throw new Error("Provider URL host is not allowlisted");
+  const response = await fetcher(safeUrl, {
+    method: "POST",
+    redirect: "follow",
+    headers: {
+      "User-Agent": USER_AGENT,
+      Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
+      ...requestHeaders,
+    },
+    body: body.toString(),
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (response.url) {
+    const finalUrl = assertHttpsUrl(response.url, "Provider redirect");
+    if (!hostAllowed(finalUrl, hosts)) {
+      throw new Error(`Provider redirected to an unapproved host: ${new URL(finalUrl).hostname}`);
+    }
+  }
+  if (!response.ok) throw new Error(`Provider returned HTTP ${response.status}`);
+  return response.json() as Promise<T>;
+}
+
 function requireStreamUrl(value: unknown, provider: string): string {
   if (typeof value !== "string" || !value.trim()) throw new Error(`${provider} did not return a stream URL`);
   return assertHttpsUrl(value.trim(), provider);
@@ -738,6 +769,83 @@ const definitions: Record<string, AdapterDefinition> = {
         ?? page.match(/<iframe\b[^>]*src=["']([^"']+)["'][^>]*>/i)?.[1];
       const videoId = iframe?.match(/dailymotion\.com\/(?:video|embed\/video)\/([a-z0-9]+)/i)?.[1] ?? "x8jqxru";
       return resolveDailymotion("Sud Radio", videoId, "https://www.sudradio.fr/", fetcher);
+    },
+  },
+  "/resources/lib/channels/ca/telequebec:get_live_url": {
+    provider: "Télé-Québec",
+    async resolve(_channel, fetcher) {
+      const epgUrl = new URL("https://beacon.playback.api.brightcove.com/telequebec/api/epg");
+      epgUrl.searchParams.set("device_type", "web");
+      epgUrl.searchParams.set("device_layout", "web");
+      epgUrl.searchParams.set("datetimestamp", String(Math.floor(Date.now() / 1000)));
+      const epg = await providerJson<{
+        data?: { blocks?: Array<{ widgets?: Array<{ playlist?: { contents?: Array<{
+          id?: unknown;
+          streams?: Array<{ id?: unknown }>;
+        }> } }> }> };
+      }>(epgUrl.toString(), ["beacon.playback.api.brightcove.com"], fetcher);
+      const live = epg.data?.blocks?.[0]?.widgets?.[0]?.playlist?.contents?.[0];
+      const contentId = typeof live?.id === "string" ? live.id : "";
+      const streamId = typeof live?.streams?.[0]?.id === "string" ? live.streams[0].id : "";
+      if (!contentId || !streamId) throw new Error("Télé-Québec EPG did not identify a live stream");
+      const asset = await providerJsonPost<{
+        data?: { stream?: {
+          video_provider_details?: { account_id?: unknown };
+          url?: unknown;
+        } };
+      }>(
+        `https://beacon.playback.api.brightcove.com/telequebec/api/assets/${encodeURIComponent(contentId)}/streams/${encodeURIComponent(streamId)}`,
+        ["beacon.playback.api.brightcove.com"],
+        fetcher,
+        new URLSearchParams({ device_layout: "web", device_type: "web" }),
+      );
+      const accountId = asset.data?.stream?.video_provider_details?.account_id;
+      const videoId = asset.data?.stream?.url;
+      if (typeof accountId !== "string" || typeof videoId !== "string") {
+        throw new Error("Télé-Québec stream metadata did not identify its Brightcove asset");
+      }
+      return resolveBrightcove(
+        "Télé-Québec",
+        accountId,
+        "default",
+        videoId,
+        "https://www.telequebec.com/",
+        fetcher,
+      );
+    },
+  },
+  "/resources/lib/channels/ca/tva:get_live_url": {
+    provider: "TVA",
+    async resolve(channel, fetcher) {
+      const page = await providerText(
+        `https://www.qub.ca/tvaplus/${encodeURIComponent(channel.id)}/en-direct`,
+        ["qub.ca"],
+        fetcher,
+      );
+      const marker = page.indexOf("videoSourceUrl");
+      const section = (marker >= 0 ? page.slice(marker, marker + 4096) : page)
+        .replaceAll("\\\\/", "/")
+        .replaceAll('\\\"', '"');
+      const url = section.match(/https?:\/\/[^"'\\s]+?\.m3u8[^"'\\s]*/i)?.[0];
+      return { provider: "TVA", url: requireStreamUrl(url, "TVA") };
+    },
+  },
+  "/resources/lib/channels/fr/telepaese:get_live_url": {
+    provider: "TéléPaese",
+    async resolve() {
+      return {
+        provider: "TéléPaese",
+        url: "https://srv.webtvmanager.fr:3970/live/viatelepaeselive.m3u8",
+      };
+    },
+  },
+  "/resources/lib/channels/be/ln24:get_live_url": {
+    provider: "LN24",
+    async resolve() {
+      return {
+        provider: "LN24",
+        url: "https://live.cdn.ln24.be/out/v1/b191621c8b9a436cad37bb36a82d2e1c/index.m3u8",
+      };
     },
   },
 };
