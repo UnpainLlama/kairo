@@ -670,6 +670,7 @@ const definitions: Record<string, AdapterDefinition> = {
         CARAC1: "https://event.vedge.infomaniak.com/livecast/ik:event/manifest.m3u8",
         CARAC2: "https://onefmmd.vedge.infomaniak.com/livecast/ik:onefmmd/manifest.m3u8",
         CARAC3: "https://lfmmd.vedge.infomaniak.com/livecast/ik:lfmmd/manifest.m3u8",
+        CARAC4: "https://compack_media_1.vedge.infomaniak.com/livecast/ik:compack_media_1/manifest.m3u8",
       };
       const url = feeds[channel.id];
       if (!url) throw new Error("CARAC channel ID is not mapped");
