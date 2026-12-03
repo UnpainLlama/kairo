@@ -8,6 +8,197 @@ export interface LiveChannel {
   resolver?: string; route?: string; group?: string; xmltvId?: string; options?: string[];
 }
 
+export const catalogueSource = { repository: "UnpainLlama/plugin.video.catchuptvandmore", branch: "dev", commit: "fb0aa6d933fc53ba62ffaf4d791b17113b1f2516" } as const;
+
+export const regions = [
+  {
+    "id": "wo",
+    "name": "Worldwide",
+    "order": 1,
+    "sourcePath": "resources/lib/skeletons/wo_live.py"
+  },
+  {
+    "id": "fr",
+    "name": "France",
+    "order": 2,
+    "sourcePath": "resources/lib/skeletons/fr_live.py"
+  },
+  {
+    "id": "ch",
+    "name": "Switzerland",
+    "order": 3,
+    "sourcePath": "resources/lib/skeletons/ch_live.py"
+  },
+  {
+    "id": "be",
+    "name": "Belgium",
+    "order": 4,
+    "sourcePath": "resources/lib/skeletons/be_live.py"
+  },
+  {
+    "id": "lu",
+    "name": "Luxembourg",
+    "order": 5,
+    "sourcePath": "resources/lib/skeletons/lu_live.py"
+  },
+  {
+    "id": "uk",
+    "name": "United Kingdom",
+    "order": 6,
+    "sourcePath": "resources/lib/skeletons/uk_live.py"
+  },
+  {
+    "id": "ie",
+    "name": "Ireland",
+    "order": 7,
+    "sourcePath": "resources/lib/skeletons/ie_live.py"
+  },
+  {
+    "id": "es",
+    "name": "Spain",
+    "order": 8,
+    "sourcePath": "resources/lib/skeletons/es_live.py"
+  },
+  {
+    "id": "it",
+    "name": "Italy",
+    "order": 9,
+    "sourcePath": "resources/lib/skeletons/it_live.py"
+  },
+  {
+    "id": "nl",
+    "name": "Netherlands",
+    "order": 10,
+    "sourcePath": "resources/lib/skeletons/nl_live.py"
+  },
+  {
+    "id": "gr",
+    "name": "Greece",
+    "order": 11,
+    "sourcePath": "resources/lib/skeletons/gr_live.py"
+  },
+  {
+    "id": "pl",
+    "name": "Poland",
+    "order": 12,
+    "sourcePath": "resources/lib/skeletons/pl_live.py"
+  },
+  {
+    "id": "ro",
+    "name": "Romania",
+    "order": 13,
+    "sourcePath": "resources/lib/skeletons/ro_live.py"
+  },
+  {
+    "id": "sk",
+    "name": "Slovakia",
+    "order": 14,
+    "sourcePath": "resources/lib/skeletons/sk_live.py"
+  },
+  {
+    "id": "si",
+    "name": "Slovenia",
+    "order": 15,
+    "sourcePath": "resources/lib/skeletons/si_live.py"
+  },
+  {
+    "id": "lt",
+    "name": "Lithuania",
+    "order": 16,
+    "sourcePath": "resources/lib/skeletons/lt_live.py"
+  },
+  {
+    "id": "mk",
+    "name": "North Macedonia",
+    "order": 17,
+    "sourcePath": "resources/lib/skeletons/mk_live.py"
+  },
+  {
+    "id": "ca",
+    "name": "Canada",
+    "order": 18,
+    "sourcePath": "resources/lib/skeletons/ca_live.py"
+  },
+  {
+    "id": "us",
+    "name": "United States",
+    "order": 19,
+    "sourcePath": "resources/lib/skeletons/us_live.py"
+  },
+  {
+    "id": "jp",
+    "name": "Japan",
+    "order": 20,
+    "sourcePath": "resources/lib/skeletons/jp_live.py"
+  },
+  {
+    "id": "cn",
+    "name": "China",
+    "order": 21,
+    "sourcePath": "resources/lib/skeletons/cn_live.py"
+  },
+  {
+    "id": "sg",
+    "name": "Singapore",
+    "order": 22,
+    "sourcePath": "resources/lib/skeletons/sg_live.py"
+  },
+  {
+    "id": "tr",
+    "name": "Turkey",
+    "order": 23,
+    "sourcePath": "resources/lib/skeletons/tr_live.py"
+  },
+  {
+    "id": "ma",
+    "name": "Morocco",
+    "order": 24,
+    "sourcePath": "resources/lib/skeletons/ma_live.py"
+  },
+  {
+    "id": "tn",
+    "name": "Tunisia",
+    "order": 25,
+    "sourcePath": "resources/lib/skeletons/tn_live.py"
+  },
+  {
+    "id": "cm",
+    "name": "Cameroon",
+    "order": 26,
+    "sourcePath": "resources/lib/skeletons/cm_live.py"
+  },
+  {
+    "id": "et",
+    "name": "Ethiopia",
+    "order": 27,
+    "sourcePath": "resources/lib/skeletons/et_live.py"
+  },
+  {
+    "id": "bo",
+    "name": "Bolivia",
+    "order": 28,
+    "sourcePath": "resources/lib/skeletons/bo_live.py"
+  },
+  {
+    "id": "pe",
+    "name": "Peru",
+    "order": 29,
+    "sourcePath": "resources/lib/skeletons/pe_live.py"
+  },
+  {
+    "id": "ve",
+    "name": "Venezuela",
+    "order": 30,
+    "sourcePath": "resources/lib/skeletons/ve_live.py"
+  },
+  {
+    "id": "sa",
+    "name": "Saudi Arabia",
+    "order": 31,
+    "sourcePath": "resources/lib/skeletons/sa_live.py"
+  }
+] as const;
+
 export const channels: LiveChannel[] = [
   {
     "id": "rtl_tvi",
