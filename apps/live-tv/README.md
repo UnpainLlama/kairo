@@ -4,7 +4,7 @@ This is a dedicated Cloudflare Worker inside the Kairo repository. Kairo's root 
 
 ## Route inventory
 
-The pinned route map contains 491 entries across 31 regions: 447 enabled and 44 disabled. Of the enabled entries, 441 are direct resolver callbacks and six are menu/category routes. The inventory preserves the original resolver callback identifier so unported routes remain visible and can be prioritised. The Worker currently ports 28 resolver callbacks across 30 enabled channel entries; 411 of the 441 enabled direct entries still have no adapter, and remain explicitly reported as `not_ported`.
+The pinned route map contains 491 entries across 31 regions: 447 enabled and 44 disabled. Of the enabled entries, 441 are direct resolver callbacks and six are menu/category routes. The inventory preserves the original resolver callback identifier so unported routes remain visible and can be prioritised. The Worker currently ports 39 resolver callbacks across 41 enabled channel entries; the remaining 400 enabled direct entries still have no adapter and remain explicitly reported as `not_ported`.
 
 The catalogue comes from Catch-up TV & More's public `dev` branch at commit `fb0aa6d933fc53ba62ffaf4d791b17113b1f2516`. See `THIRD_PARTY_NOTICES.md` and `LICENSE.txt`.
 
