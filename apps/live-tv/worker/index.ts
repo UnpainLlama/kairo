@@ -86,7 +86,11 @@ async function readPrefix(response: Response, maxBytes = 8192): Promise<string> 
   return new TextDecoder().decode(combined);
 }
 
-async function checkStream(url: string, fetcher: typeof fetch): Promise<{
+async function checkStream(
+  url: string,
+  fetcher: typeof fetch,
+  streamHeaders: Record<string, string> = {},
+): Promise<{
   status: CheckStatus;
   httpStatus: number;
   contentType: string;
@@ -97,7 +101,11 @@ async function checkStream(url: string, fetcher: typeof fetch): Promise<{
   const response = await fetcher(safeUrl, {
     method: "GET",
     redirect: "follow",
-    headers: { Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,application/dash+xml,*/*" },
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      Accept: "application/vnd.apple.mpegurl,application/x-mpegURL,application/dash+xml,*/*",
+      ...streamHeaders,
+    },
     signal: AbortSignal.timeout(12_000),
   });
   const contentType = response.headers.get("content-type") ?? "";
@@ -137,7 +145,7 @@ async function checkChannel(channel: (typeof channels)[number], fetcher: typeof 
   }
 
   try {
-    const checked = await checkStream(resolved.url, fetcher);
+    const checked = await checkStream(resolved.url, fetcher, resolved.headers);
     return {
       id: channel.id, name: channel.name, regionCode: channel.regionCode, region: channel.region,
       resolver: channel.resolver ?? null, adapter: resolved.provider, ...checked,
