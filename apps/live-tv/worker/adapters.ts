@@ -3,6 +3,7 @@ import type { LiveChannel } from "./catalogue";
 export interface ResolvedStream {
   provider: string;
   url: string;
+  headers?: Record<string, string>;
 }
 
 export interface AdapterDefinition {
@@ -10,7 +11,9 @@ export interface AdapterDefinition {
   resolve(channel: LiveChannel, fetcher: typeof fetch): Promise<ResolvedStream>;
 }
 
-const USER_AGENT = "KairoLiveTV/0.1 (+https://github.com/UnpainLlama/kairo)";
+const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const FREECASTER_HOSTS = ["freecaster.com", "freecaster.net", "fcst.tv"];
+const ARTE_API_TOKEN = "YTEwZWE3M2UxMTVmYmRjZmE0YTdmNjA4ZTI2NDczZDU3YjdjYmVmMmRmNGFjOTM3M2RhNTM5ZjIxYmI3NTc1Zg";
 const FRANCE24_APP_TOKEN = "66b85dad-3ad5-40f3-ab32-2305fc2357ea";
 
 function assertHttpsUrl(value: string, context: string): string {
@@ -44,29 +47,46 @@ async function providerResponse(
   url: string,
   allowedHosts: string[],
   fetcher: typeof fetch,
+  requestHeaders: Record<string, string> = {},
 ): Promise<Response> {
   const safeUrl = assertHttpsUrl(url, "Provider");
   if (!hostAllowed(safeUrl, allowedHosts)) throw new Error("Provider URL host is not allowlisted");
   const response = await fetcher(safeUrl, {
     method: "GET",
     redirect: "follow",
-    headers: { "User-Agent": USER_AGENT, Accept: "application/json,text/html,*/*" },
+    headers: {
+      "User-Agent": USER_AGENT,
+      Accept: "application/json,text/html,*/*",
+      ...requestHeaders,
+    },
     signal: AbortSignal.timeout(12_000),
   });
   if (response.url) {
     const finalUrl = assertHttpsUrl(response.url, "Provider redirect");
-    if (!hostAllowed(finalUrl, allowedHosts)) throw new Error("Provider redirected outside its allowlist");
+    if (!hostAllowed(finalUrl, allowedHosts)) {
+      throw new Error(`Provider redirected to an unapproved host: ${new URL(finalUrl).hostname}`);
+    }
   }
   if (!response.ok) throw new Error(`Provider returned HTTP ${response.status}`);
   return response;
 }
 
-async function providerText(url: string, hosts: string[], fetcher: typeof fetch): Promise<string> {
-  return (await providerResponse(url, hosts, fetcher)).text();
+async function providerText(
+  url: string,
+  hosts: string[],
+  fetcher: typeof fetch,
+  requestHeaders: Record<string, string> = {},
+): Promise<string> {
+  return (await providerResponse(url, hosts, fetcher, requestHeaders)).text();
 }
 
-async function providerJson<T>(url: string, hosts: string[], fetcher: typeof fetch): Promise<T> {
-  const response = await providerResponse(url, hosts, fetcher);
+async function providerJson<T>(
+  url: string,
+  hosts: string[],
+  fetcher: typeof fetch,
+  requestHeaders: Record<string, string> = {},
+): Promise<T> {
+  const response = await providerResponse(url, hosts, fetcher, requestHeaders);
   return response.json() as Promise<T>;
 }
 
