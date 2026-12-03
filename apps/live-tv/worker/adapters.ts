@@ -222,6 +222,120 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "Africa 24", url: requireStreamUrl(hls?.url, "Africa 24") };
     },
   },
+
+  "/resources/lib/channels/be/bx1:get_live_url": {
+    provider: "BX1",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://bx1.be/lives/direct-tv/", ["bx1.be"], fetcher);
+      const match = page.match(/"file"\\s*:\\s*"([^"]+\\.m3u8[^"]*)"/i);
+      if (!match?.[1]) throw new Error("BX1 did not expose its live HLS URL");
+      return { provider: "BX1", url: requireStreamUrl(match[1].replace(/\\\\\\//g, "/"), "BX1") };
+    },
+  },
+  "/resources/lib/channels/be/telemb:get_live_url": {
+    provider: "Télé MB",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.telemb.be/direct", ["telemb.be"], fetcher);
+      const token = page.match(/"live_token"\\s*:\\s*"([a-z0-9-]{8,128})"/i)?.[1];
+      if (!token) throw new Error("Télé MB did not expose its live player token");
+      const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
+        `https://tvlocales-player.freecaster.com/embed/${token}.json`,
+        ["freecaster.com"],
+        fetcher,
+      );
+      return { provider: "Télé MB", url: requireStreamUrl(data.video?.src?.[0]?.src, "Télé MB") };
+    },
+  },
+  "/resources/lib/channels/be/rtc:get_live_url": {
+    provider: "RTC Télé Liège",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.rtc.be/live", ["rtc.be"], fetcher);
+      const player = page.match(/<div\\b[^>]*class=["'][^"']*freecaster-player[^"']*["'][^>]*>/i)?.[0] ?? "";
+      const videoId = player.match(/data-video-id=["']([a-z0-9_-]{4,128})["']/i)?.[1];
+      if (!videoId) throw new Error("RTC did not expose its Freecaster video ID");
+      const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
+        `https://tvlocales-player.freecaster.com/embed/${videoId}.json`,
+        ["freecaster.com"],
+        fetcher,
+      );
+      return { provider: "RTC Télé Liège", url: requireStreamUrl(data.video?.src?.[0]?.src, "RTC") };
+    },
+  },
+  "/resources/lib/channels/ch/lemanbleu:get_live_url": {
+    provider: "Léman Bleu",
+    async resolve() {
+      return {
+        provider: "Léman Bleu",
+        url: "https://naxoo.vedge.infomaniak.com/livecast/ik:naxoo/manifest.m3u8",
+      };
+    },
+  },
+  "/resources/lib/channels/fr/tvmonaco:get_live_url": {
+    provider: "TVMonaco",
+    async resolve(_channel, fetcher) {
+      const data = await providerJson<{ external_stream?: { url?: unknown } }>(
+        "https://videos.tvmonaco.com/api/media/v7/media/le-direct",
+        ["videos.tvmonaco.com"],
+        fetcher,
+      );
+      return { provider: "TVMonaco", url: requireStreamUrl(data.external_stream?.url, "TVMonaco") };
+    },
+  },
+  "/resources/lib/channels/fr/figarotv:get_live_url": {
+    provider: "Figaro TV",
+    async resolve() {
+      return { provider: "Figaro TV", url: "https://static.lefigaro.fr/secom/tnt.m3u8" };
+    },
+  },
+  "/resources/lib/channels/wo/arte:get_live_url": {
+    provider: "ARTE",
+    async resolve(channel, fetcher) {
+      const requested = channel.options?.[0] ?? "FR";
+      const language = requested.toLowerCase();
+      if (!["fr", "de"].includes(language)) throw new Error("ARTE language option is unsupported");
+      const data = await providerJson<{
+        data?: { attributes?: { streams?: Array<{ url?: unknown }> } };
+      }>(
+        `https://api.arte.tv/api/player/v2/config/${language}/LIVE`,
+        ["api.arte.tv"],
+        fetcher,
+      );
+      const streams = data.data?.attributes?.streams ?? [];
+      const stream = streams.find((entry) => typeof entry.url === "string" && entry.url.length > 0);
+      return { provider: "ARTE", url: requireStreamUrl(stream?.url, "ARTE") };
+    },
+  },
+  "/resources/lib/channels/wo/eptworld:get_live_url": {
+    provider: "EPT World",
+    async resolve(_channel, fetcher) {
+      const endpoint = new URL("https://api.app.ertflix.gr/v1/Player/AcquireContent");
+      endpoint.searchParams.set("platformCodename", "www");
+      endpoint.searchParams.set("codename", "ept-world-live");
+      const data = await providerJson<{
+        MediaFiles?: Array<{ Formats?: Array<{ Url?: unknown }> }>;
+      }>(endpoint.toString(), ["api.app.ertflix.gr"], fetcher);
+      const formats = data.MediaFiles?.[0]?.Formats ?? [];
+      const hls = formats.find((format) => typeof format.Url === "string" && /\\.m3u8(?:$|[?#])/i.test(format.Url));
+      return { provider: "EPT World", url: requireStreamUrl(hls?.Url, "EPT World") };
+    },
+  },
+  "/resources/lib/channels/wo/tv5monde:get_live_url": {
+    provider: "TV5Monde",
+    async resolve(channel, fetcher) {
+      const liveId = channel.id === "tv5mondeinfo" ? "infoplus" : channel.id === "tv5mondefbs" ? "fbs" : "";
+      if (!liveId) throw new Error("TV5Monde channel ID is not mapped");
+      const page = await providerText(`https://live.tv5monde.com/${liveId}.html`, ["tv5monde.com"], fetcher);
+      const raw = page.match(/data-broadcast=["']([^"']+)["']/i)?.[1];
+      if (!raw) throw new Error("TV5Monde did not expose its live broadcast configuration");
+      let config: Array<{ url?: unknown }>;
+      try {
+        config = JSON.parse(raw) as Array<{ url?: unknown }>;
+      } catch {
+        throw new Error("TV5Monde returned an invalid broadcast configuration");
+      }
+      return { provider: "TV5Monde", url: requireStreamUrl(config[0]?.url, "TV5Monde") };
+    },
+  },
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {
