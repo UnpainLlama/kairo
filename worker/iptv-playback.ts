@@ -46,6 +46,33 @@ function failure(requestId: string, status: number, code: string, message: strin
   return responseJson(requestId, status, { success: false, error: { code, message } });
 }
 
+function isPrivateOrReservedIpv4(host: string): boolean {
+  const match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!match) return false;
+  const [a, b, c, d] = match.slice(1).map(Number);
+  if ([a, b, c, d].some((part) => part < 0 || part > 255)) return true;
+  return (
+    a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && (b === 0 || b === 168)) ||
+    (a === 192 && b === 88 && c === 99) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    (a === 198 && b === 51 && c === 100) ||
+    (a === 203 && b === 0 && c === 113)
+  );
+}
+
+function isNonPublicIpv6(host: string): boolean {
+  if (!host.startsWith("[") || !host.endsWith("]")) return false;
+  const address = host.slice(1, -1).toLowerCase();
+  if (!address || address === "::" || address === "::1" || address.startsWith("::")) return true;
+  if (/^(?:fc|fd|fe[89ab]|ff)/.test(address) || address.startsWith("2001:db8:")) return true;
+  const firstHextet = Number.parseInt(address.split(":")[0], 16);
+  return !Number.isInteger(firstHextet) || firstHextet < 0x2000 || firstHextet > 0x3fff;
+}
+
 function validateStreamUrl(value: string): string {
   let parsed: URL;
   try {
@@ -56,20 +83,22 @@ function validateStreamUrl(value: string): string {
 
   const host = parsed.hostname.toLowerCase();
   if (
-    parsed.protocol !== "https:" ||
+    (parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
     parsed.username ||
     parsed.password ||
-    (parsed.port && parsed.port !== "443") ||
     host === "localhost" ||
     host.endsWith(".localhost") ||
     host.endsWith(".local") ||
     host.endsWith(".internal") ||
-    host.includes(":") ||
-    /^\d+(?:\.\d+){3}$/.test(host)
+    isPrivateOrReservedIpv4(host) ||
+    isNonPublicIpv6(host)
   ) {
-    throw new PlaybackFault("Secure playback only accepts public HTTPS stream URLs.", 400, "IPTV_STREAM_URL_UNSAFE");
+    throw new PlaybackFault(
+      "The stream URL must use HTTP or HTTPS and a public host. Local/private addresses and URL-embedded credentials are not supported.",
+      400,
+      "IPTV_STREAM_URL_UNSAFE",
+    );
   }
-
 
   parsed.hash = "";
   return parsed.toString();
