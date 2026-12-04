@@ -117,7 +117,7 @@ Workflow: [Deploy KAIRO Live TV Worker run 47332598949](https://github.com/Unpai
 Prioritize categories with remaining quota (Sports, Movies, Series, Kids, Documentaries, Culture & education, Music, Public affairs, Religion and Lifestyle & factual). Local & regional and News have reached their current targets. Continue adding official public TV services only, and stop adding resolvers once 200 qualifying distinct TV channels have been reached.
 
 
-## Latest staging snapshot — 2026-12-04 12:32:30 UTC
+## Previous staging snapshot — 2026-12-04 12:32:30 UTC
 
 Workflow: [Deploy KAIRO Live TV Worker run 47334778055](https://github.com/UnpainLlama/kairo/actions/runs/47334778055), commit `60677d18a7819c63f06bcc0fa21b917e76fa7432`. Live TV Worker verification passed, Kairo root verification passed, the staging migrations and both Worker deployments completed successfully, both health checks passed, and all 447 enabled routes were checked.
 
@@ -130,3 +130,20 @@ Workflow: [Deploy KAIRO Live TV Worker run 47334778055](https://github.com/Unpai
 - Real-player verified channels remain **0**. Actual in-app playback and rights review remain required after diagnostic qualification.
 
 Prioritize Sports, General entertainment, Movies, Series, Kids, Documentaries, Culture & education, Music, Public affairs, Religion and Lifestyle & factual. News now has 21/21 category-assigned passes; Local & regional remains 21/21. Continue with official public video sources only and stop resolver expansion when 200 distinct qualifying TV channels are reached.
+
+
+
+## Latest staging snapshot — 2026-12-04 12:47:20 UTC
+
+Workflow: [Deploy KAIRO Live TV Worker run 47336998500](https://github.com/UnpainLlama/kairo/actions/runs/47336998500), commit `737f0c28521c04ab6e010ad31c29e6c73c55f815`. This run completed successfully after staging deployments were serialized across branches; Live TV verification, Kairo root verification, additive migrations, both Worker deployments, both health checks, the full route scan, report publication and temporary diagnostics-secret cleanup all passed.
+
+- **447 / 447** enabled routes checked.
+- **85** HTTP 200 responses, including **84** video-classified TV results: **74** HLS/DASH manifests and **10** Rai MP4 responses.
+- **83 / 200** category-assigned TV diagnostic passes; **117** remain. RT remains the one unassigned video reserve. Figaro TV is excluded because its response is classified as `audio/x-mpegurl`.
+- Three BFM television services passed their official public HLS pages: **BFM TV** (`fr:BFM TV`), **BFM Business** (`fr:BFM Business`) and **BFM2** (`fr:BFM2`). The shared BFM Régions menu route returned a resolver error and is not counted.
+- Sky News, KTO, TRT Çocuk, 24 TV, 360 TV, TV 8, TV7 Colmar, CARAC1–4 and LRT PLIUS remain passing.
+- RTVE La 1, La 2, Teledeporte and Canal 24 horas currently return HTTP 530; do not count them until the official streams recover. CNN Türk, Teve2 and Haber Global remain PORT. QVC US/Japan, CCTV-1/13, LRT TELEVIZIJA, TRT 2 and TV8 International remain unqualified for the reasons recorded above; do not bypass provider restrictions.
+- Resolver coverage is **103 callbacks / 231 enabled catalogue entries**. This is not the number of verified channels.
+- Real-player verified channels remain **0**. Manifest checks do not establish actual browser playback or redistribution rights.
+
+Next priorities: Sports, General entertainment, Movies, Series, Kids, Documentaries, Culture & education, Music, Public affairs, Religion and Lifestyle & factual. News and Local & regional have reached their current category quotas. Continue with official public TV services only, and stop resolver expansion when 200 distinct qualifying TV channels have been reached.
