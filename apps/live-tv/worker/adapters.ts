@@ -1378,6 +1378,32 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "Kanal 7", url: requireStreamUrl(decodeHtmlText(matches[index]?.[1] ?? ""), "Kanal 7") };
     },
   },
+  "/resources/lib/channels/jp/qvc:get_live_url": {
+    provider: "QVC Japan",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://qvc.jp/content/shop-live-tv.html", ["qvc.jp"], fetcher);
+      const encoded = page.match(/oLiveStreams\s*=\s*(.*?)\s*,\s*liveDefaultChannel/i)?.[1];
+      if (!encoded) throw new Error("QVC Japan page did not expose its live stream configuration");
+      const config = JSON.parse(decodeHtmlText(encoded)) as { QVC?: { url?: unknown } };
+      return { provider: "QVC Japan", url: requireStreamUrl(config.QVC?.url, "QVC Japan") };
+    },
+  },
+  "/resources/lib/channels/tr/beyaz:get_live_url": {
+    provider: "Beyaz TV",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://beyaztv.com.tr/canli-yayin", ["beyaztv.com.tr"], fetcher);
+      const url = page.match(/videoUrl\s*=\s*["']([^"']+)["']/i)?.[1];
+      return { provider: "Beyaz TV", url: requireStreamUrl(decodeHtmlText(url ?? ""), "Beyaz TV") };
+    },
+  },
+  "/resources/lib/channels/tr/tvnet:get_live_url": {
+    provider: "TVNET",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://tvnet.com.tr/canli-yayin", ["tvnet.com.tr"], fetcher);
+      const url = page.match(/<source\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+      return { provider: "TVNET", url: requireStreamUrl(decodeHtmlText(url ?? ""), "TVNET") };
+    },
+  },
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {

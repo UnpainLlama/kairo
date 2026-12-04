@@ -1044,6 +1044,40 @@ describe("Resolver adapter contracts", () => {
     });
   });
 
+  it("resolves QVC Japan from its official live stream configuration", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "jp" && entry.id === "qvc");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(
+      'oLiveStreams={"QVC":{"url":"https://cdn.example.net/qvcjp/live.m3u8"}},liveDefaultChannel',
+      { status: 200 },
+    );
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "QVC Japan", url: "https://cdn.example.net/qvcjp/live.m3u8",
+    });
+  });
+
+  it("resolves Beyaz TV from its official live page videoUrl", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "beyaz");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(
+      'var videoUrl = "https://cdn.example.net/beyaz/live.m3u8";', { status: 200 },
+    );
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Beyaz TV", url: "https://cdn.example.net/beyaz/live.m3u8",
+    });
+  });
+
+  it("resolves TVNET from its official live page source element", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "tvnet");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(
+      '<video><source src="https://cdn.example.net/tvnet/live.m3u8"></video>', { status: 200 },
+    );
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "TVNET", url: "https://cdn.example.net/tvnet/live.m3u8",
+    });
+  });
+
   it("ports TRT's HLS URL family for catalogue TV IDs", async () => {
     const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "trt1");
     expect(channel).toBeDefined();
