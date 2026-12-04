@@ -6,15 +6,15 @@ Repository: [UnpainLlama/kairo](https://github.com/UnpainLlama/kairo) · branch 
 
 ## Progress
 
-- **80 / 200** category-assigned TV diagnostic passes (**40%**).
-- **120** remain to the 200-channel diagnostic target.
-- **81** video-classified HTTP 200 results, including **1** unassigned reserve (RT).
+- **69 / 200** category-assigned TV diagnostic passes (**34.5%**).
+- **131** remain to the 200-channel diagnostic target.
+- **74** video-classified HTTP 200 results in the full catalogue, including **1** unassigned reserve (RT).
 - **1** ambiguous-media candidate (Figaro TV) is excluded pending video confirmation.
 - **0** channels are marked real-player verified; diagnostics and actual playback are separate checks.
 - **102** resolver callbacks have adapters covering **227** enabled catalogue entries; adapter coverage is not proof of stream availability.
 - **17** known radio/audio entries are excluded from TV browsing and target counts.
 
-Latest full scan: [workflow run 47334778055](https://github.com/UnpainLlama/kairo/actions/runs/47332598949) · 2026-12-04T12:32:30.692Z UTC · 447/447 enabled entries.
+Latest full scan: [workflow run 47341963577](https://github.com/UnpainLlama/kairo/actions/runs/47341963577) · 2026-12-04T13:18:41.405Z UTC · 447/447 enabled entries.
 
 ## Category allocation
 
@@ -24,18 +24,18 @@ Targets add to exactly 200. “Current PASS” counts unique category-assigned v
 |---|---:|---:|---:|
 | News | 21 | 21 | 0 |
 | Sports | 16 | 3 | 13 |
-| General entertainment | 16 | 10 | 6 |
-| Movies | 15 | 1 | 14 |
-| Series | 15 | 2 | 13 |
-| Kids | 16 | 5 | 11 |
-| Documentaries | 16 | 2 | 14 |
-| Culture & education | 16 | 8 | 8 |
+| General entertainment | 16 | 8 | 8 |
+| Movies | 15 | 0 | 15 |
+| Series | 15 | 0 | 15 |
+| Kids | 16 | 3 | 13 |
+| Documentaries | 16 | 1 | 15 |
+| Culture & education | 16 | 5 | 11 |
 | Music | 12 | 1 | 11 |
 | Local & regional | 21 | 21 | 0 |
 | Public affairs | 12 | 3 | 9 |
 | Religion | 12 | 3 | 9 |
 | Lifestyle & factual | 12 | 0 | 12 |
-| **Total** | **200** | **80** | **120** |
+| **Total** | **200** | **69** | **131** |
 
 ## Definitions
 
@@ -86,15 +86,15 @@ Remaining: **13**
 - **Teledeporte** — PORT · `es:tdp` · Resolver implementation and fixture tests added; waiting for a current staging diagnostic and actual player verification.
 - **Realmadrid TV** — PORT · `es:realmadridtv` · Historical official live JSON endpoint returned HTTP 404; find a current public official live page/API before retrying.
 
-### General entertainment — 10/16 diagnostic PASS
+### General entertainment — 8/16 diagnostic PASS
 
 Remaining: **6**
 
-- **Rai 1** — PASS · `it:rai1` · `http_200_non_manifest`
+- **Rai 1** — BLOCKED · `it:rai1` · latest scan HTTP 403
 - **MRT1 SAT** — PASS · `mk:МРТ 1 САТ` · `http_200_manifest`
 - **MRT2 SAT** — PASS · `mk:МРТ 2 САТ` · `http_200_manifest`
 - **EPT World** — PASS · `wo:eptw` · `http_200_manifest`
-- **Rai 2** — PASS · `it:rai2` · `http_200_non_manifest`
+- **Rai 2** — BLOCKED · `it:rai2` · latest scan HTTP 403
 - **ATV** — PASS · `pe:atv` · `http_200_manifest`
 - **TV SLO 1** — PASS · `si:slo1` · `http_200_manifest`
 - **TRT 1** — PASS · `tr:trt1` · `http_200_manifest`
@@ -106,51 +106,51 @@ Remaining: **6**
 - **ATB** — PORT · `bo:atb` · Official player endpoint returned HTTP 404; re-check provider's current live-player source before another implementation attempt.
 - **Red Uno** — PORT · `bo:reduno` · Official page no longer exposes the expected Dailymotion embed; current page advertises an iframemultimedia player. Inspect the official player integration before adapting.
 
-### Movies — 1/15 diagnostic PASS
+### Movies — 0/15 diagnostic PASS
 
 Remaining: **14**
 
-- **Rai Movie** — PASS · `it:raimovie` · `http_200_non_manifest`
+- **Rai Movie** — BLOCKED · `it:raimovie` · latest scan HTTP 403
 
-### Series — 2/15 diagnostic PASS
+### Series — 0/15 diagnostic PASS
 
 Remaining: **13**
 
-- **Rai 4** — PASS · `it:rai4` · `http_200_non_manifest`
-- **Rai Premium** — PASS · `it:raipremium` · `http_200_non_manifest`
+- **Rai 4** — BLOCKED · `it:rai4` · latest scan HTTP 403
+- **Rai Premium** — BLOCKED · `it:raipremium` · latest scan HTTP 403
 
-### Kids — 5/16 diagnostic PASS
+### Kids — 3/16 diagnostic PASS
 
 Remaining: **12**
 
 - **EPT Kids** — PASS · `gr:eptkids` · `http_200_manifest`
-- **Rai Gulp** — PASS · `it:raigulp` · `http_200_non_manifest`
-- **Rai Yoyo** — PASS · `it:raiyoyo` · `http_200_non_manifest`
+- **Rai Gulp** — BLOCKED · `it:raigulp` · latest scan HTTP 403
+- **Rai Yoyo** — BLOCKED · `it:raiyoyo` · latest scan HTTP 403
 - **PBS Kids** — PASS · `us:pbskids` · `http_200_manifest`
 - **TRT Çocuk** — PASS · `tr:trtcocuk` · `http_200_manifest`
 
-### Documentaries — 2/16 diagnostic PASS
+### Documentaries — 1/16 diagnostic PASS
 
 Remaining: **14**
 
 - **CGTN Documentary** — PASS · `wo:cgtndocumentary` · `http_200_manifest`
-- **Rai Storia** — PASS · `it:raistoria` · `http_200_non_manifest`
+- **Rai Storia** — BLOCKED · `it:raistoria` · latest scan HTTP 403
 - **TRT Belgesel** — PORT · `tr:trtbelgesel` · Shared TRT adapter is implemented; latest staging still does not return a qualifying public video stream. Keep PORT until a new public feed responds with video.
 
-### Culture & education — 8/16 diagnostic PASS
+### Culture & education — 5/16 diagnostic PASS
 
 Remaining: **8**
 
 - **Arirang** — PASS · `wo:arirang` · `http_200_manifest`
-- **Rai 3** — PASS · `it:rai3` · `http_200_non_manifest`
-- **Rai 5** — PASS · `it:rai5` · `http_200_non_manifest`
+- **Rai 3** — BLOCKED · `it:rai3` · latest scan HTTP 403
+- **Rai 5** — BLOCKED · `it:rai5` · latest scan HTTP 403
 - **LRT Lituanica** — PASS · `lt:WORLD` · `http_200_manifest`
 - **Atomic Academy TV** — PASS · `ro:atomicacademytv` · `http_200_manifest`
 - **TV SLO 2** — PASS · `si:slo2` · `http_200_manifest`
 - **TRT 2** — BLOCKED · `tr:trt2` · Latest official stream check returned HTTP 403; do not bypass provider access restrictions.
 - **TRT Avaz** — PASS · `tr:trtavaz` · `http_200_manifest`
 - **La 2** — PORT · `es:la2` · Resolver implementation and fixture tests added; waiting for a current staging diagnostic and actual player verification.
-- **LRT PLIUS** — PASS · `lt:LTV2` · `http_200_manifest`
+- **LRT PLIUS** — BLOCKED · `lt:LTV2` · latest scan HTTP 403
 
 ### Music — 1/12 diagnostic PASS
 
@@ -184,7 +184,7 @@ Remaining: **0**
 - **CARAC2** — PASS · `ch:CARAC2` · `http_200_manifest`
 - **CARAC3** — PASS · `ch:CARAC3` · `http_200_manifest`
 - **CARAC4** — PASS · `ch:CARAC4` · `http_200_manifest`
-- **TV7 Colmar** — PASS · `fr:tv7colmar` · `http_200_manifest`
+- **TV7 Colmar** — PASS · `fr:tv7colmar` · DASH manifest; current browser player does not support DASH.
 - **Figaro TV Île-de-France** — PORT · `fr:figarotv` · Last diagnostic returned HTTP 200 but an audio/x-mpegurl content type; confirm that the manifest actually carries video.
 - **TV Com** — BLOCKED · `be:tvcom` · Official Freecaster resolver returned HTTP 403 in the latest staging scan; respect provider restriction and do not retry through alternate origins.
 - **Boukè** — BLOCKED · `be:bouke` · Official Freecaster resolver returned HTTP 403 in the latest staging scan; respect provider restriction and do not retry through alternate origins.
@@ -217,13 +217,11 @@ No selected diagnostic PASS or queued channel yet.
 
 ## Latest diagnostic reconciliation
 
-The latest full staging scan checked **447 / 447 enabled entries** on 4 December 2026 at **12:19:14.410 UTC**. It returned **80 video-classified HTTP 200 results**: 70 HLS/DASH video manifests plus 10 Rai MP4 responses. One successful manifest response (Figaro TV) remains media-type ambiguous (`audio/x-mpegurl`) and is excluded. **RT** is the only unassigned video reserve.
+The latest full staging scan checked **447 / 447 enabled entries** on 4 December 2026 at **13:18:41.405 UTC**. It returned **74 video-classified HTTP 200 results** across the full catalogue. Within the first 80 selected channels, **69** still have diagnostic HTTP 200: **68 HLS** and **1 DASH** (TV7 Colmar). The other **11** selected channels returned HTTP 403: LRT PLIUS and ten Rai services (Rai 1, Rai 2, Rai 3, Rai 4, Rai 5, Rai Gulp, Rai Yoyo, Rai Movie, Rai Storia and Rai Premium). RT remains an unassigned video reserve.
 
-That leaves **79 category-assigned TV diagnostic passes / 200**, with **121** still required. This scan confirmed KTO and TRT Çocuk had recovered to video HLS HTTP 200; 24 TV, 360 TV, TV 8, TV7 Colmar, CARAC1–4 and LRT PLIUS also remain passing. LRT TELEVIZIJA and TRT 2 returned HTTP 403. QVC US and QVC Japan returned HTTP 418; CCTV-1 and CCTV-13 still do not yield a usable HLS field from the official API. These are not counted, and provider access restrictions are not bypassed.
+The current browser player supports HLS and MP4, not DASH. Therefore only **68 / 80** first-wave channels are currently format-compatible at the diagnostic stage. **0** are marked real-player verified. The 11 HTTP 403 responses are blocked pending a fresh public-source check; provider restrictions are not bypassed. The current adapter registry has **103 resolver callbacks covering 231 enabled catalogue entries**.
 
-The diagnostic does not prove real-player playback; **0** are marked player-verified. Seventeen radio/audio services remain excluded. The implementation has **98 resolver callbacks covering 223 enabled catalogue entries**; adapter coverage is not verified availability.
-
-Latest evidence: [Deploy KAIRO Live TV Worker run 47332598949](https://github.com/UnpainLlama/kairo/actions/runs/47332598949).
+Latest evidence: [Deploy KAIRO Live TV Worker run 47341963577](https://github.com/UnpainLlama/kairo/actions/runs/47341963577).
 
 ## Unassigned TV reserves
 
