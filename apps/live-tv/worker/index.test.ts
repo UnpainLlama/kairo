@@ -108,7 +108,7 @@ describe("Resolver adapter contracts", () => {
     expect(listSupportedResolvers()).toHaveLength(49);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 49, enabledChannelsWithPortedAdapters: 54 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 53, enabledChannelsWithPortedAdapters: 58 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -563,6 +563,85 @@ describe("Resolver adapter contracts", () => {
     expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
       provider: "Télé-Québec",
       url: "https://cdn.example.net/telequebec/live.m3u8",
+    });
+  });
+
+
+  it("resolves MATELE from its public static HLS endpoint", async () => {
+    const channel = channels.find((entry) => entry.id === "matele");
+    expect(channel).toBeDefined();
+    expect(await resolveChannel(channel!)).toEqual({
+      provider: "MATELE",
+      url: "https://live.matele.be/hls/live.m3u8",
+    });
+  });
+
+  it("resolves Canal Zoom from its public Freecaster live token", async () => {
+    const channel = channels.find((entry) => entry.id === "canalzoom");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://www.canalzoom.be/direct");
+      return new Response(
+        '<script>window.player={"live_token":"95d2e3af-5ab8-45a9-9dc9-f544d006b5d5"}</script>',
+        { status: 200, headers: { "Content-Type": "text/html" } },
+      );
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Canal Zoom",
+      url: "https://tvlocales-live.freecaster.com/95d2e3af-5ab8-45a9-9dc9-f544d006b5d5/95d2e3af-5ab8-45a9-9dc9-f544d006b5d5.isml/master.m3u8",
+    });
+  });
+
+  it("extracts 20 Minutes live HLS from the player JSON argument", async () => {
+    const channel = channels.find((entry) => entry.id === "20minutes");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url === "https://www.20minutes.fr/tv/direct") {
+        return new Response('<iframe allowfullscreen="true" src="/tv/player"></iframe>', {
+          status: 200, headers: { "Content-Type": "text/html" },
+        });
+      }
+      expect(url).toBe("https://www.20minutes.fr/tv/player");
+      expect(new Headers(init?.headers).get("referer")).toBe("https://www.20minutes.fr/tv/direct");
+      return new Response(
+        'DtkPlayer.init({"video":{"media_sources":{"live":{"src":"https://cdn.example.net/20minutes/live.m3u8"}}}}, {"topic":"live"})',
+        { status: 200, headers: { "Content-Type": "text/javascript" } },
+      );
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "20 Minutes",
+      url: "https://cdn.example.net/20minutes/live.m3u8",
+    });
+  });
+
+  it("resolves TG4 only through its public non-DRM Brightcove HLS source", async () => {
+    const channel = channels.find((entry) => entry.id === "tg4");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url === "https://www.tg4.ie/en/player/watch-live/home") {
+        return new Response(
+          "VideoID = 6381234567891; initialize('data-account', 1234567890123); initialize('data-player', 'tg4-public');",
+          { status: 200, headers: { "Content-Type": "text/html" } },
+        );
+      }
+      if (url.includes("players.brightcove.net")) {
+        return new Response('var player={policyKey:"tg4-public-policy"};', {
+          status: 200, headers: { "Content-Type": "application/javascript" },
+        });
+      }
+      expect(url).toContain("/playback/v1/accounts/1234567890123/videos/6381234567891");
+      return new Response(JSON.stringify({
+        sources: [
+          { src: "https://cdn.example.net/tg4/live.m3u8", type: "application/x-mpegURL" },
+          { src: "https://cdn.example.net/tg4/drm.mpd", key_systems: { "com.widevine.alpha": {} } },
+        ],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "TG4",
+      url: "https://cdn.example.net/tg4/live.m3u8",
     });
   });
 
