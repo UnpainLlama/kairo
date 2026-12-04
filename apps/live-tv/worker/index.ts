@@ -154,7 +154,7 @@ async function checkChannel(channel: (typeof channels)[number], fetcher: typeof 
     const providerHttpStatus = message.match(/Provider returned HTTP (\d{3})/i)?.[1];
     const httpStatus = providerHttpStatus ? Number(providerHttpStatus) : undefined;
     const status: CheckStatus = httpStatus === 403
-      ? "http_403"
+      ? "provider_restricted"
       : httpStatus !== undefined
         ? "http_error"
         : /region-restricted|not available in your region|not available in your area|pas disponible dans votre région/i.test(message)
