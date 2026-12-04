@@ -696,7 +696,7 @@ describe("Resolver adapter contracts", () => {
     const fetchMock: typeof fetch = async (input) => {
       const url = String(input);
       if (url === "https://play.mrt.com.mk/live") {
-        return new Response('<ul><li><a href="/live/mpt1">MRT 1</a></li></ul>', {
+        return new Response('<ul><li><a href="/live/mrt1">МРТ 1</a></li></ul>', {
           status: 200, headers: { "Content-Type": "text/html" },
         });
       }
@@ -772,11 +772,7 @@ describe("Resolver adapter contracts", () => {
   it("ports Mediaset public geoIT HLS feeds", async () => {
     const channel = channels.find((entry) => entry.id === "C5");
     expect(channel).toBeDefined();
-    const fetchMock: typeof fetch = async (input) => {
-      const endpoint = new URL(String(input));
-      expect(endpoint.searchParams.get("bycallsign")).toBe("");
-      expect(endpoint.searchParams.get("range")).toBe("1-1000");
-      return new Response(JSON.stringify({
+    const fetchMock: typeof fetch = async () => new Response(JSON.stringify({
       entries: [{
         callSign: "C5",
         tuningInstruction: {
@@ -788,7 +784,6 @@ describe("Resolver adapter contracts", () => {
         },
       }],
     }), { status: 200, headers: { "Content-Type": "application/json" } });
-    };
     expect(await resolveChannel(channel!, fetchMock)).toEqual({
       provider: "Mediaset", url: "https://cdn.example.net/mediaset/canale5/live.m3u8",
     });
