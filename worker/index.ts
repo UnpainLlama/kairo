@@ -11,6 +11,7 @@ import { createTmdbMovieProvider } from './movies/providers/tmdb';
 import { createMovieCatalogService } from './movies/service';
 import { movieIdentity, persistMovieDetail, persistMovieSummary, searchStoredMovies } from './movies/repository';
 import type { MovieDiscoverQuery, MovieListKind } from './movies/types';
+import { handleIptvPlaybackRequest } from './iptv-playback';
 import { ProviderError } from './errors';
 
 interface Bindings {
@@ -48,6 +49,10 @@ interface Bindings {
   MOVIES_TMDB_TERMS_APPROVED?: string;
   /** Enable admin-only incremental D1 ingestion. Requires MOVIES_TMDB_TERMS_APPROVED=true. */
   MOVIES_INGESTION_ENABLED?: string;
+  /** Server-only AES-GCM secret used to seal IPTV playback resource tickets. */
+  IPTV_PLAYBACK_SECRET?: string;
+  /** Exact upstream hostnames approved for secure IPTV playback, comma-separated. */
+  IPTV_PLAYBACK_ALLOWED_HOSTS?: string;
 }
 
 type Variables = { requestId: string };
@@ -192,6 +197,11 @@ async function fetchIptvPlaylist(value: string): Promise<{ sourceUrl: string; pl
   }
   throw new Error("The playlist source redirected too many times.");
 }
+
+app.all('/api/v1/iptv/playback/*', async (c) => {
+  const response = await handleIptvPlaybackRequest(c.req.raw, c.env, c.get('requestId'));
+  return response ?? fail(c, 404, 'IPTV_PLAYBACK_ROUTE_NOT_FOUND', 'The requested IPTV playback route was not found.');
+});
 
 app.post('/api/v1/iptv/playlist', async (c) => {
   let body: { url?: unknown };
