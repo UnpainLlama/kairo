@@ -1169,6 +1169,74 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "RTVE", url: requireStreamUrl("https://rtvelivestream-lvlt.rtve.es/" + id + "/" + id + "_main.m3u8", "RTVE") };
     },
   },
+  "/resources/lib/channels/si/rtvslo:get_live_url": {
+    provider: "RTV Slovenija",
+    async resolve(channel, fetcher) {
+      const shortcuts: Record<string, string> = {
+        slo1: "s1", slo2: "s2", slo3: "s3", kp1: "kp", mb1: "mb", mmctv: "mmc",
+      };
+      const shortcut = shortcuts[channel.id];
+      if (!shortcut) throw new Error("RTV Slovenija channel ID is not supported");
+      const page = await providerText("https://www.rtvslo.si/tv/vzivo/tv" + shortcut, ["rtvslo.si"], fetcher);
+      const clientId = page.match(/client_id\s*[:=]\s*["']?([^&"'\s;]+)/i)?.[1]
+        ?? page.match(/client_id=([^&"'\s;]+)/i)?.[1];
+      if (!clientId) throw new Error("RTV Slovenija live page did not expose its public client ID");
+      const endpoint = new URL("https://api.rtvslo.si/ava/getLiveStream/tv." + channel.id);
+      endpoint.searchParams.set("callback", "ava_");
+      endpoint.searchParams.set("client_id", clientId);
+      const jsonp = await providerText(endpoint.toString(), ["api.rtvslo.si"], fetcher);
+      const start = jsonp.indexOf("(");
+      const end = jsonp.lastIndexOf(")");
+      if (start < 0 || end <= start) throw new Error("RTV Slovenija returned an invalid live response");
+      const payload = JSON.parse(jsonp.slice(start + 1, end)) as {
+        response?: { mediaFiles?: Array<{ streamer?: unknown; file?: unknown }> };
+      };
+      const media = payload.response?.mediaFiles?.find((item) =>
+        typeof item.streamer === "string" && typeof item.file === "string",
+      );
+      if (!media) throw new Error("RTV Slovenija did not expose a live media file");
+      return { provider: "RTV Slovenija", url: requireStreamUrl(String(media.streamer) + String(media.file), "RTV Slovenija") };
+    },
+  },
+  "/resources/lib/channels/pe/atv:get_live_url": {
+    provider: "ATV Peru",
+    async resolve(channel, fetcher) {
+      if (!["atv", "atvmas"].includes(channel.id)) throw new Error("ATV Peru channel ID is not supported");
+      const page = await providerText("https://www.atv.pe/envivo-" + channel.id, ["atv.pe"], fetcher);
+      const raw = page.match(/["']streamUrl["']\s*:\s*["']([^"']+)["']/i)?.[1];
+      const stream = raw?.replaceAll("\\/", "/").replaceAll("\\u0026", "&");
+      return { provider: "ATV Peru", url: requireStreamUrl(stream, "ATV Peru") };
+    },
+  },
+  "/resources/lib/channels/bo/boliviatv:get_live_url": {
+    provider: "Bolivia TV",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.boliviatv.bo/principal/vivo71.php", ["boliviatv.bo"], fetcher);
+      const videoId = extractDailymotionId(page);
+      if (!videoId) throw new Error("Bolivia TV official page did not expose its Dailymotion player");
+      return resolveDailymotion("Bolivia TV", videoId, "www.boliviatv.bo", fetcher);
+    },
+  },
+  "/resources/lib/channels/tn/nessma:get_live_url": {
+    provider: "Nessma TV",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.nessma.tv/ar/live", ["nessma.tv"], fetcher);
+      const videoId = extractDailymotionId(page);
+      if (!videoId) throw new Error("Nessma TV official page did not expose its Dailymotion player");
+      return resolveDailymotion("Nessma TV", videoId, "www.nessma.tv", fetcher);
+    },
+  },
+  "/resources/lib/channels/ro/atomic:get_live_url": {
+    provider: "Atomic TV",
+    async resolve(channel, fetcher) {
+      if (!["atomictv", "atomicacademytv"].includes(channel.id)) throw new Error("Atomic channel ID is not supported");
+      const host = channel.id + ".ro";
+      const page = await providerText("https://www." + host + "/", [host], fetcher);
+      const source = page.match(/<source\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1]
+        ?? page.match(/<video\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+      return { provider: "Atomic TV", url: requireStreamUrl(decodeHtmlText(source ?? ""), "Atomic TV") };
+    },
+  },
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {

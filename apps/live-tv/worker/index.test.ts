@@ -105,10 +105,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(62);
+    expect(listSupportedResolvers()).toHaveLength(67);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 62, enabledChannelsWithPortedAdapters: 148 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 67, enabledChannelsWithPortedAdapters: 160 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -866,6 +866,80 @@ describe("Resolver adapter contracts", () => {
     );
     const payload = await response.json() as { data: { items: Array<{ status: string }> } };
     expect(payload.data.items[0].status).toBe("auth_required");
+  });
+
+  it("ports RTV Slovenija's six-channel public live API resolver", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "si" && entry.id === "slo1");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("/tv/vzivo/tvs1")) {
+        return new Response('<script>var client_id="slovenia-client"&lang=en;</script>', { status: 200 });
+      }
+      expect(url).toContain("/ava/getLiveStream/tv.slo1");
+      expect(new URL(url).searchParams.get("client_id")).toBe("slovenia-client");
+      return new Response('ava_({"response":{"mediaFiles":[{"streamer":"https://cdn.rtvslo.si/live/","file":"slo1.m3u8"}]}})', { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "RTV Slovenija", url: "https://cdn.rtvslo.si/live/slo1.m3u8",
+    });
+  });
+
+  it("ports ATV Peru's official page streamUrl for ATV and ATV+", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "pe" && entry.id === "atv");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(
+      '<script>var player={"streamUrl":"https://cdn.atv.pe/live/atv.m3u8"};</script>',
+      { status: 200 },
+    );
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "ATV Peru", url: "https://cdn.atv.pe/live/atv.m3u8",
+    });
+  });
+
+  it("resolves Bolivia TV using its official Dailymotion live embed", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "bo" && entry.id === "bolivia_tv");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("boliviatv.bo")) {
+        return new Response('<iframe src="https://www.dailymotion.com/embed/video/x9bolivia"></iframe>', { status: 200 });
+      }
+      expect(new URL(url).hostname).toBe("www.dailymotion.com");
+      expect(new URL(url).searchParams.get("embedder")).toBe("www.boliviatv.bo");
+      return new Response(JSON.stringify({ qualities: { auto: [{ url: "https://cdn.example.net/bolivia/live.m3u8" }] } }), { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "Bolivia TV", url: "https://cdn.example.net/bolivia/live.m3u8",
+    });
+  });
+
+  it("resolves Nessma TV using its official Dailymotion live embed", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tn" && entry.id === "nessma");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("nessma.tv")) {
+        return new Response('<iframe src="https://www.dailymotion.com/embed/video/x9nessma"></iframe>', { status: 200 });
+      }
+      expect(new URL(url).searchParams.get("embedder")).toBe("www.nessma.tv");
+      return new Response(JSON.stringify({ qualities: { auto: [{ url: "https://cdn.example.net/nessma/live.m3u8" }] } }), { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "Nessma TV", url: "https://cdn.example.net/nessma/live.m3u8",
+    });
+  });
+
+  it("ports Atomic TV and Atomic Academy from their official channel websites", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "ro" && entry.id === "atomictv");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://www.atomictv.ro/");
+      return new Response('<video><source src="https://atomic.streamnet.ro/atomictv.m3u8"></video>', { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Atomic TV", url: "https://atomic.streamnet.ro/atomictv.m3u8",
+    });
   });
 
   it("ports TRT's HLS URL family for catalogue TV IDs", async () => {
