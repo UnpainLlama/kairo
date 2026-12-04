@@ -302,8 +302,13 @@ export default function App() {
       </main>
 
       <nav className="kc-mobile-nav" aria-label="Primary navigation">
-        {activeMobileItems.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={label} to={to} end={end}>
+        {activeMobileItems.map(({ to, label, icon: Icon, end, active }) => (
+          <NavLink
+            key={label}
+            to={to}
+            end={end}
+            className={({ isActive }) => (active ?? isActive) ? 'active' : undefined}
+          >
             <Icon size={19} aria-hidden="true" /><span>{label}</span>
           </NavLink>
         ))}
