@@ -6,16 +6,16 @@ Repository: [UnpainLlama/kairo](https://github.com/UnpainLlama/kairo) · branch 
 
 ## Progress
 
-- **64 / 200** category-assigned, video-classified HTTP 200 diagnostic passes.
-- **136** remain to the target.
-- **0** of these 64 are marked real-player verified in the project evidence.
-- **77** resolver callbacks now have adapters covering **192** enabled catalogue entries; this is adapter coverage, not proof of playback.
-- TVM3 and LFM TV are first-priority Music candidates.
+- **69 / 200** category-assigned, video-classified HTTP 200 diagnostic passes.
+- **131** remain to the target.
+- **0** of these 69 are marked real-player verified in the project evidence.
+- **79** resolver callbacks now have adapters covering **202** enabled catalogue entries; this is adapter coverage, not proof of playback.
+- TVM3 and LFM TV are first-priority Music candidates. KTO, LRT PLIUS, A Haber, A Spor and TRT Çocuk passed the latest staging diagnostic.
 - Five HTTP 200 TV entries (CARAC1–4 and RT) remain unassigned reserves.
 - Figaro TV remains PORT because its last response used an ambiguous `audio/x-mpegurl` content type.
 - **16** radio records are excluded from TV browsing and target counts while the pinned source catalogue remains intact.
 
-Latest staging snapshot: [4 December 2026 run](https://github.com/UnpainLlama/kairo/actions/runs/47319426752), 10:51:37 UTC, all 447 enabled source entries checked.
+Latest staging snapshot: [4 December 2026 run](https://github.com/UnpainLlama/kairo/actions/runs/47321915536), 11:07:33 UTC, all 447 enabled source entries checked.
 
 ## Category allocation
 
@@ -23,20 +23,20 @@ The 13 categories replace the former radio category. Targets add to exactly 200.
 
 | Category | Target | Current PASS | Remaining |
 |---|---:|---:|---:|
-| News | 18 | 18 | 0 |
-| Sports | 16 | 2 | 14 |
+| News | 19 | 19 | 0 |
+| Sports | 16 | 3 | 13 |
 | General entertainment | 16 | 8 | 8 |
 | Movies | 15 | 1 | 14 |
 | Series | 15 | 2 | 13 |
-| Kids | 16 | 4 | 12 |
+| Kids | 16 | 5 | 11 |
 | Documentaries | 16 | 2 | 14 |
-| Culture & education | 16 | 8 | 8 |
+| Culture & education | 16 | 9 | 7 |
 | Music | 12 | 1 | 11 |
 | Local & regional | 20 | 15 | 5 |
 | Public affairs | 12 | 3 | 9 |
-| Religion | 12 | 0 | 12 |
-| Lifestyle & factual | 16 | 0 | 16 |
-| **Total** | **200** | **64** | **136** |
+| Religion | 12 | 1 | 11 |
+| Lifestyle & factual | 15 | 0 | 15 |
+| **Total** | **200** | **69** | **131** |
 
 ## Definitions
 
@@ -49,7 +49,7 @@ A diagnostic PASS is not real-player verification or rights clearance. The final
 
 ## Current category inventory
 
-### News — 18/18 diagnostic PASS
+### News — 19/19 diagnostic PASS
 
 Remaining: **0**
 
@@ -71,7 +71,8 @@ Remaining: **0**
 - **Haber Türk** — PASS · `tr:haberturk` · `http_200_manifest`
 - **TRT Haber** — PASS · `tr:trthaber` · `http_200_manifest`
 - **TVNET** — PASS · `tr:tvnet` · `http_200_manifest`
-- **Canal 24 horas** — PORT · `es:24h`
+- **A Haber** — PASS · `tr:ahaberhd` · `http_200_manifest`
+- **Canal 24 horas` — PORT · `es:24h`
 - **TRT Haber** — PORT · `tr:trthaber`
 
 ### Sports — 2/16 diagnostic PASS
@@ -80,7 +81,8 @@ Remaining: **14**
 
 - **EPT Sport 1** — PASS · `gr:eptsport1` · `http_200_manifest`
 - **EPT Sport 2** — PASS · `gr:eptsport2` · `http_200_manifest`
-- **Teledeporte** — PORT · `es:tdp`
+- **A Spor** — PASS · `tr:asporhd` · `http_200_manifest`
+- **Teledeporte` — PORT · `es:tdp`
 
 ### General entertainment — 8/16 diagnostic PASS
 
@@ -110,7 +112,7 @@ Remaining: **14**
 - **Rai 4** — PASS · `it:rai4` · `http_200_non_manifest`
 - **Rai Premium** — PASS · `it:raipremium` · `http_200_non_manifest`
 
-### Kids — 4/16 diagnostic PASS
+### Kids — 5/16 diagnostic PASS
 
 Remaining: **12**
 
@@ -118,7 +120,7 @@ Remaining: **12**
 - **Rai Gulp** — PASS · `it:raigulp` · `http_200_non_manifest`
 - **Rai Yoyo** — PASS · `it:raiyoyo` · `http_200_non_manifest`
 - **PBS Kids** — PASS · `us:pbskids` · `http_200_manifest`
-- **TRT Çocuk** — PORT · `tr:trtcocuk`
+- **TRT Çocuk** — PASS · `tr:trtcocuk` · `http_200_manifest`
 
 ### Documentaries — 2/16 diagnostic PASS
 
@@ -128,7 +130,7 @@ Remaining: **14**
 - **Rai Storia** — PASS · `it:raistoria` · `http_200_non_manifest`
 - **TRT Belgesel** — PORT · `tr:trtbelgesel`
 
-### Culture & education — 8/16 diagnostic PASS
+### Culture & education — 9/16 diagnostic PASS
 
 Remaining: **13**
 
@@ -136,6 +138,7 @@ Remaining: **13**
 - **Rai 3** — PASS · `it:rai3` · `http_200_non_manifest`
 - **Rai 5** — PASS · `it:rai5` · `http_200_non_manifest`
 - **LRT Lituanica** — PASS · `lt:WORLD` · `http_200_manifest`
+- **LRT PLIUS** — PASS · `lt:LTV2` · `http_200_manifest`
 - **Atomic Academy TV** — PASS · `ro:atomicacademytv` · `http_200_manifest`
 - **TV SLO 2** — PASS · `si:slo2` · `http_200_manifest`
 - **TRT 2** — PASS · `tr:trt2` · `http_200_manifest`
@@ -181,11 +184,11 @@ Remaining: **11**
 - **TV SLO 3** — PASS · `si:slo3` · `http_200_manifest`
 - **MMC** — PASS · `si:mmctv` · `http_200_manifest`
 
-### Religion — 0/12 diagnostic PASS
+### Religion — 1/12 diagnostic PASS
 
 Remaining: **12**
 
-No selected diagnostic PASS yet; slots remain open.
+- **KTO** — PASS · `fr:kto` · `http_200_manifest`
 
 ### Lifestyle & factual — 0/16 diagnostic PASS
 
