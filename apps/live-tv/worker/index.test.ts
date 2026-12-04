@@ -93,6 +93,21 @@ describe("Live TV Worker API", () => {
 });
 
 describe("Resolver adapter contracts", () => {
+  it("resolves KTO from the official public live-player source", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "fr" && entry.id === "kto");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(new URL(String(input)).hostname).toBe("www.ktotv.com");
+      return new Response(
+        "window.direct_video.src = 'https://cdn.example.net/kto/live/master.m3u8';",
+        { status: 200, headers: { "Content-Type": "text/html" } },
+      );
+    };
+    await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
+      provider: "KTO", url: "https://cdn.example.net/kto/live/master.m3u8",
+    });
+  });
+
   it("resolves NHK World from its public live configuration endpoint", async () => {
     const channel = channels.find((entry) => entry.regionCode === "wo" && entry.resolver === "/resources/lib/channels/wo/nhkworld:get_live_url");
     expect(channel).toBeDefined();
@@ -105,10 +120,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(77);
+    expect(listSupportedResolvers()).toHaveLength(78);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 77, enabledChannelsWithPortedAdapters: 192 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 78, enabledChannelsWithPortedAdapters: 193 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
