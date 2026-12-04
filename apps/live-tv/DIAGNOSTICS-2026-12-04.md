@@ -156,3 +156,28 @@ Workflow: [Deploy KAIRO Live TV Worker run 47321915536](https://github.com/Unpai
 The workflow completed dedicated Worker deployment, root Worker deployment with the Live TV service binding, health verification, the bounded full-catalogue HTTP check, report artifact publication and temporary diagnostics credential cleanup. The artifact is named `kairo-live-tv-catalogue-check`.
 
 This snapshot supersedes the 10:51:37 UTC scan above for current totals.
+
+
+## Latest staging snapshot — 2026-12-04 11:17:20 UTC
+
+Commit: `7d64f2f53b3152f5352f5b2283f88287a09887b5`
+Workflow: [Deploy KAIRO Live TV Worker run 47323394801](https://github.com/UnpainLlama/kairo/actions/runs/47323394801)
+
+- Checked: 447 / 447 enabled entries.
+- HTTP 200 HLS/DASH manifests: 64.
+- HTTP 200 non-manifest video responses: 10 (Rai MP4).
+- Video-classified TV HTTP 200 results: 74.
+- Category-assigned TV diagnostic passes: 70 / 200; 130 remain.
+- Five unassigned TV reserves: CARAC1–4 and RT.
+- One ambiguous result: Figaro TV (`audio/x-mpegurl`), excluded pending video confirmation.
+- Newly passed in this scan: notélé (`be:notele`).
+- New adapters returning provider HTTP 403: TV Com and Boukè.
+- New adapters returning upstream HTTP 404: ATB, Real Madrid TV and Trece.
+- Other new adapters needing extraction follow-up: Red Uno, Panamericana TV and Banat TV.
+- Player-verified channels: 0; rights/access review remains separate.
+- Audio catalogue services: 17, excluded from TV discovery and target counts.
+- Adapter coverage: 88 supported callbacks across 211 enabled catalogue entries.
+
+The workflow completed deployment of the dedicated Worker and Kairo service binding, health checks, all 447 bounded checks, report publication and temporary diagnostics-token cleanup. The `kairo-live-tv-catalogue-check` artifact is attached to the run.
+
+This snapshot supersedes the previous 11:07:33 UTC summary above.
