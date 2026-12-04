@@ -275,6 +275,7 @@ async function classifyPlaybackStream(
   const contentType = response.headers.get("content-type") ?? "";
   const prefix = (await readPrefix(response, 8192)).trimStart();
   const pathname = new URL(finalUrl).pathname.toLowerCase();
+  if (/^audio\//i.test(contentType)) throw new Error("PLAYBACK_AUDIO_NOT_SUPPORTED");
   if (prefix.startsWith("#EXTM3U") || /mpegurl/i.test(contentType) || /\.m3u8?$/i.test(pathname)) {
     return { url: finalUrl, format: "hls" };
   }
@@ -332,6 +333,9 @@ function playbackErrorFromResolver(error: unknown): Response {
   }
   if (/PLAYBACK_DASH_UNSUPPORTED/i.test(message)) {
     return fail(415, "PLAYBACK_FORMAT_UNSUPPORTED", "This channel currently uses a stream format not supported by the Kairo player.");
+  }
+  if (/PLAYBACK_AUDIO_NOT_SUPPORTED/i.test(message)) {
+    return fail(415, "PLAYBACK_AUDIO_NOT_SUPPORTED", "This is an audio-only stream and cannot be played as a television channel.");
   }
   if (/PLAYBACK_FORMAT_UNSUPPORTED/i.test(message)) {
     return fail(415, "PLAYBACK_FORMAT_UNSUPPORTED", "The broadcaster did not return a supported public video stream.");

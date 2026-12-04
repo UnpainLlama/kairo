@@ -1646,5 +1646,20 @@ describe("Live TV public playback sessions", () => {
     }), { LIVE_TV_PLAYBACK_SECRET: "test-playback-secret" });
     expect(response.status).toBe(404);
   });
+  it("rejects audio-only HLS playlists as television playback", async () => {
+    const fetchMock: typeof fetch = async () => new Response("#EXTM3U\n#EXTINF:5,\naudio.aac\n", {
+      status: 200,
+      headers: { "Content-Type": "audio/x-mpegurl" },
+    });
+    const response = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "fr", channelId: "figarotv" }),
+    }), { LIVE_TV_PLAYBACK_SECRET: "test-playback-secret", FETCH: fetchMock });
+    expect(response.status).toBe(415);
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("PLAYBACK_AUDIO_NOT_SUPPORTED");
+  });
+
 });
 });
