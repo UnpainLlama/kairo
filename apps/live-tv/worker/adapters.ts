@@ -1404,6 +1404,102 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "TVNET", url: requireStreamUrl(decodeHtmlText(url ?? ""), "TVNET") };
     },
   },
+  "/resources/lib/channels/lt/lrt:get_live_url": {
+    provider: "Lithuanian LRT",
+    async resolve(channel, fetcher) {
+      if (!["LTV1", "LTV2", "WORLD"].includes(channel.id)) throw new Error("Unsupported LRT TV channel ID");
+      const url = "https://www.lrt.lt/servisai/stream_url/live/get_live_url.php?channel=" + encodeURIComponent(channel.id);
+      const result = await providerJson<{ response?: { data?: { content?: unknown } } }>(url, ["lrt.lt"], fetcher);
+      const stream = result.response?.data?.content;
+      return { provider: "Lithuanian LRT", url: requireStreamUrl(stream, "Lithuanian LRT") };
+    },
+  },
+
+  "/resources/lib/channels/ma/medi1:get_live_url": {
+    provider: "Medi1",
+    async resolve(channel, fetcher) {
+      const titles: Record<string, string> = {
+        "MEDI1TV Maghreb": "Medi1 Maghreb",
+        "MEDI1TV Arabic": "Medi1 Arabic",
+        "MEDI1TV Afrique": "Medi1 Afrique",
+      };
+      const title = titles[channel.id];
+      if (!title) throw new Error("Unsupported Medi1 TV channel ID");
+      const list = await providerJson<Array<{ titre?: string; link?: string }>>(
+        "https://idara.medi1tv.ma/rss/medi1tv/live.aspx",
+        ["idara.medi1tv.ma"],
+        fetcher,
+      );
+      const link = list.find(item => item.titre === title)?.link;
+      if (!link) throw new Error("Medi1 did not publish the selected live service");
+      const event = new URL(link);
+      if (event.protocol !== "https:" || !event.hostname.endsWith("easybroadcast.io")) {
+        throw new Error("Medi1 returned an unapproved public event URL");
+      }
+      const match = event.pathname.match(/\/events\/([\w-]+)/);
+      if (!match?.[1]) throw new Error("Medi1 returned an invalid event identifier");
+      const eventData = await providerJson<{ stream?: string; token_authentication?: boolean }>(
+        "https://player.easybroadcast.io/api/events/" + encodeURIComponent(match[1]),
+        ["easybroadcast.io"],
+        fetcher,
+      );
+      if (!eventData.stream) throw new Error("Medi1 event did not expose a stream URL");
+      let streamUrl = requireStreamUrl(eventData.stream, "Medi1");
+      if (eventData.token_authentication) {
+        const tokenEndpoint = new URL("https://token.easybroadcast.io/all");
+        tokenEndpoint.searchParams.set("url", streamUrl);
+        const token = (await providerText(tokenEndpoint.toString(), ["token.easybroadcast.io"], fetcher)).trim();
+        if (!token) throw new Error("Medi1 public event did not return its stream access token");
+        const parsed = new URL(streamUrl);
+        const auth = new URLSearchParams(token);
+        for (const [key, value] of auth) parsed.searchParams.set(key, value);
+        streamUrl = requireStreamUrl(parsed.toString(), "Medi1");
+      }
+      return { provider: "Medi1", url: streamUrl };
+    },
+  },
+
+  "/resources/lib/channels/tr/dogan:get_live_url": {
+    provider: "Doğan TV",
+    async resolve(channel, fetcher) {
+      if (!["eurod", "kanald"].includes(channel.id)) throw new Error("Unsupported Doğan TV channel ID");
+      const page = await providerText("https://www.kanald.com.tr/canli-yayin", ["kanald.com.tr"], fetcher);
+      const suffix = page.match(/"contentUrl"\s*:\s*"https:\\/\\/media\.duhnet\.tv([^"]+)"/i)?.[1];
+      if (!suffix) throw new Error("Kanal D official live page did not expose its stream");
+      let stream = "https://media.duhnet.tv" + suffix.replaceAll("\\/", "/");
+      if (channel.id === "eurod") stream = stream.replace("kanalddainp", "eurodnp");
+      return { provider: "Doğan TV", url: requireStreamUrl(stream, "Doğan TV") };
+    },
+  },
+
+  "/resources/lib/channels/jp/qvc:get_live_url": {
+    provider: "QVC Japan",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://qvc.jp/content/shop-live-tv.html", ["qvc.jp"], fetcher);
+      const encoded = page.match(/oLiveStreams\s*=\s*(.*?)\s*,\s*liveDefaultChannel/i)?.[1];
+      if (!encoded) throw new Error("QVC Japan page did not expose its live stream configuration");
+      const config = JSON.parse(decodeHtmlText(encoded)) as { QVC?: { url?: unknown } };
+      return { provider: "QVC Japan", url: requireStreamUrl(config.QVC?.url, "QVC Japan") };
+    },
+  },
+
+  "/resources/lib/channels/tr/beyaz:get_live_url": {
+    provider: "Beyaz TV",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://beyaztv.com.tr/canli-yayin", ["beyaztv.com.tr"], fetcher);
+      const url = page.match(/videoUrl\s*=\s*["']([^"']+)["']/i)?.[1];
+      return { provider: "Beyaz TV", url: requireStreamUrl(decodeHtmlText(url ?? ""), "Beyaz TV") };
+    },
+  },
+
+  "/resources/lib/channels/tr/tvnet:get_live_url": {
+    provider: "TVNET",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://tvnet.com.tr/canli-yayin", ["tvnet.com.tr"], fetcher);
+      const url = page.match(/<source\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+      return { provider: "TVNET", url: requireStreamUrl(decodeHtmlText(url ?? ""), "TVNET") };
+    },
+  },
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {

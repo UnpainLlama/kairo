@@ -1078,6 +1078,81 @@ describe("Resolver adapter contracts", () => {
     });
   });
 
+  it("resolves LRT's official live API for the three Lithuanian TV services", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "lt" && entry.id === "LTV1");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(new URL(String(input)).hostname).toBe("www.lrt.lt");
+      return new Response(JSON.stringify({ response: { data: { content: "https://cdn.example.net/lrt/live.m3u8" } } }), { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Lithuanian LRT", url: "https://cdn.example.net/lrt/live.m3u8",
+    });
+  });
+
+  it("resolves Medi1 public EasyBroadcast events and token authentication", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "ma" && entry.id === "MEDI1TV Maghreb");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === "idara.medi1tv.ma") {
+        return new Response(JSON.stringify([{ titre: "Medi1 Maghreb", link: "https://player.easybroadcast.io/events/medi1-live" }]), { status: 200 });
+      }
+      if (url.hostname === "player.easybroadcast.io") {
+        return new Response(JSON.stringify({ stream: "https://cdn.example.net/medi1/master.m3u8", token_authentication: true }), { status: 200 });
+      }
+      expect(url.hostname).toBe("token.easybroadcast.io");
+      return new Response("hdnea=medi1token&expires=9999999999", { status: 200 });
+    };
+    const stream = await resolveChannel(channel!, fetchMock);
+    expect(stream?.provider).toBe("Medi1");
+    const parsed = new URL(stream!.url);
+    expect(parsed.hostname).toBe("cdn.example.net");
+    expect(parsed.searchParams.get("hdnea")).toBe("medi1token");
+  });
+
+  it("resolves Kanal D and Euro D from their official public live page", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "kanald");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(
+      '{"contentUrl":"https:\\/\\/media.duhnet.tv\\/kanalddainp\\/master.m3u8"}',
+      { status: 200 },
+    );
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Doğan TV", url: "https://media.duhnet.tv/kanalddainp/master.m3u8",
+    });
+  });
+
+  it("resolves QVC Japan from its official live configuration", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "jp" && entry.id === "qvc");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(
+      'oLiveStreams={"QVC":{"url":"https://cdn.example.net/qvcjp/live.m3u8"}},liveDefaultChannel',
+      { status: 200 },
+    );
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "QVC Japan", url: "https://cdn.example.net/qvcjp/live.m3u8",
+    });
+  });
+
+  it("resolves Beyaz TV from its official live page", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "beyaz");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response('var videoUrl = "https://cdn.example.net/beyaz/live.m3u8";', { status: 200 });
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Beyaz TV", url: "https://cdn.example.net/beyaz/live.m3u8",
+    });
+  });
+
+  it("resolves TVNET from its official live source element", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "tvnet");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response('<video><source src="https://cdn.example.net/tvnet/live.m3u8"></video>', { status: 200 });
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "TVNET", url: "https://cdn.example.net/tvnet/live.m3u8",
+    });
+  });
+
   it("ports TRT's HLS URL family for catalogue TV IDs", async () => {
     const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "trt1");
     expect(channel).toBeDefined();
