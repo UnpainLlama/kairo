@@ -964,7 +964,7 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/ie/tg4:get_live_url": {
     provider: "TG4",
     async resolve(_channel, fetcher) {
-      const referer = "https://www.tg4.ie/en/player/live/TG4";
+      const referer = "https://www.tg4.ie/en/player/watch-live/home/";
       const page = await providerText(referer, ["tg4.ie"], fetcher);
       const videoId = page.match(/(?:VideoID|videoId|video_id|data-video-id)["'\s:=]+["']?([a-z0-9_-]+)/i)?.[1]
         ?? page.match(/[?&]videoId=([a-z0-9_-]+)/i)?.[1];
