@@ -16,6 +16,39 @@ const FREECASTER_HOSTS = ["freecaster.com", "freecaster.net", "fcst.tv"];
 const ARTE_API_TOKEN = "YTEwZWE3M2UxMTVmYmRjZmE0YTdmNjA4ZTI2NDczZDU3YjdjYmVmMmRmNGFjOTM3M2RhNTM5ZjIxYmI3NTc1Zg";
 const FRANCE24_APP_TOKEN = "66b85dad-3ad5-40f3-ab32-2305fc2357ea";
 
+
+function decodeHtmlText(value: string): string {
+  return value
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#x([0-9a-f]+);/gi, (_match, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_match, decimal: string) => String.fromCharCode(Number(decimal)));
+}
+
+function extractHlsCandidate(source: string): string | undefined {
+  const decoded = decodeHtmlText(source)
+    .replaceAll("\\/", "/")
+    .replaceAll("\\u0026", "&")
+    .replaceAll("\\u003d", "=");
+  const match = decoded.match(/https?:\/\/[^"'\\\s<>]+?\.m3u8(?:\?[^"'\\\s<>]*)?/i);
+  return match?.[0]?.replace(/[),;]+$/, "");
+}
+
+function extractDailymotionId(source: string): string | undefined {
+  const patterns = [
+    /dailymotion\.com\/(?:embed\/)?video\/([a-z0-9]+)/i,
+    /(?:dailymotion|dm)[_-]?(?:video)?[_-]?id["'\s:=]+([a-z0-9]+)/i,
+    /["']videoId["']\s*:\s*["']([a-z0-9]{6,})["']/i,
+  ];
+  for (const pattern of patterns) {
+    const match = source.match(pattern);
+    if (match?.[1]) return match[1];
+  }
+  return undefined;
+}
+
 function assertHttpsUrl(value: string, context: string): string {
   let parsed: URL;
   try {
