@@ -6,15 +6,15 @@ Repository: [UnpainLlama/kairo](https://github.com/UnpainLlama/kairo) · branch 
 
 ## Progress
 
-- **79 / 200** category-assigned TV diagnostic passes (**39.5%**).
-- **121** remain to the 200-channel diagnostic target.
-- **80** video-classified HTTP 200 results, including **1** unassigned reserve (RT).
+- **80 / 200** category-assigned TV diagnostic passes (**40%**).
+- **120** remain to the 200-channel diagnostic target.
+- **81** video-classified HTTP 200 results, including **1** unassigned reserve (RT).
 - **1** ambiguous-media candidate (Figaro TV) is excluded pending video confirmation.
 - **0** channels are marked real-player verified; diagnostics and actual playback are separate checks.
-- **98** resolver callbacks have adapters covering **223** enabled catalogue entries; adapter coverage is not proof of stream availability.
+- **102** resolver callbacks have adapters covering **227** enabled catalogue entries; adapter coverage is not proof of stream availability.
 - **17** known radio/audio entries are excluded from TV browsing and target counts.
 
-Latest full scan: [workflow run 47332598949](https://github.com/UnpainLlama/kairo/actions/runs/47332598949) · 2026-12-04T12:19:14.410Z UTC · 447/447 enabled entries.
+Latest full scan: [workflow run 47334778055](https://github.com/UnpainLlama/kairo/actions/runs/47332598949) · 2026-12-04T12:32:30.692Z UTC · 447/447 enabled entries.
 
 ## Category allocation
 
@@ -22,7 +22,7 @@ Targets add to exactly 200. “Current PASS” counts unique category-assigned v
 
 | Category | Target | Current PASS | Remaining |
 |---|---:|---:|---:|
-| News | 20 | 20 | 0 |
+| News | 21 | 21 | 0 |
 | Sports | 16 | 3 | 13 |
 | General entertainment | 16 | 10 | 6 |
 | Movies | 15 | 1 | 14 |
@@ -34,8 +34,8 @@ Targets add to exactly 200. “Current PASS” counts unique category-assigned v
 | Local & regional | 21 | 21 | 0 |
 | Public affairs | 12 | 3 | 9 |
 | Religion | 12 | 3 | 9 |
-| Lifestyle & factual | 13 | 0 | 13 |
-| **Total** | **200** | **79** | **121** |
+| Lifestyle & factual | 12 | 0 | 12 |
+| **Total** | **200** | **80** | **120** |
 
 ## Definitions
 
@@ -48,7 +48,7 @@ A diagnostic PASS is not proof of real-player playback, licensing or permission 
 
 ## Current category inventory
 
-### News — 20/20 diagnostic PASS
+### News — 21/21 diagnostic PASS
 
 Remaining: **0**
 
@@ -72,6 +72,7 @@ Remaining: **0**
 - **TRT Haber** — PASS · `tr:trthaber` · `http_200_manifest`
 - **Tvnet** — PASS · `tr:tvnet` · `http_200_manifest`
 - **A Haber** — PASS · `tr:ahaberhd` · `http_200_manifest`
+- **Sky News** — PASS · `uk:skynews` · `http_200_manifest`
 - **Canal 24 horas** — PORT · `es:24h` · Resolver implementation and fixture tests added; waiting for a current staging diagnostic and actual player verification.
 - **Panamericana TV** — PORT · `pe:panamericana` · Official page no longer uses the expected Iblups-only iframe; search result indicates a current geo.dailymotion.com player. Confirm actual official iframe host and video ID before allowlisting.
 
@@ -208,7 +209,7 @@ Remaining: **10**
 - **KTO** — PASS · `fr:kto` · `http_200_manifest`
 - **Trece** — PORT · `es:trece` · Historical COPE streaming API returned HTTP 404; re-check Trece's current public player before retrying.
 
-### Lifestyle & factual — 0/13 diagnostic PASS
+### Lifestyle & factual — 0/12 diagnostic PASS
 
 Remaining: **13**
 
