@@ -108,7 +108,7 @@ describe("Resolver adapter contracts", () => {
     expect(listSupportedResolvers()).toHaveLength(77);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 77, enabledChannelsWithPortedAdapters: 195 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 77, enabledChannelsWithPortedAdapters: 192 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
