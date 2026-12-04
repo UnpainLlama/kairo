@@ -1407,6 +1407,12 @@
       "channelId": "МАКЕДОНСКО РАДИО САТ",
       "name": "Macedonsko Radio SAT",
       "excludedFromTarget": true
+    },
+    {
+      "regionCode": "ch",
+      "channelId": "rtscouleur3",
+      "name": "RTS Couleur 3",
+      "excludedFromTarget": true
     }
   ],
   "policy": "No radio stations or audio-only streams count toward the 200-channel target. PASS means a video-classified HTTP 200 diagnostic only. It is not player verification, licensing or permission to redistribute.",
