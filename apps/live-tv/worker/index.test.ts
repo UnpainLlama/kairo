@@ -93,6 +93,27 @@ describe("Live TV Worker API", () => {
 });
 
 describe("Resolver adapter contracts", () => {
+  it("resolves Télé Maroc through its official Restream live player", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "ma" && entry.id === "télémaroc");
+    expect(channel).toBeDefined();
+    const requested: string[] = [];
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      requested.push(url.hostname);
+      if (url.hostname === "www.telemaroc.tv") {
+        return new Response('<iframe src="https://player.restream.io/?token=telemaroc-fixture-123"></iframe>', { status: 200 });
+      }
+      expect(url.hostname).toBe("player-backend.restream.io");
+      expect(url.pathname).toBe("/public/videos/telemaroc-fixture-123");
+      return new Response(JSON.stringify({ videoUrl: "https://cdn.example.net/telemaroc/live/master.m3u8" }), { status: 200 });
+    };
+    await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
+      provider: "Télé Maroc", url: "https://cdn.example.net/telemaroc/live/master.m3u8",
+    });
+    expect(requested).toEqual(["www.telemaroc.tv", "player-backend.restream.io"]);
+  });
+
+
   it("resolves notélé from its official live page video source", async () => {
     const channel = channels.find((entry) => entry.regionCode === "be" && entry.id === "notele");
     expect(channel).toBeDefined();
@@ -308,10 +329,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(92);
+    expect(listSupportedResolvers()).toHaveLength(93);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 92, enabledChannelsWithPortedAdapters: 215 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 93, enabledChannelsWithPortedAdapters: 216 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
