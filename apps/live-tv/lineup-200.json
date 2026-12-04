@@ -1849,7 +1849,7 @@
   ],
   "policy": "No radio stations or audio-only streams count toward the 200-channel target. PASS means a video-classified HTTP 200 diagnostic only. It is not player verification, licensing or permission to redistribute.",
   "resolverCoverage": {
-    "portedResolverCallbacks": 102,
-    "enabledChannelsWithPortedAdapters": 230
+    "portedResolverCallbacks": 104,
+    "enabledChannelsWithPortedAdapters": 232
   }
 }
