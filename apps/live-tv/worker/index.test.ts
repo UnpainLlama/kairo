@@ -1276,7 +1276,7 @@ describe("Resolver adapter contracts", () => {
       expect(url.origin + url.pathname).toBe("https://vdn.live.cntv.cn/api2/liveHtml5.do");
       expect(url.searchParams.get("channel")).toBe("pa://cctv_p2p_hdcctv13");
       expect(url.searchParams.get("client")).toBe("html5");
-      return Response.json({ hls_url: { hls2: "https://cdn.example.net/cctv13/live.m3u8" } }, { status: 200 });
+      return new Response('var html5VideoData = {"hls_url":{"hls2":"https://cdn.example.net/cctv13/live.m3u8"}};', { status: 200 });
     };
     expect(await resolveChannel(channel!, fetchMock)).toEqual({
       provider: "CCTV", url: "https://cdn.example.net/cctv13/live.m3u8",
