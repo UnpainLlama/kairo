@@ -686,7 +686,7 @@ describe("Resolver adapter contracts", () => {
       { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token", FETCH: fetchMock },
     );
     const payload = await response.json() as { data: { items: Array<{ status: string; httpStatus: number }> } };
-    expect(payload.data.items[0]).toMatchObject({ status: "provider_restricted", httpStatus: 403 });
+    expect(payload.data.items[0]).toMatchObject({ status: "http_403", httpStatus: 403 });
   });
 
 
@@ -823,7 +823,7 @@ describe("Resolver adapter contracts", () => {
       { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token", FETCH: fetchMock },
     );
     const payload = await response.json() as { data: { items: Array<{ status: string; httpStatus?: number }> } };
-    expect(payload.data.items[0]).toMatchObject({ status: "http_403", httpStatus: 403 });
+    expect(payload.data.items[0]).toMatchObject({ status: "provider_restricted", httpStatus: 403 });
   });
 
   it("classifies an authentication redirect as auth_required", async () => {
