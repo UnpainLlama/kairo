@@ -536,6 +536,6 @@ export async function handleIptvPlaybackRequest(
     });
   } catch (error) {
     const mapped = sessionError(error);
-    return failure(requestId, mapped.status, mapped.code, mapped.message);
+    return failure(requestId, mapped.status, mapped.code, mapped.message, mapped.details);
   }
 }
