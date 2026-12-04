@@ -8,7 +8,6 @@ const executionContext = {
 
 const bindings = {
   IPTV_PLAYBACK_SECRET: "test-only-ipv-playback-secret-with-sufficient-length",
-  IPTV_PLAYBACK_ALLOWED_HOSTS: "cache0.wonvt.st",
 };
 
 afterEach(() => {
@@ -44,7 +43,7 @@ describe("secure IPTV playback", () => {
     const sessionResponse = await app.fetch(new Request("https://kairo.test/api/v1/iptv/playback/session", {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: "https://kairo.test" },
-      body: JSON.stringify({ url: "https://cache0.wonvt.st/live/master.m3u8" }),
+      body: JSON.stringify({ url: "https://origin.example/live/master.m3u8" }),
     }), bindings as never, executionContext);
 
     expect(sessionResponse.status).toBe(200);
@@ -73,43 +72,55 @@ describe("secure IPTV playback", () => {
     expect(await segmentResponse.text()).toBe("binary-segment-or-key");
   });
 
-  it("rejects unknown upstream hosts before making a network request", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    const response = await app.fetch(new Request("https://kairo.test/api/v1/iptv/playback/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: "https://unapproved.example/live/master.m3u8" }),
-    }), bindings as never, executionContext);
-
-    expect(response.status).toBe(403);
-    const payload = await response.json() as { error?: { code?: string } };
-    expect(payload.error?.code).toBe("IPTV_STREAM_HOST_NOT_ALLOWED");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects redirects outside the configured host allowlist", async () => {
-    const fetchMock = vi.fn(async () => new Response(null, {
-      status: 302,
-      headers: { Location: "https://unapproved.example/master.m3u8" },
+  it("accepts public HTTPS streams from hosts that are not preconfigured", async () => {
+    const fetchMock = vi.fn(async () => new Response("#EXTM3U\n#EXTINF:6,\nsegment.ts", {
+      status: 200,
+      headers: { "Content-Type": "application/vnd.apple.mpegurl" },
     }));
     vi.stubGlobal("fetch", fetchMock);
     const response = await app.fetch(new Request("https://kairo.test/api/v1/iptv/playback/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: "https://cache0.wonvt.st/live/master.m3u8" }),
+      body: JSON.stringify({ url: "https://new-provider.example/live/master.m3u8" }),
     }), bindings as never, executionContext);
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { success?: boolean; data?: { format?: string } };
+    expect(payload.success).toBe(true);
+    expect(payload.data?.format).toBe("hls");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows redirects to other public HTTPS stream hosts", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).includes("origin.example")) {
+        return new Response(null, {
+          status: 302,
+          headers: { Location: "https://redirected-provider.example/master.m3u8" },
+        });
+      }
+      return new Response("#EXTM3U\n#EXTINF:6,\nsegment.ts", {
+        status: 200,
+        headers: { "Content-Type": "application/vnd.apple.mpegurl" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await app.fetch(new Request("https://kairo.test/api/v1/iptv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: "https://origin.example/master.m3u8" }),
+    }), bindings as never, executionContext);
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("requires a configured encrypted ticket secret", async () => {
     const response = await app.fetch(new Request("https://kairo.test/api/v1/iptv/playback/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: "https://cache0.wonvt.st/live/master.m3u8" }),
-    }), { IPTV_PLAYBACK_ALLOWED_HOSTS: "cache0.wonvt.st" } as never, executionContext);
+      body: JSON.stringify({ url: "https://origin.example/live/master.m3u8" }),
+    }), {} as never, executionContext);
 
     expect(response.status).toBe(503);
     const payload = await response.json() as { error?: { code?: string } };
@@ -122,7 +133,7 @@ describe("secure IPTV playback", () => {
     const response = await app.fetch(new Request("https://kairo.test/api/v1/iptv/playback/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: "https://cache0.wonvt.st/live/master.m3u8" }),
+      body: JSON.stringify({ url: "https://origin.example/live/master.m3u8" }),
     }), bindings as never, executionContext);
 
     expect(response.status).toBe(403);
