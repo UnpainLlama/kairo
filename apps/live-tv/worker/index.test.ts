@@ -93,6 +93,116 @@ describe("Live TV Worker API", () => {
 });
 
 describe("Resolver adapter contracts", () => {
+  it("resolves notélé from its official live page video source", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "be" && entry.id === "notele");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toContain("notele.be/it105-md5-direct.html");
+      return new Response('<video id="live"><source src="https://cdn.example.net/notele/live.m3u8"></video>', { status: 200 });
+    };
+    await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
+      provider: "notélé", url: "https://cdn.example.net/notele/live.m3u8",
+    });
+  });
+
+  it("resolves TV Com and Boukè through the public Freecaster live player", async () => {
+    const cases = [
+      { region: "be", id: "tvcom", name: "TV Com", token: "tvcom-fixture" },
+      { region: "be", id: "bouke", name: "Boukè", token: "bouke-fixture" },
+    ];
+    for (const item of cases) {
+      const channel = channels.find((entry) => entry.regionCode === item.region && entry.id === item.id);
+      expect(channel).toBeDefined();
+      const fetchMock: typeof fetch = async (input) => {
+        const url = new URL(String(input));
+        if (url.hostname === "tvcom.be" || url.hostname === "www.tvcom.be") {
+          return new Response('"live_token":"' + item.token + '"', { status: 200 });
+        }
+        if (url.hostname === "www.bouke.media" || url.hostname === "bouke.media") {
+          return new Response('"live_token":"' + item.token + '"', { status: 200 });
+        }
+        expect(url.hostname).toBe("tvlocales-player.freecaster.com");
+        expect(url.pathname).toBe("/embed/" + item.token + ".json");
+        return new Response(JSON.stringify({ video: { src: [{ src: "https://cdn.example.net/" + item.id + "/live.m3u8" }] } }), { status: 200 });
+      };
+      await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
+        provider: item.name, url: "https://cdn.example.net/" + item.id + "/live.m3u8",
+      });
+    }
+  });
+
+  it("resolves ATB and Red Uno from their official Dailymotion live embeds", async () => {
+    const cases = [
+      { id: "atb", provider: "ATB Bolivia", host: "www.atb.com.bo", video: "x84eirw" },
+      { id: "reduno", provider: "Red Uno", host: "www.reduno.com.bo", video: "x8vufvw" },
+    ];
+    for (const item of cases) {
+      const channel = channels.find((entry) => entry.regionCode === "bo" && entry.id === item.id);
+      expect(channel).toBeDefined();
+      const fetchMock: typeof fetch = async (input) => {
+        const url = new URL(String(input));
+        if (url.hostname === item.host) {
+          return new Response('<iframe src="https://www.dailymotion.com/embed/video/' + item.video + '"></iframe>', { status: 200 });
+        }
+        expect(url.hostname).toBe("www.dailymotion.com");
+        return new Response(JSON.stringify({ qualities: { auto: [{ url: "https://cdn.example.net/" + item.id + "/master.m3u8" }] } }), { status: 200 });
+      };
+      await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
+        provider: item.provider, url: "https://cdn.example.net/" + item.id + "/master.m3u8",
+      });
+    }
+  });
+
+  it("resolves Real Madrid TV, Trece and Banat TV from official public player feeds", async () => {
+    const cases = [
+      {
+        region: "es", id: "realmadridtv", provider: "Real Madrid TV",
+        host: "www.realmadrid.com",
+        body: JSON.stringify({ vurl: { en: "https://cdn.example.net/rmtv/live.m3u8", es: "https://cdn.example.net/rmtv/es.m3u8" } }),
+      },
+      {
+        region: "es", id: "trece", provider: "Trece",
+        host: "www.cope.es",
+        body: JSON.stringify({ medias: [{ url: "https://cdn.example.net/trece/live.m3u8" }] }),
+      },
+      {
+        region: "ro", id: "banat-tv", provider: "Banat TV",
+        host: "www.btv.ro",
+        body: '<script>player={source:"https://cdn.example.net/banat/live.m3u8"}</script>',
+      },
+    ];
+    for (const item of cases) {
+      const channel = channels.find((entry) => entry.regionCode === item.region && entry.id === item.id);
+      expect(channel).toBeDefined();
+      const fetchMock: typeof fetch = async (input) => {
+        expect(new URL(String(input)).hostname).toBe(item.host);
+        return new Response(item.body, { status: 200 });
+      };
+      await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
+        provider: item.provider,
+        url: item.id === "realmadridtv" ? "https://cdn.example.net/rmtv/live.m3u8"
+          : item.id === "trece" ? "https://cdn.example.net/trece/live.m3u8"
+          : "https://cdn.example.net/banat/live.m3u8",
+      });
+    }
+  });
+
+  it("resolves Panamericana TV only through its official embedded public player", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "pe" && entry.id === "panamericana");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === "panamericana.pe") {
+        return new Response('<iframe allowfullscreen src="https://player.iblups.com/live/panamericana"></iframe>', { status: 200 });
+      }
+      expect(url.hostname).toBe("player.iblups.com");
+      return new Response('{"streamUrl":"https://cdn.example.net/panamericana/live.m3u8"}', { status: 200 });
+    };
+    await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
+      provider: "Panamericana TV", url: "https://cdn.example.net/panamericana/live.m3u8",
+    });
+  });
+
   it("resolves Turkuvaz A Spor through its official player and secure stream endpoint", async () => {
     const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "asporhd");
     expect(channel).toBeDefined();
@@ -152,10 +262,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(79);
+    expect(listSupportedResolvers()).toHaveLength(88);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 79, enabledChannelsWithPortedAdapters: 202 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 88, enabledChannelsWithPortedAdapters: 211 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
