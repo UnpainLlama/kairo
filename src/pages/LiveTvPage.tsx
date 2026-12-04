@@ -685,11 +685,12 @@ export default function LiveTvPage() {
             <div className="ltv-category-tiles">
               {categoryNames.slice(0, 6).map((name) => {
                 const Icon = CATEGORY_ICONS[name] ?? Tv2;
-                const count = lineup.verifiedDiagnosticPass.filter((item) => item.primaryCategory === name).length;
+                const count = allLineupItems.filter((item) => item.primaryCategory === name).length;
+                const checkedCount = lineup.verifiedDiagnosticPass.filter((item) => item.primaryCategory === name).length;
                 return (
                   <button type="button" className="ltv-category-tile" key={name} onClick={() => openChannels(name)}>
                     <span className="ltv-category-tile__icon"><Icon size={20} /></span>
-                    <span><strong>{name}</strong><small>{count} checked channels</small></span>
+                    <span><strong>{name}</strong><small>{count} channels · {checkedCount} checked</small></span>
                     <ChevronRight size={17} />
                   </button>
                 );
@@ -761,12 +762,13 @@ export default function LiveTvPage() {
               const Icon = CATEGORY_ICONS[name] ?? Tv2;
               const total = lineup.categories[name] ?? 0;
               const available = lineup.verifiedDiagnosticPass.filter((item) => item.primaryCategory === name).length;
+              const channelCount = allLineupItems.filter((item) => item.primaryCategory === name).length;
               const progress = total > 0 ? Math.min(100, Math.round(available / total * 100)) : 0;
               return (
                 <button type="button" className="ltv-category-card" key={name} onClick={() => openChannels(name)}>
                   <span className="ltv-category-card__top"><span className="ltv-category-card__icon"><Icon size={21} /></span><ChevronRight size={18} /></span>
                   <strong>{name}</strong>
-                  <small>{available} checked of {total} target</small>
+                  <small>{channelCount} channels · {available} checked of {total} target</small>
                   <span className="ltv-category-progress"><i style={{ width: progress + "%" }} /></span>
                 </button>
               );
