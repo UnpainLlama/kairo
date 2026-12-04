@@ -382,6 +382,24 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "Panamericana TV", url: requireStreamUrl(decodeHtmlText(stream ?? ""), "Panamericana TV"), headers: { Referer: iframeUrl } };
     },
   },
+  "/resources/lib/channels/ch/alpenwelle:get_live_url": {
+    provider: "Alpen-Welle",
+    async resolve() {
+      return {
+        provider: "Alpen-Welle",
+        url: "https://alpen-wellelivestream.vedge.infomaniak.com/livecast/ik:alpen-wellelivestream/manifest.m3u8",
+      };
+    },
+  },
+  "/resources/lib/channels/ch/dieneuezeit:get_live_url": {
+    provider: "Die Neue Zeit TV",
+    async resolve() {
+      return {
+        provider: "Die Neue Zeit TV",
+        url: "https://bild-und-ton.stream/die-neue-zeit-tv-live/smil:dnz-de.smil/playlist.m3u8",
+      };
+    },
+  },
   "/resources/lib/channels/pe/enlace:get_live_url": {
     provider: "Enlace",
     async resolve(_channel, fetcher) {
