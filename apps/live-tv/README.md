@@ -20,7 +20,7 @@ The catalogue comes from Catch-up TV & More's public `dev` branch at commit `fb0
 
 ## Status checks
 
-The diagnostics route only tries resolver adapters implemented in this Worker. Unsupported Kodi callbacks are returned as `not_ported`, and menu routes are returned as `menu`; neither is falsely reported as an HTTP failure. A playable pass requires an HTTP 200 response and an HLS or DASH manifest. The checker stores only status, MIME type, provider name, and final hostname; it never returns full stream URLs or query tokens.
+The diagnostics route only tries resolver adapters implemented in this Worker. Unsupported Kodi callbacks are returned as `not_ported`, and menu routes are returned as `menu`; neither is falsely reported as an HTTP failure. A playable manifest pass requires an HTTP 200 response and an HLS or DASH manifest. HTTP 403 is classified as an access-policy response, not a playable stream; the Worker does not circumvent geographic, account, or provider restrictions. The checker stores only status, MIME type, provider name, and final hostname; it never returns full stream URLs or query tokens.
 
 The diagnostics token is intended to be created temporarily by the deployment workflow and deleted after the test run. Do not set a permanent public diagnostics token.
 
