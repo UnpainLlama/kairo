@@ -1643,8 +1643,8 @@ const definitions: Record<string, AdapterDefinition> = {
     async resolve(_channel, fetcher) {
       const pageUrl = "https://www.telemaroc.tv/liveTV";
       const page = await providerText(pageUrl, ["telemaroc.tv"], fetcher);
-      const iframe = page.match(/<iframe\\b[^>]*\\bsrc=["'](https:\\/\\/player\\.restream\\.io\\/\\?token=[^"']+)["'][^>]*>/i)?.[1]
-        ?? page.match(/<iframe\\b[^>]*\\bsrc=["'](https:\\/\\/player\\.restream\\.io\\/\\?token=[^"']+)["']/i)?.[1];
+      const iframe = page.match(/<iframe[^>]+src=["']([^"']+)["']/i)?.[1];
+      if (!iframe) throw new Error("Télé Maroc official live page did not expose its public player");
       if (!iframe) throw new Error("Télé Maroc official live page did not expose its public Restream player");
       const playerUrl = new URL(decodeHtmlText(iframe).replaceAll("\\\\/", "/"));
       if (playerUrl.protocol !== "https:" || playerUrl.hostname !== "player.restream.io") {
