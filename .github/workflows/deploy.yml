@@ -128,3 +128,46 @@ jobs:
           fi
           echo "Integrated Anime UI, health route, and Kitsu search passed at $URL/anime."
           { echo "### Integrated Anime"; echo "$URL/anime"; echo; cat anime-health.json; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify integrated Live TV page, assets, and API
+        if: env.TARGET == 'staging'
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="${{ vars.STAGING_URL || 'https://kairo.unpainllama.workers.dev' }}"
+
+          page_code=$(curl --silent --show-error --max-time 30 -o tv.html -w '%{http_code}' "$URL/tv" || true)
+          if [ "$page_code" != "200" ] || ! grep -q 'id="root"' tv.html; then
+            echo "::error::The Live TV SPA did not load at $URL/tv (HTTP $page_code)."
+            cat tv.html || true
+            exit 1
+          fi
+
+          script_path=$(grep -oE 'src="[^"]+\.js"' tv.html | head -1 | cut -d '"' -f2 || true)
+          if [ -z "$script_path" ]; then
+            echo "::error::The Live TV SPA HTML did not reference a JavaScript bundle."
+            cat tv.html
+            exit 1
+          fi
+          script_code=$(curl --silent --show-error --max-time 30 -o tv-app.js -w '%{http_code}' "$URL$script_path" || true)
+          if [ "$script_code" != "200" ] || ! grep -qi 'KAIRO' tv-app.js; then
+            echo "::error::The Live TV JavaScript bundle did not load at $URL$script_path (HTTP $script_code)."
+            exit 1
+          fi
+
+          health_code=$(curl --silent --show-error --max-time 30 -o tv-health.json -w '%{http_code}' "$URL/api/live-tv/health" || true)
+          if [ "$health_code" != "200" ] || ! jq -e '.success == true and .data.service == "kairo-live-tv" and .data.televisionEnabled > 0' tv-health.json >/dev/null; then
+            echo "::error::The Live TV API service binding did not respond correctly (HTTP $health_code)."
+            cat tv-health.json || true
+            exit 1
+          fi
+
+          channels_code=$(curl --silent --show-error --max-time 30 -o tv-channels.json -w '%{http_code}' "$URL/api/live-tv/channels?enabled=true&limit=1&offset=0" || true)
+          if [ "$channels_code" != "200" ] || ! jq -e '.success == true and (.data | type == "array" and length == 1)' tv-channels.json >/dev/null; then
+            echo "::error::The Live TV channel catalogue API failed (HTTP $channels_code)."
+            cat tv-channels.json || true
+            exit 1
+          fi
+
+          echo "Live TV SPA, JavaScript bundle, Worker service binding, and channel catalogue passed at $URL/tv."
+          { echo "### Integrated Live TV"; echo "$URL/tv"; echo; cat tv-health.json; } >> "$GITHUB_STEP_SUMMARY"
