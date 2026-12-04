@@ -4,7 +4,7 @@ This is a dedicated Cloudflare Worker inside the Kairo repository. Kairo's root 
 
 ## Route inventory
 
-The pinned route map contains 491 entries across 31 regions: 447 enabled and 44 disabled. Of the enabled entries, 441 are direct resolver callbacks and six are menu/category routes. The inventory preserves the original resolver callback identifier so unported routes remain visible and can be prioritised. The Worker currently ports 60 resolver callbacks across 138 enabled channel entries. Public callbacks still requiring porting remain visible as `not_ported`; DRM-protected, account-gated and geographically restricted content is not bypassed.
+The pinned route map contains 491 entries across 31 regions: 447 enabled and 44 disabled. Of the enabled entries, 441 are direct resolver callbacks and six are menu/category routes. The inventory preserves the original resolver callback identifier so unported routes remain visible and can be prioritised. The Worker currently implements 58 resolver callbacks covering 136 enabled direct-channel entries. The remaining 305 direct channels are reported as `not_ported`; DRM-protected, account-gated and geographically restricted content is not bypassed.
 
 The catalogue comes from Catch-up TV & More's public `dev` branch at commit `fb0aa6d933fc53ba62ffaf4d791b17113b1f2516`. See `THIRD_PARTY_NOTICES.md` and `LICENSE.txt`.
 
@@ -23,6 +23,28 @@ The catalogue comes from Catch-up TV & More's public `dev` branch at commit `fb0
 The diagnostics route only tries resolver adapters implemented in this Worker. Unsupported Kodi callbacks are returned as `not_ported`, and menu routes are returned as `menu`; neither is falsely reported as an HTTP failure. A playable manifest pass requires an HTTP 200 response and an HLS or DASH manifest. HTTP 403 is classified as a provider access-policy response, not a playable stream. Resolver-stage HTTP 403s are labelled `provider_restricted`; 403s returned by a resolved manifest endpoint are labelled `http_403`. Authentication, region restrictions and DRM requirements have their own explicit classifications; the Worker does not circumvent geographic, account, or provider restrictions. The checker stores only status, MIME type, provider name, and final hostname; it never returns full stream URLs or query tokens.
 
 The diagnostics token is intended to be created temporarily by the deployment workflow and deleted after the test run. Do not set a permanent public diagnostics token.
+
+## Staging acceptance snapshot (2026-12-04)
+
+At PR head `440be1eb15f85f4391d1398ec31740d446a85659`, the staging workflow checked all 447 enabled entries successfully. The full route-by-route JSON and CSV are attached to PR #125 as the `kairo-live-tv-catalogue-check` Actions artifact.
+
+| Diagnostic result | Entries |
+| --- | ---: |
+| HTTP 200 HLS/DASH manifests | 47 |
+| HTTP 200 non-manifest streams (Rai MP4) | 10 |
+| Resolver extraction errors | 2 |
+| Manifest HTTP 403 | 34 |
+| Resolver-stage provider-restricted HTTP 403 | 24 |
+| Other upstream HTTP errors | 19 |
+| Region-restricted | 1 |
+| Authentication required | 1 |
+| Not ported direct routes | 303 |
+| Menu routes | 6 |
+| **Total checked** | **447** |
+
+The earlier 14-entry provider-restriction inventory is superseded by the current classifier output: 24 resolver-stage HTTP 403s are explicitly labelled `provider_restricted` (BX1, 22 TVP services and ARTE). Manifest-stage 403s remain separately labelled `http_403`; they are not counted as extraction failures. The 10 Rai MP4 responses are successful HTTP 200 non-manifest responses and are deliberately not counted as HLS/DASH manifests.
+
+The two remaining extraction errors are Public Sénat and TG4. The 19 other upstream HTTP errors comprise 14 Mediaset station-feed HTTP 400s, Télé-Québec and TéléPaese HTTP 404s, Rai Sport and Rai Scuola HTTP 404s, and EPT3 HTTP 401. LN24 is region-restricted and TVA requires authentication. See `DIAGNOSTICS-2026-12-04.md` for the route-by-route status inventory.
 
 ## Local development
 
