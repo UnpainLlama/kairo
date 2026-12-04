@@ -11,7 +11,7 @@ type Props = {
 type PlaybackSessionResponse = {
   success?: boolean;
   data?: { url?: string; format?: string; expiresAt?: number };
-  error?: { message?: string };
+  error?: { message?: string; details?: Record<string, string> };
 };
 
 export default function IptvPlaybackPlayer({ channel, onClose }: Props) {
@@ -43,7 +43,19 @@ export default function IptvPlaybackPlayer({ channel, onClose }: Props) {
         });
         const payload = await response.json().catch(() => null) as PlaybackSessionResponse | null;
         if (!response.ok || !payload?.success || !payload.data?.url) {
-          throw new Error(payload?.error?.message ?? "This channel could not start playback.");
+          const diagnostic = payload?.error?.details;
+          const diagnosticParts = diagnostic ? [
+            diagnostic.upstreamStatus ? "HTTP " + diagnostic.upstreamStatus : "",
+            diagnostic.upstreamHost ? "host " + diagnostic.upstreamHost : "",
+            diagnostic.upstreamContentType ? "type " + diagnostic.upstreamContentType : "",
+            diagnostic.upstreamServer ? "server " + diagnostic.upstreamServer : "",
+            diagnostic.upstreamCfRay ? "CF-Ray " + diagnostic.upstreamCfRay : "",
+            diagnostic.upstreamRequestId ? "provider request " + diagnostic.upstreamRequestId : "",
+            diagnostic.upstreamAuthChallenge ? "auth " + diagnostic.upstreamAuthChallenge : "",
+            diagnostic.attempt ? "attempt " + diagnostic.attempt : "",
+          ].filter(Boolean) : [];
+          const message = payload?.error?.message ?? "This channel could not start playback.";
+          throw new Error(diagnosticParts.length ? message + " [" + diagnosticParts.join("; ") + "]" : message);
         }
         if (!payload.data.url.startsWith("/api/v1/iptv/playback/resource/")) {
           throw new Error("Kairo returned an invalid playback session.");
