@@ -187,6 +187,18 @@ describe("Resolver adapter contracts", () => {
     }
   });
 
+  it("resolves Alpen-Welle and Die Neue Zeit from their public HLS endpoints", async () => {
+    const cases = [
+      { region: "ch", id: "alpenwelle", provider: "Alpen-Welle", url: "https://alpen-wellelivestream.vedge.infomaniak.com/livecast/ik:alpen-wellelivestream/manifest.m3u8" },
+      { region: "ch", id: "dieneuezeit", provider: "Die Neue Zeit TV", url: "https://bild-und-ton.stream/die-neue-zeit-tv-live/smil:dnz-de.smil/playlist.m3u8" },
+    ];
+    for (const item of cases) {
+      const channel = channels.find((entry) => entry.regionCode === item.region && entry.id === item.id);
+      expect(channel).toBeDefined();
+      await expect(resolveChannel(channel!)).resolves.toMatchObject({ provider: item.provider, url: item.url });
+    }
+  });
+
   it("resolves Panamericana TV from its official Dailymotion player embed", async () => {
     const channel = channels.find((entry) => entry.regionCode === "pe" && entry.id === "panamericana");
     expect(channel).toBeDefined();
@@ -296,10 +308,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(90);
+    expect(listSupportedResolvers()).toHaveLength(92);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 90, enabledChannelsWithPortedAdapters: 213 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 92, enabledChannelsWithPortedAdapters: 215 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
