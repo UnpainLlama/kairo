@@ -948,7 +948,7 @@ const definitions: Record<string, AdapterDefinition> = {
       const source = iframe.match(/\bsrc=["']([^"']+)["']/i)?.[1];
       if (!source) throw new Error("20 Minutes did not expose its live player iframe");
       const playerUrl = assertHttpsUrl(new URL(source, "https://www.20minutes.fr").toString(), "20 Minutes player");
-      if (!hostAllowed(playerUrl, ["20minutes.fr"])) throw new Error("20 Minutes player is hosted outside its public domain");
+      if (!hostAllowed(playerUrl, ["20minutes.fr"])) throw new Error("20 Minutes official page embeds an external player host that requires validation: " + new URL(playerUrl).hostname);
       const player = await providerText(playerUrl, ["20minutes.fr"], fetcher, { Referer: "https://www.20minutes.fr/tv/direct" });
       const raw = extractJsonObjectAfter(player, "DtkPlayer.init(");
       const data = JSON.parse(raw) as {
@@ -1112,6 +1112,29 @@ const definitions: Record<string, AdapterDefinition> = {
       const xml = await providerText(contentUrl.toString(), ["raiplay.it", "rai.it", "mediapolis.rai.it"], fetcher);
       const cdata = xml.match(/<!\[CDATA\[([\s\S]*?)\]\]>/)?.[1];
       return { provider: "RaiPlay", url: requireStreamUrl(cdata, "RaiPlay") };
+    },
+  },
+  "/resources/lib/channels/wo/eptworld:get_live_url": {
+    provider: "EPT World",
+    async resolve(_channel, fetcher) {
+      const endpoint = new URL("https://api.app.ertflix.gr/v1/Player/AcquireContent");
+      endpoint.searchParams.set("platformCodename", "www");
+      endpoint.searchParams.set("codename", "ept-world-live");
+      const data = await providerJson<{
+        MediaFiles?: Array<{ Formats?: Array<{ Url?: unknown }> }>;
+      }>(endpoint.toString(), ["api.app.ertflix.gr"], fetcher);
+      const formats = data.MediaFiles?.[0]?.Formats ?? [];
+      const hls = formats.find((format) => typeof format.Url === "string" && /\.m3u8(?:$|[?#])/i.test(format.Url));
+      return { provider: "EPT World", url: requireStreamUrl(hls?.Url, "EPT World") };
+    },
+  },
+  "/resources/lib/channels/be/matele:get_live_url": {
+    provider: "MATELE",
+    async resolve() {
+      return {
+        provider: "MATELE",
+        url: "https://live.matele.be/hls/live.m3u8",
+      };
     },
   },
 };
