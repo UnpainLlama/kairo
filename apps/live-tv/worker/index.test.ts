@@ -4,12 +4,12 @@ import { channels, regions } from "./catalogue";
 import { listSupportedResolvers, resolveChannel } from "./adapters";
 
 describe("Live TV route inventory", () => {
-  it("maps all 31 region groups and the full 491-entry catalogue", () => {
+  it("maps all 31 region groups and the full 492-entry catalogue", () => {
     expect(regions).toHaveLength(31);
-    expect(channels).toHaveLength(491);
-    expect(channels.filter((channel) => channel.enabled)).toHaveLength(447);
+    expect(channels).toHaveLength(492);
+    expect(channels.filter((channel) => channel.enabled)).toHaveLength(448);
     expect(channels.filter((channel) => !channel.enabled)).toHaveLength(44);
-    expect(channels.filter((channel) => channel.enabled && channel.resolver)).toHaveLength(441);
+    expect(channels.filter((channel) => channel.enabled && channel.resolver)).toHaveLength(442);
     expect(channels.filter((channel) => channel.enabled && channel.route && !channel.resolver)).toHaveLength(6);
     expect(new Set(channels.map((channel) => channel.regionCode)).size).toBe(31);
   });
@@ -27,8 +27,8 @@ describe("Live TV Worker API", () => {
     const payload = await response.json() as { data: Record<string, unknown> };
     expect(payload.data).toMatchObject({
       service: "kairo-live-tv",
-      total: 491,
-      enabled: 447,
+      total: 492,
+      enabled: 448,
       disabled: 44,
       directResolvers: 441,
       menuRoutes: 6,
@@ -98,6 +98,43 @@ describe("Live TV Worker API", () => {
     );
     const payload = await response.json() as { data: { items: Array<{ status: string }> } };
     expect(payload.data.items[0].status).toBe("not_ported");
+  });
+});
+
+describe("Nickelodeon France", () => {
+  it("registers the French Kids channel and resolves its IPTV playlist stream", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "fr" && entry.id === "nickelodeon");
+    expect(channel).toMatchObject({
+      name: "Nickelodeon (France)",
+      enabled: true,
+      group: "Kids",
+      xmltvId: "Nickelodeon.fr@SD",
+      resolver: "/resources/lib/channels/fr/nickelodeon:get_live_url",
+    });
+    await expect(resolveChannel(channel!)).resolves.toMatchObject({
+      provider: "Nickelodeon France",
+      url: "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/nickelodeon/live.livx/playlist.m3u8",
+    });
+  });
+
+  it("classifies the Nickelodeon France source as an HLS video manifest in diagnostics", async () => {
+    const enabled = channels.filter((channel) => channel.enabled);
+    const cursor = enabled.findIndex((channel) => channel.regionCode === "fr" && channel.id === "nickelodeon");
+    expect(cursor).toBeGreaterThanOrEqual(0);
+    const fetchMock: typeof fetch = async () => new Response("#EXTM3U\\n#EXT-X-VERSION:3\\n", {
+      status: 200,
+      headers: { "Content-Type": "application/vnd.apple.mpegurl" },
+    });
+    const response = await worker.fetch(
+      new Request(`https://live-tv.test/api/live-tv/check?cursor=${cursor}&limit=1`, {
+        headers: { Authorization: "Bearer test-token" },
+      }),
+      { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token", FETCH: fetchMock },
+    );
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { data: { items: Array<{ status: string; manifestType?: string; streamHost?: string }> } };
+    expect(payload.data.items[0]).toMatchObject({ status: "http_200_manifest", manifestType: "hls" });
+    expect(payload.data.items[0].streamHost).toBe("r.eu.cdn-redge.media");
   });
 });
 
