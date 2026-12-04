@@ -686,7 +686,7 @@ export default function LiveTvPage() {
               {categoryNames.slice(0, 6).map((name) => {
                 const Icon = CATEGORY_ICONS[name] ?? Tv2;
                 const count = allLineupItems.filter((item) => item.primaryCategory === name).length;
-                const checkedCount = lineup.verifiedDiagnosticPass.filter((item) => item.primaryCategory === name).length;
+                const checkedCount = lineup.verifiedDiagnosticPass.filter((item) => item.primaryCategory === name && channelStatus(item) === "PASS").length;
                 return (
                   <button type="button" className="ltv-category-tile" key={name} onClick={() => openChannels(name)}>
                     <span className="ltv-category-tile__icon"><Icon size={20} /></span>
@@ -761,7 +761,7 @@ export default function LiveTvPage() {
             {categoryNames.map((name) => {
               const Icon = CATEGORY_ICONS[name] ?? Tv2;
               const total = lineup.categories[name] ?? 0;
-              const available = lineup.verifiedDiagnosticPass.filter((item) => item.primaryCategory === name).length;
+              const available = lineup.verifiedDiagnosticPass.filter((item) => item.primaryCategory === name && channelStatus(item) === "PASS").length;
               const channelCount = allLineupItems.filter((item) => item.primaryCategory === name).length;
               const progress = total > 0 ? Math.min(100, Math.round(available / total * 100)) : 0;
               return (
