@@ -36,6 +36,15 @@ describe("Live TV Worker API", () => {
     });
   });
 
+  it("redirects visitor requests to the Kairo Live TV page", async () => {
+    const response = await worker.fetch(
+      new Request("https://live-tv.test/"),
+      { APP_BASE_URL: "https://kairo.unpainllama.workers.dev" },
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("https://kairo.unpainllama.workers.dev/tv");
+  });
+
   it("lists regions and filters channels by region and enabled state", async () => {
     const regionsResponse = await worker.fetch(new Request("https://live-tv.test/api/live-tv/regions"), {});
     const regionsPayload = await regionsResponse.json() as { data: unknown[] };
