@@ -1644,6 +1644,26 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "Beyaz TV", url: requireStreamUrl(decodeHtmlText(url ?? ""), "Beyaz TV") };
     },
   },
+  "/resources/lib/channels/fr/bfmtv:get_live_url": {
+    provider: "BFM TV",
+    async resolve(channel, fetcher) {
+      const pages: Record<string, string> = {
+        "BFM TV": "https://www.bfmtv.com/en-direct/",
+        "BFM Business": "https://www.bfmtv.com/economie/en-direct/",
+        "BFM2": "https://www.bfmtv.com/en-direct/bfm2",
+      };
+      const pageUrl = pages[channel.id];
+      if (!pageUrl) throw new Error("BFM resolver route is not a specific supported TV service");
+      const page = await providerText(pageUrl, ["bfmtv.com"], fetcher);
+      const player = page.match(/<div\b(?=[^>]*class=["']bitmovin-player-container["'])[^>]*>/i)?.[0];
+      const stream = player?.match(/\bdata-video-url=["']([^"']+)["']/i)?.[1];
+      return {
+        provider: channel.id,
+        url: requireStreamUrl(decodeHtmlText(stream ?? ""), channel.id),
+        headers: { Referer: pageUrl },
+      };
+    },
+  },
   "/resources/lib/channels/uk/sky:get_live_url": {
     provider: "Sky News",
     async resolve(_channel, fetcher) {
