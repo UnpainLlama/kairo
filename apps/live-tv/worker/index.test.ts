@@ -182,7 +182,7 @@ describe("Resolver adapter contracts", () => {
         provider: item.provider,
         url: item.id === "realmadridtv" ? "https://cdn.example.net/rmtv/live.m3u8"
           : item.id === "trece" ? "https://cdn.example.net/trece/live.m3u8"
-          : "https://cdn.example.net/banat/live.m3u8",
+          : "https://www.btv.ro/hls/banat-tv.m3u8",
       });
     }
   });
