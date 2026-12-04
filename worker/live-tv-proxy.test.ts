@@ -23,13 +23,13 @@ describe("Kairo Live TV Service Binding proxy", () => {
   it("redirects the legacy /live-tv entry point to the public /tv interface", async () => {
     const response = await request("https://kairo.test/live-tv", { LIVE_TV_SERVICE: { fetch: async () => new Response("unexpected") } });
     expect(response.status).toBe(301);
-    expect(response.headers.get("location")).toBe("https://kairo.test/tv");
+    expect(response.headers.get("location")).toBe("/tv");
   });
 
   it("redirects nested legacy Live TV UI paths to /tv", async () => {
     const response = await request("https://kairo.test/live-tv/channels", {});
     expect(response.status).toBe(301);
-    expect(response.headers.get("location")).toBe("https://kairo.test/tv");
+    expect(response.headers.get("location")).toBe("/tv");
   });
 
   it("returns a clear unavailable response when the binding is missing", async () => {
