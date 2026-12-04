@@ -129,46 +129,38 @@ jobs:
           echo "Integrated Anime UI, health route, and Kitsu search passed at $URL/anime."
           { echo "### Integrated Anime"; echo "$URL/anime"; echo; cat anime-health.json; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify integrated Live TV page, assets, and API
+      - name: Verify integrated IPTV importer and playlist endpoint
         if: env.TARGET == 'staging'
         shell: bash
         run: |
           set -euo pipefail
           URL="${{ vars.STAGING_URL || 'https://kairo.unpainllama.workers.dev' }}"
 
-          page_code=$(curl --silent --show-error --max-time 30 -o tv.html -w '%{http_code}' "$URL/tv" || true)
-          if [ "$page_code" != "200" ] || ! grep -q 'id="root"' tv.html; then
-            echo "::error::The Live TV SPA did not load at $URL/tv (HTTP $page_code)."
-            cat tv.html || true
+          page_code=$(curl --silent --show-error --max-time 30 -o iptv.html -w '%{http_code}' "$URL/iptv" || true)
+          if [ "$page_code" != "200" ] || ! grep -q 'id="root"' iptv.html; then
+            echo "::error::The IPTV importer page did not load at $URL/iptv (HTTP $page_code)."
+            cat iptv.html || true
             exit 1
           fi
 
-          script_path=$(grep -oE 'src="[^"]+\.js"' tv.html | cut -d '"' -f2 | grep -vE '^https?://' | head -1 || true)
+          script_path=$(grep -oE 'src="[^"]+\.js"' iptv.html | cut -d '"' -f2 | grep -vE '^https?://' | head -1 || true)
           if [ -z "$script_path" ]; then
-            echo "::error::The Live TV SPA HTML did not reference a local JavaScript bundle."
-            cat tv.html
+            echo "::error::The IPTV importer page did not reference a local JavaScript bundle."
             exit 1
           fi
           asset_url="${URL%/}/${script_path#/}"
-          script_code=$(curl --silent --show-error --max-time 30 -o tv-app.js -w '%{http_code}' "$asset_url" || true)
-          if [ "$script_code" != "200" ] || ! grep -qi 'KAIRO' tv-app.js; then
-            echo "::error::The Live TV JavaScript bundle did not load at $asset_url (HTTP $script_code)."
+          script_code=$(curl --silent --show-error --max-time 30 -o iptv-app.js -w '%{http_code}' "$asset_url" || true)
+          if [ "$script_code" != "200" ] || ! grep -qi 'IPTV playlist importer' iptv-app.js; then
+            echo "::error::The IPTV importer JavaScript bundle did not load correctly (HTTP $script_code)."
             exit 1
           fi
 
-          health_code=$(curl --silent --show-error --max-time 30 -o tv-health.json -w '%{http_code}' "$URL/api/live-tv/health" || true)
-          if [ "$health_code" != "200" ] || ! jq -e '.success == true and .data.service == "kairo-live-tv" and .data.televisionEnabled > 0' tv-health.json >/dev/null; then
-            echo "::error::The Live TV API service binding did not respond correctly (HTTP $health_code)."
-            cat tv-health.json || true
+          playlist_code=$(curl --silent --show-error --max-time 45 -X POST "$URL/api/v1/iptv/playlist" -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"url":"https://iptv-org.github.io/iptv/categories/kids.m3u"}' -o iptv-playlist.json -w '%{http_code}' || true)
+          if [ "$playlist_code" != "200" ] || ! jq -e '.success == true and (.data.playlist | startswith("#EXTM3U"))' iptv-playlist.json >/dev/null; then
+            echo "::error::The IPTV playlist import endpoint failed (HTTP $playlist_code)."
+            cat iptv-playlist.json || true
             exit 1
           fi
 
-          channels_code=$(curl --silent --show-error --max-time 30 -o tv-channels.json -w '%{http_code}' "$URL/api/live-tv/channels?enabled=true&limit=1&offset=0" || true)
-          if [ "$channels_code" != "200" ] || ! jq -e '.success == true and (.data | type == "array" and length == 1)' tv-channels.json >/dev/null; then
-            echo "::error::The Live TV channel catalogue API failed (HTTP $channels_code)."
-            cat tv-channels.json || true
-            exit 1
-          fi
-
-          echo "Live TV SPA, JavaScript bundle, Worker service binding, and channel catalogue passed at $URL/tv."
-          { echo "### Integrated Live TV"; echo "$URL/tv"; echo; cat tv-health.json; } >> "$GITHUB_STEP_SUMMARY"
+          echo "IPTV importer page, JavaScript bundle, and playlist fetch endpoint passed at $URL/iptv."
+          { echo "### IPTV importer"; echo "$URL/iptv"; echo; echo "Imported sample playlist from IPTV.org."; } >> "$GITHUB_STEP_SUMMARY"

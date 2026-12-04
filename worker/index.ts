@@ -17,8 +17,6 @@ interface Bindings {
   DB: D1Database;
   /** Cloudflare Service Binding to the independent Anime Worker. */
   ANIME_SERVICE?: { fetch(request: Request): Promise<Response> };
-  /** Cloudflare Service Binding to the independent Live TV Worker. */
-  LIVE_TV_SERVICE?: { fetch(request: Request): Promise<Response> };
   APP_ENV?: string;
   APP_BASE_URL?: string;
   RESEND_API_KEY?: string;
@@ -87,7 +85,7 @@ function ok<T>(c: Context<{ Bindings: Bindings; Variables: Variables }>, data: T
   return c.json({ success: true, data, meta: { requestId: c.get('requestId'), ...meta } });
 }
 
-function fail(c: Context<{ Bindings: Bindings; Variables: Variables }>, status: 400 | 401 | 403 | 404 | 429 | 500 | 503, code: string, message: string) {
+function fail(c: Context<{ Bindings: Bindings; Variables: Variables }>, status: 400 | 401 | 403 | 404 | 413 | 429 | 500 | 502 | 503, code: string, message: string) {
   return c.json({ success: false, error: { code, message }, meta: { requestId: c.get('requestId') } }, status);
 }
 
@@ -116,19 +114,100 @@ app.all('/anime/*', (c) => proxyAnimeRequest(c, true));
 app.all('/api/anime', (c) => proxyAnimeRequest(c));
 app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
 
-/** The public Live TV experience is hosted by Kairo's SPA at /tv. */
-app.all('/live-tv', (c) => c.redirect('/tv', 301));
-app.all('/live-tv/*', (c) => c.redirect('/tv', 301));
+const IPTV_PLAYLIST_ALLOWED_HOSTS = new Set(["iptv-org.github.io", "raw.githubusercontent.com"]);
+const IPTV_PLAYLIST_MAX_BYTES = 8 * 1024 * 1024;
 
-/** The dedicated Worker remains a private API service behind this same-origin proxy. */
-async function proxyLiveTvApiRequest(c: AppContext): Promise<Response> {
-  const service = c.env.LIVE_TV_SERVICE;
-  if (!service) return fail(c, 503, 'LIVE_TV_UNAVAILABLE', 'Live TV is temporarily unavailable.');
-  return service.fetch(new Request(c.req.url, c.req.raw));
+function validateIptvPlaylistUrl(value: string): URL {
+  let url: URL;
+  try { url = new URL(value); }
+  catch { throw new Error("Enter a valid playlist URL."); }
+  if (url.protocol !== "https:" || !IPTV_PLAYLIST_ALLOWED_HOSTS.has(url.hostname.toLowerCase()) ||
+      url.username || url.password || (url.port && url.port !== "443") ||
+      !url.pathname.toLowerCase().endsWith(".m3u")) {
+    throw new Error("Use an HTTPS M3U file from IPTV.org or raw GitHub.");
+  }
+  url.hash = "";
+  return url;
 }
 
-app.all('/api/live-tv', (c) => proxyLiveTvApiRequest(c));
-app.all('/api/live-tv/*', (c) => proxyLiveTvApiRequest(c));
+async function readIptvPlaylistBody(response: Response): Promise<string> {
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > IPTV_PLAYLIST_MAX_BYTES) {
+    throw new Error("This playlist is larger than the 8 MB import limit.");
+  }
+  if (!response.body) throw new Error("The playlist response was empty.");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > IPTV_PLAYLIST_MAX_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("This playlist is larger than the 8 MB import limit.");
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const playlist = new TextDecoder().decode(bytes).replace(/^\uFEFF/, "");
+  if (!playlist.trimStart().startsWith("#EXTM3U")) throw new Error("The selected URL did not return an M3U playlist.");
+  return playlist;
+}
+
+async function fetchIptvPlaylist(value: string): Promise<{ sourceUrl: string; playlist: string }> {
+  let current = validateIptvPlaylistUrl(value);
+  for (let hop = 0; hop <= 4; hop += 1) {
+    const response = await fetch(current.toString(), {
+      method: "GET",
+      redirect: "manual",
+      headers: {
+        Accept: "audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*",
+        "User-Agent": "Kairo-IPTV-Importer/1.0",
+      },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error("The playlist source returned an incomplete redirect.");
+      if (hop === 4) throw new Error("The playlist source redirected too many times.");
+      current = validateIptvPlaylistUrl(new URL(location, current).toString());
+      continue;
+    }
+    if (!response.ok) throw new Error("The playlist source returned HTTP " + response.status + ".");
+    return { sourceUrl: current.toString(), playlist: await readIptvPlaylistBody(response) };
+  }
+  throw new Error("The playlist source redirected too many times.");
+}
+
+app.post('/api/v1/iptv/playlist', async (c) => {
+  let body: { url?: unknown };
+  try { body = await c.req.json() as { url?: unknown }; }
+  catch { return fail(c, 400, 'IPTV_INVALID_REQUEST', 'Send a playlist URL.'); }
+  if (typeof body.url !== 'string' || body.url.length > 2048) {
+    return fail(c, 400, 'IPTV_INVALID_REQUEST', 'Send a valid playlist URL.');
+  }
+  try {
+    const result = await fetchIptvPlaylist(body.url);
+    return ok(c, result, { source: new URL(result.sourceUrl).hostname });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The playlist could not be loaded.";
+    const invalidSource = /valid playlist URL|Use an HTTPS M3U file/i.test(message);
+    const tooLarge = /8 MB import limit/i.test(message);
+    return fail(c, invalidSource ? 400 : tooLarge ? 413 : 502,
+      invalidSource ? 'IPTV_SOURCE_NOT_ALLOWED' : tooLarge ? 'IPTV_PLAYLIST_TOO_LARGE' : 'IPTV_SOURCE_UNAVAILABLE',
+      message);
+  }
+});
 
 
 registerAuthRoutes(app);

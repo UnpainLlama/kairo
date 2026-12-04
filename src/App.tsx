@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Bookmark, ChevronRight, Clapperboard, Compass, Flame,
-  LogIn, LogOut, RadioTower, Search, Settings, Tv, UserRound,
+  Import, LogIn, LogOut, Search, Settings, Tv, UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
@@ -15,7 +15,7 @@ import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
 import { AboutPage, AccountPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
-import LiveTvPage from './pages/LiveTvPage';
+import IptvImportPage from './pages/IptvImportPage';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
 
@@ -27,8 +27,8 @@ const moviesNavItems: NavItem[] = [
   { to: '/movies/library', label: 'My list', icon: Bookmark },
 ];
 
-const liveTvNavItems: NavItem[] = [
-  { to: '/tv', label: 'Live TV', icon: RadioTower, end: true },
+const iptvNavItems: NavItem[] = [
+  { to: '/iptv', label: 'IPTV Import', icon: Import, end: true },
 ];
 
 function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
@@ -60,10 +60,10 @@ function LegacyAnimeWatchRedirect() {
 export default function App() {
   const { pathname, search } = useLocation();
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
-  const isLiveTvMode = pathname.startsWith('/tv');
-  const activeNavItems = isLiveTvMode ? liveTvNavItems : moviesNavItems;
+  const isIptvMode = pathname.startsWith('/iptv');
+  const activeNavItems = isIptvMode ? iptvNavItems : moviesNavItems;
   const activeMobileItems = [
-    ...(isLiveTvMode ? liveTvNavItems : moviesNavItems),
+    ...(isIptvMode ? iptvNavItems : moviesNavItems),
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -157,14 +157,14 @@ export default function App() {
             >
               <div className="kc-orb-heading">
                 <small>SWITCH YOUR SPACE</small>
-                <strong>One Kairo. Three worlds.</strong>
+                <strong>One Kairo. Three spaces.</strong>
               </div>
               <div className="kc-orb-options">
                 <Link
                   ref={(element) => { orbLinksRef.current[0] = element; }}
                   to="/"
-                  className={`kc-orb-option${!isLiveTvMode ? ' active' : ''}`}
-                  aria-current={!isLiveTvMode ? 'page' : undefined}
+                  className={`kc-orb-option${!isIptvMode ? ' active' : ''}`}
+                  aria-current={!isIptvMode ? 'page' : undefined}
                   onClick={closeMenu}
                 >
                   <span className="kc-orb-number">01</span>
@@ -185,14 +185,14 @@ export default function App() {
                 </a>
                 <Link
                   ref={(element) => { orbLinksRef.current[2] = element; }}
-                  to="/tv"
-                  className={`kc-orb-option${isLiveTvMode ? ' active' : ''}`}
-                  aria-current={isLiveTvMode ? 'page' : undefined}
+                  to="/iptv"
+                  className={`kc-orb-option${isIptvMode ? ' active' : ''}`}
+                  aria-current={isIptvMode ? 'page' : undefined}
                   onClick={closeMenu}
                 >
                   <span className="kc-orb-number">03</span>
-                  <span className="kc-orb-icon"><RadioTower size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-                  <span className="kc-orb-copy"><b>Live TV</b><small>Live channels worldwide</small></span>
+                  <span className="kc-orb-icon"><Import size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                  <span className="kc-orb-copy"><b>IPTV Import</b><small>Bring in channel playlists</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                 </Link>
               </div>
@@ -220,7 +220,7 @@ export default function App() {
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route path="/verify-email" element={<AuthPage mode="register" />} />
           <Route path="/" element={<MoviesHomePage />} />
-          <Route path="/tv/*" element={<LiveTvPage />} />
+          <Route path="/iptv/*" element={<IptvImportPage />} />
           <Route path="/youtube" element={<Navigate to="/" replace />} />
           <Route path="/youtube/*" element={<Navigate to="/" replace />} />
           <Route path="/movies" element={<Navigate to="/" replace />} />

@@ -6,7 +6,7 @@
   "upload_source_maps": true,
   "assets": {
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/anime", "/anime/*", "/live-tv", "/live-tv/*"]
+    "run_worker_first": ["/api/*", "/anime", "/anime/*"]
   },
 
   // Local development
@@ -36,10 +36,6 @@
         {
           "binding": "ANIME_SERVICE",
           "service": "anime"
-        },
-        {
-          "binding": "LIVE_TV_SERVICE",
-          "service": "live-tv"
         }
       ],
       "observability": {

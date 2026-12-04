@@ -121,8 +121,8 @@ function SectionSwitcher() {
           <a href="/anime" className="kc-orb-option active" aria-current="page">
             <span className="kc-orb-copy"><b>Anime</b></span>
           </a>
-          <a href="/tv" className="kc-orb-option">
-            <span className="kc-orb-copy"><b>Live TV</b></span>
+          <a href="/iptv" className="kc-orb-option">
+            <span className="kc-orb-copy"><b>IPTV Import</b></span>
           </a>
         </div>
       </nav>

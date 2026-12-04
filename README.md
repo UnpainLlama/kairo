@@ -43,6 +43,6 @@ Cloudflare environments, D1 migrations, Worker secrets and release gates are doc
 - Retain automated tests and CI checks; remove scratch prototypes and one-off setup artifacts once superseded.
 
 
-## Live TV — 200 television-channel target
+## IPTV playlist import
 
-The Live TV target is 200 television channels. Radio stations and audio-only streams are excluded. See [the 200-channel lineup](apps/live-tv/LINEUP-200.md), [structured progress data](apps/live-tv/lineup-200.json), and [prioritised development queue](apps/live-tv/DEVELOPMENT-QUEUE.md). Diagnostic HTTP 200 does not establish actual playback or redistribution rights.
+Kairo includes an M3U importer at /iptv. It can load category playlists from IPTV.org, country playlists from the Kairo IPTV fork, or a local M3U file. Imported channel selections are saved in the current browser and can be exported as an M3U playlist. See [the IPTV import guide](docs/IPTV_IMPORT.md).

@@ -32,7 +32,7 @@ The user-facing Anime application is served at `/anime` on the Kairo origin. The
 
 | Area | Owning code | Responsibility |
 |---|---|---|
-| Main Kairo frontend | `src/` | Movies workspace, account pages, shared platform shell |
+| Main Kairo frontend | `src/` | Movies workspace, IPTV playlist import, account pages, shared platform shell |
 | Main Kairo backend | `worker/` | Movies APIs, identity/session endpoints, YouTube endpoints, Anime request forwarding |
 | Anime frontend | `apps/anime/src/` | All Anime pages, navigation, watch history UI and playback interface |
 | Anime backend | `apps/anime/worker/` | AnimeSchedule catalogue, metadata, episode discovery, artwork and playback adapters |
