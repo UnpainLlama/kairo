@@ -220,13 +220,13 @@ No selected diagnostic PASS or queued channel yet.
 
 ## Latest diagnostic reconciliation
 
-The latest full staging scan checked **447 / 447 enabled entries** on 4 December 2026 at **12:19:14.410 UTC**. It returned **80 video-classified HTTP 200 results**: 70 HLS/DASH video manifests plus 10 Rai MP4 responses. One successful manifest response (Figaro TV) remains media-type ambiguous (`audio/x-mpegurl`) and is excluded. **RT** is the only unassigned video reserve.
+The latest full staging scan checked **447 / 447 enabled entries** on 4 December 2026 at **12:47:20.959 UTC**. It returned **85 HTTP 200 responses**, including **84 video-classified TV results**: **74 HLS/DASH video manifests plus 10 Rai MP4 responses**. One additional HLS response (Figaro TV) remains media-type ambiguous (`audio/x-mpegurl`) and is excluded. **RT** is the one unassigned video reserve.
 
-That leaves **79 category-assigned TV diagnostic passes / 200**, with **121** still required. This scan confirmed KTO and TRT Çocuk had recovered to video HLS HTTP 200; 24 TV, 360 TV, TV 8, TV7 Colmar, CARAC1–4 and LRT PLIUS also remain passing. LRT TELEVIZIJA and TRT 2 returned HTTP 403. QVC US and QVC Japan returned HTTP 418; CCTV-1 and CCTV-13 still do not yield a usable HLS field from the official API. These are not counted, and provider access restrictions are not bypassed.
+That leaves **83 category-assigned TV diagnostic passes / 200**, with **117** still required. The BFM family has three distinct new passes from its official public player: BFM TV, BFM Business and BFM2. BFM Régions is a navigation/menu entry and is not counted. The previously verified channels, including Sky News, KTO and TRT Çocuk, remain passing. RTVE La 1, La 2, Teledeporte and Canal 24 horas currently return HTTP 530 and are not counted.
 
-The diagnostic does not prove real-player playback; **0** are marked player-verified. Seventeen radio/audio services remain excluded. The implementation has **98 resolver callbacks covering 223 enabled catalogue entries**; adapter coverage is not verified availability.
+The diagnostic does not prove real-player playback; **0** are marked player-verified. Seventeen radio/audio services remain excluded. The implementation has **103 resolver callbacks covering 231 enabled catalogue entries**; adapter coverage is not verified availability.
 
-Latest evidence: [Deploy KAIRO Live TV Worker run 47332598949](https://github.com/UnpainLlama/kairo/actions/runs/47332598949).
+Latest evidence: [Deploy KAIRO Live TV Worker run 47336998500](https://github.com/UnpainLlama/kairo/actions/runs/47336998500).
 
 ## Unassigned TV reserves
 
