@@ -252,7 +252,7 @@ export default {
     }
 
     if (url.pathname === "/" && request.method === "GET") {
-      return json({ success: true, data: { service: "kairo-live-tv", api: "/api/live-tv", health: "/api/health" } });
+      return Response.redirect("https://kairo.unpainllama.workers.dev/tv", 302);
     }
 
     if ((url.pathname === "/api/health" || url.pathname === "/api/live-tv/health") && request.method === "GET") {
