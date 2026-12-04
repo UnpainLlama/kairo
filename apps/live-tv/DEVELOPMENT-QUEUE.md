@@ -39,6 +39,19 @@ Investigate LCP and NPO Politiek through official player pages, then UK Parliame
 
 These are unit-tested implementations based on the pinned GPL-2.0 upstream resolver patterns. They still require current staging diagnostics and actual player verification. Do not bypass access restrictions or DRM.
 
+## Latest resolver batch — awaiting staging validation
+
+The following official-player adapters and fixture tests are now implemented. They are **not counted toward the 200-TV target** until the next full staging diagnostic returns HTTP 200 with video classification:
+
+- notélé (`be:notele`)
+- TV Com (`be:tvcom`) and Boukè (`be:bouke`) via the public Freecaster player
+- ATB (`bo:atb`) and Red Uno (`bo:reduno`) via their official Dailymotion embeds
+- Real Madrid TV (`es:realmadridtv`)
+- Trece (`es:trece`)
+- Panamericana TV (`pe:panamericana`) via its official live player
+- Banat TV (`ro:banat-tv`)
+
+The nine new resolver callbacks pass the unit test suite. Their live results, region/access policy and actual playback still require staging validation.
 ## Engineering gates
 
 1. Provider redirects are manual; each destination is validated against HTTPS and the provider allowlist before it is contacted. Redirects are capped at five.
