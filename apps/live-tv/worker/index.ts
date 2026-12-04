@@ -204,8 +204,10 @@ async function openPlaybackTicket(value: string, secret: string): Promise<Playba
     const ciphertext = decodeBase64Url(ciphertextValue);
     if (iv.length !== 12 || ciphertext.length < 17) return null;
     const key = await playbackCryptoKey(secret);
-    const ivBuffer = Uint8Array.from(iv).buffer;
-    const ciphertextBuffer = Uint8Array.from(ciphertext).buffer;
+    const ivBuffer = new ArrayBuffer(iv.length);
+    new Uint8Array(ivBuffer).set(iv);
+    const ciphertextBuffer = new ArrayBuffer(ciphertext.length);
+    new Uint8Array(ciphertextBuffer).set(ciphertext);
     const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ivBuffer }, key, ciphertextBuffer);
     const parsed = JSON.parse(new TextDecoder().decode(plaintext)) as Partial<PlaybackTicket>;
     if (
