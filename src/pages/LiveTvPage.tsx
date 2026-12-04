@@ -278,8 +278,8 @@ export default function LiveTvPage() {
           {categoryNames.map((name) => {
             const Icon = CATEGORY_ICONS[name] ?? Tv2;
             const target = lineup.categories[name] ?? 0;
-            const current = lineup.categoryCounts[name] ?? 0;
-            const remaining = lineup.categoryRemaining[name] ?? Math.max(0, target - current);
+            const current = lineup.verifiedDiagnosticPass.filter((item) => item.primaryCategory === name).length;
+            const remaining = Math.max(0, target - current);
             return (
               <button
                 className={`ltv-category-card ${category === name ? "is-active" : ""}`}
