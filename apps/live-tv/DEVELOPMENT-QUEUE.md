@@ -14,7 +14,7 @@ Do not use MNM, Contact, City-Music, France Inter, Europe 1, Fun Radio, RTL/RTL 
 
 ## Priority 2 — Religion
 
-Investigate official public viewing pages for KTO, DieuTV, Glory of GOD TV, Holy Spirit TV, Enlace and Vav TV. Assadissa remains blocked after HTTP 403. Daystar, EWTN and Hope Channel Africa are external public-viewing candidates; verify direct public access, actual playback and usage terms before implementation.
+KTO passed the latest official-player staging diagnostic and is counted under Religion. Next investigate DieuTV, Glory of GOD TV, Holy Spirit TV, Enlace and Vav TV. Assadissa remains blocked after HTTP 403. Daystar, EWTN and Hope Channel Africa are external public-viewing candidates; verify direct public access, actual playback and usage terms before implementation.
 
 ## Priority 3 — Lifestyle & factual
 
@@ -22,11 +22,11 @@ Investigate QVC Japan/worldwide, RMC Life and The Pet Collective through their o
 
 ## Priority 4 — Sports
 
-RTVE Teledeporte is in the new RTVE resolver family. Next investigate L'Équipe, Equidia and A Spor. Keep Rai Sport (HTTP 404), Sport en France (HTTP 403) and TVP Sport (provider-restricted HTTP 403) blocked unless their providers restore permitted public access.
+RTVE Teledeporte is in the RTVE resolver family. A Spor passed the latest staging scan and is counted under Sports. Next investigate L'Équipe and Equidia. Keep Rai Sport (HTTP 404), Sport en France (HTTP 403) and TVP Sport (provider-restricted HTTP 403) blocked unless their providers restore permitted public access.
 
 ## Priority 5 — Kids
 
-TRT Çocuk is in the TRT resolver family. Investigate Ketnet, Gulli, Cúla4, RTÉjr, Minika Go, Minika Çocuk and NPO Zapp. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
+TRT Çocuk has passed the latest staging diagnostic and is counted under Kids. Investigate Ketnet, Gulli, Cúla4, RTÉjr, Minika Go and Minika Çocuk next; Minika streams remain to be validated separately. NPO Zapp's provider path is DRM/region constrained. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
 
 ## Priority 6 — Public affairs
 
