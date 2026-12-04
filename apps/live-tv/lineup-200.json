@@ -20,14 +20,14 @@
     "Lifestyle & factual": 15
   },
   "progress": {
-    "diagnosticVideoPass": 69,
-    "remainingToTarget": 131,
+    "diagnosticVideoPass": 70,
+    "remainingToTarget": 130,
     "playerVerified": 0,
-    "portQueue": 8,
+    "portQueue": 16,
     "reservedVideoHttp200": 5,
     "unknownMediaCandidate": 1,
-    "lastFullScan": "2026-12-04T11:07:33.475Z",
-    "workflowRun": 47321915536,
+    "lastFullScan": "2026-12-04T11:17:20.165Z",
+    "workflowRun": 47323394801,
     "checkedEnabledCatalogueEntries": 447,
     "videoHttp200IncludingReserves": 74
   },
@@ -41,7 +41,7 @@
     "Documentaries": 2,
     "Culture & education": 9,
     "Music": 1,
-    "Local & regional": 15,
+    "Local & regional": 16,
     "Public affairs": 3,
     "Religion": 1,
     "Lifestyle & factual": 0
@@ -56,7 +56,7 @@
     "Documentaries": 14,
     "Culture & education": 7,
     "Music": 11,
-    "Local & regional": 5,
+    "Local & regional": 4,
     "Public affairs": 9,
     "Religion": 11,
     "Lifestyle & factual": 15
@@ -958,6 +958,19 @@
       "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47321915536",
       "playerVerified": false,
       "rightsReviewed": false
+    },
+    {
+      "regionCode": "be",
+      "channelId": "notele",
+      "name": "notélé",
+      "primaryCategory": "Local & regional",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:17:20.165Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47323394801",
+      "playerVerified": false,
+      "rightsReviewed": false
     }
   ],
   "portQueue": [
@@ -1053,6 +1066,102 @@
       "priority": 1,
       "officialSource": "https://video.lefigaro.fr/",
       "note": "Last diagnostic returned HTTP 200 but an audio/x-mpegurl content type; confirm that the manifest actually carries video."
+    },
+    {
+      "regionCode": "be",
+      "channelId": "tvcom",
+      "name": "TV Com",
+      "primaryCategory": "Local & regional",
+      "provider": "TV Com",
+      "status": "BLOCKED",
+      "priority": 2,
+      "resolver": "/resources/lib/channels/be/tvcom:get_live_url",
+      "officialSource": "https://www.tvcom.be/direct",
+      "note": "Official Freecaster resolver returned HTTP 403 in the latest staging scan; respect provider restriction and do not retry through alternate origins."
+    },
+    {
+      "regionCode": "be",
+      "channelId": "bouke",
+      "name": "Boukè",
+      "primaryCategory": "Local & regional",
+      "provider": "Boukè",
+      "status": "BLOCKED",
+      "priority": 2,
+      "resolver": "/resources/lib/channels/be/bouke:get_live_url",
+      "officialSource": "https://www.bouke.media/direct",
+      "note": "Official Freecaster resolver returned HTTP 403 in the latest staging scan; respect provider restriction and do not retry through alternate origins."
+    },
+    {
+      "regionCode": "bo",
+      "channelId": "atb",
+      "name": "ATB",
+      "primaryCategory": "General entertainment",
+      "provider": "ATB Bolivia",
+      "status": "PORT",
+      "priority": 3,
+      "resolver": "/resources/lib/channels/bo/atb:get_live_url",
+      "officialSource": "https://www.atb.com.bo/atb-en-vivo/",
+      "note": "Official player endpoint returned HTTP 404; re-check provider's current live-player source before another implementation attempt."
+    },
+    {
+      "regionCode": "bo",
+      "channelId": "reduno",
+      "name": "Red Uno",
+      "primaryCategory": "General entertainment",
+      "provider": "Red Uno",
+      "status": "PORT",
+      "priority": 3,
+      "resolver": "/resources/lib/channels/bo/reduno:get_live_url",
+      "officialSource": "https://www.reduno.com.bo/senal-en-vivo",
+      "note": "Official page no longer exposes the expected Dailymotion embed; current page advertises an iframemultimedia player. Inspect the official player integration before adapting."
+    },
+    {
+      "regionCode": "es",
+      "channelId": "realmadridtv",
+      "name": "Realmadrid TV",
+      "primaryCategory": "Sports",
+      "provider": "Real Madrid TV",
+      "status": "PORT",
+      "priority": 3,
+      "resolver": "/resources/lib/channels/es/realmadridtv:get_live_url",
+      "officialSource": "https://www.realmadrid.com/real-madrid-tv",
+      "note": "Historical official live JSON endpoint returned HTTP 404; find a current public official live page/API before retrying."
+    },
+    {
+      "regionCode": "es",
+      "channelId": "trece",
+      "name": "Trece",
+      "primaryCategory": "Religion",
+      "provider": "Trece",
+      "status": "PORT",
+      "priority": 3,
+      "resolver": "/resources/lib/channels/es/trece:get_live_url",
+      "officialSource": "https://www.cope.es/",
+      "note": "Historical COPE streaming API returned HTTP 404; re-check Trece's current public player before retrying."
+    },
+    {
+      "regionCode": "pe",
+      "channelId": "panamericana",
+      "name": "Panamericana TV",
+      "primaryCategory": "News",
+      "provider": "Panamericana TV",
+      "status": "PORT",
+      "priority": 2,
+      "resolver": "/resources/lib/channels/pe/panamericana:get_live_url",
+      "officialSource": "https://panamericana.pe/tvenvivo",
+      "note": "Official page no longer uses the expected Iblups-only iframe; search result indicates a current geo.dailymotion.com player. Confirm actual official iframe host and video ID before allowlisting."
+    },
+    {
+      "regionCode": "ro",
+      "channelId": "banat-tv",
+      "name": "Banat TV",
+      "primaryCategory": "Local & regional",
+      "provider": "Banat TV",
+      "status": "PORT",
+      "priority": 4,
+      "resolver": "/resources/lib/channels/ro/regional:get_live_url",
+      "officialSource": "https://www.btv.ro/live",
+      "note": "Official live page no longer exposes the historical source property expected by the adapter; investigate the current player metadata."
     }
   ],
   "reserves": [
