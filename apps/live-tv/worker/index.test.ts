@@ -93,6 +93,38 @@ describe("Live TV Worker API", () => {
 });
 
 describe("Resolver adapter contracts", () => {
+  it("resolves Turkuvaz A Spor through its official player and secure stream endpoint", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "asporhd");
+    expect(channel).toBeDefined();
+    const requests: string[] = [];
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      requests.push(url.hostname);
+      if (url.hostname === "www.aspor.com.tr") {
+        return new Response(
+          '<div data-videoid="00000000-0000-0000-0000-000000000000" data-websiteid="9BBE055A-4CF6-4BC3-A675-D40E89B55B91"></div>',
+          { status: 200 },
+        );
+      }
+      if (url.hostname === "videojs.tmgrup.com.tr") {
+        return new Response(JSON.stringify({
+          success: true,
+          video: { VideoId: "00000000-0000-0000-0000-000000000000", Title: "A Spor", VideoSmilUrl: "https://cdn.example.net/aspor/unused.m3u8" },
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      expect(url.hostname).toBe("securevideotoken.tmgrup.com.tr");
+      expect(url.searchParams.get("url")).toContain("trkvz.daioncdn.net/aspor/");
+      return new Response(JSON.stringify({
+        Success: true, Url: "https://cdn.example.net/aspor/live/master.m3u8?token=fixture",
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
+      provider: "Turkuvaz Media Group",
+      url: "https://cdn.example.net/aspor/live/master.m3u8?token=fixture",
+    });
+    expect(requests).toEqual(["www.aspor.com.tr", "videojs.tmgrup.com.tr", "securevideotoken.tmgrup.com.tr"]);
+  });
+
   it("resolves KTO from the official public live-player source", async () => {
     const channel = channels.find((entry) => entry.regionCode === "fr" && entry.id === "kto");
     expect(channel).toBeDefined();
@@ -120,10 +152,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(78);
+    expect(listSupportedResolvers()).toHaveLength(79);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 78, enabledChannelsWithPortedAdapters: 193 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 79, enabledChannelsWithPortedAdapters: 202 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
