@@ -329,10 +329,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(103);
+    expect(listSupportedResolvers()).toHaveLength(105);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 103, enabledChannelsWithPortedAdapters: 231 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 105, enabledChannelsWithPortedAdapters: 233 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -1404,6 +1404,65 @@ describe("Resolver adapter contracts", () => {
         provider: channelId, url: streamUrl, headers: { Referer: pageUrl },
       });
     }
+  });
+
+  it("resolves TVM3 through its official Infomaniak HLS player", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "ch" && entry.id === "tvm3");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input, init) => {
+      const url = new URL(String(input));
+      if (url.origin === "https://www.tvm3.ch") {
+        return new Response(
+          '<iframe src="https://livevideo.infomaniak.com/iframe.php?stream=tvm3&name=html5&player=5678"></iframe>',
+          { status: 200 },
+        );
+      }
+      if (url.hostname === "livevideo.infomaniak.com") {
+        expect(url.pathname).toBe("/iframe.php");
+        expect(url.searchParams.get("stream")).toBe("tvm3");
+        expect(url.searchParams.get("player")).toBe("5678");
+        expect(new Request(String(input), init).redirect).toBe("manual");
+        return new Response(null, {
+          status: 302,
+          headers: { Location: "https://player.infomaniak.com/?channel=123&player=5678" },
+        });
+      }
+      expect(url.origin + url.pathname).toBe("https://player.infomaniak.com/playerConfig.php");
+      return Response.json({
+        data: { integrations: [{ type: "hls", url: "https://cdn.example.net/tvm3/live.m3u8" }] },
+      });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "TVM3", url: "https://cdn.example.net/tvm3/live.m3u8",
+    });
+  });
+
+  it("resolves LFM TV through its official Infomaniak player without counting it unless video-classified", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "ch" && entry.id === "lfmtv");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.origin === "https://player.infomaniak.com" && url.pathname === "/") {
+        expect(url.searchParams.get("channel")).toBe("5240");
+        expect(url.searchParams.get("player")).toBe("3391");
+        return new Response("<html>player id 3391</html>", { status: 200 });
+      }
+      if (url.hostname === "livevideo.infomaniak.com") {
+        expect(url.searchParams.get("stream")).toBe("lfmmd");
+        expect(url.searchParams.get("name")).toBe("test");
+        expect(url.searchParams.get("player")).toBe("3391");
+        return new Response(null, {
+          status: 302,
+          headers: { Location: "https://player.infomaniak.com/?channel=5240&player=3391" },
+        });
+      }
+      return Response.json({
+        data: { integrations: [{ type: "hls", url: "https://cdn.example.net/lfmtv/live.m3u8" }] },
+      });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "LFM TV", url: "https://cdn.example.net/lfmtv/live.m3u8",
+    });
   });
 
   it("resolves Sky News using its official public Brightcove live player", async () => {
