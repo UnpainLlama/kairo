@@ -42,7 +42,9 @@ At PR head `440be1eb15f85f4391d1398ec31740d446a85659`, the staging workflow chec
 | Menu routes | 6 |
 | **Total checked** | **447** |
 
-The 447-entry scan predates Nickelodeon France, which is an additional source entry and is not yet counted as player-verified or rights-cleared.\n\nThe earlier 14-entry provider-restriction inventory is superseded by the current classifier output: 24 resolver-stage HTTP 403s are explicitly labelled `provider_restricted` (BX1, 22 TVP services and ARTE). Manifest-stage 403s remain separately labelled `http_403`; they are not counted as extraction failures. The 10 Rai MP4 responses are successful HTTP 200 non-manifest responses and are deliberately not counted as HLS/DASH manifests.
+The 447-entry scan predates Nickelodeon France, which is an additional source entry and is not yet counted as player-verified or rights-cleared.
+
+The earlier 14-entry provider-restriction inventory is superseded by the current classifier output: 24 resolver-stage HTTP 403s are explicitly labelled `provider_restricted` (BX1, 22 TVP services and ARTE). Manifest-stage 403s remain separately labelled `http_403`; they are not counted as extraction failures. The 10 Rai MP4 responses are successful HTTP 200 non-manifest responses and are deliberately not counted as HLS/DASH manifests.
 
 The two remaining extraction errors are Public Sénat and TG4. The 19 other upstream HTTP errors comprise 14 Mediaset station-feed HTTP 400s, Télé-Québec and TéléPaese HTTP 404s, Rai Sport and Rai Scuola HTTP 404s, and EPT3 HTTP 401. LN24 is region-restricted and TVA requires authentication. See `DIAGNOSTICS-2026-12-04.md` for the route-by-route status inventory.
 
