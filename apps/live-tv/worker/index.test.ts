@@ -105,10 +105,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(53);
+    expect(listSupportedResolvers()).toHaveLength(58);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 53, enabledChannelsWithPortedAdapters: 58 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 58, enabledChannelsWithPortedAdapters: 136 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -173,12 +173,19 @@ describe("Resolver adapter contracts", () => {
     });
   });
 
-  it("uses ARTE's current public French HLS feed", async () => {
+  it("uses ARTE's current language-specific public player API", async () => {
     const channel = channels.find((entry) => entry.id === "arte");
     expect(channel?.options?.[0]).toBe("FR");
-    expect(await resolveChannel(channel!)).toEqual({
+    const fetchMock: typeof fetch = async (input, init) => {
+      expect(String(input)).toBe("https://api.arte.tv/api/player/v2/config/fr/LIVE");
+      expect(new Headers(init?.headers).get("authorization")).toContain("Bearer ");
+      return new Response(JSON.stringify({
+        data: { attributes: { streams: [{ url: "https://cdn.example.net/arte/fr/live.m3u8" }] } },
+      }), { status: 200, headers: { "Content-Type": "application/vnd.api+json" } });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
       provider: "ARTE",
-      url: "https://artelive.akamaized.net/hls/live/2031003/artelive_fr/master.m3u8",
+      url: "https://cdn.example.net/arte/fr/live.m3u8",
     });
   });
 
@@ -258,14 +265,17 @@ describe("Resolver adapter contracts", () => {
   });
 
 
-  it("resolves the RT Arabic live page's public stream attribute", async () => {
+  it("resolves the RT Arabic official live page on its current domain", async () => {
     const channel = channels.find((entry) => entry.id === "rt");
     expect(channel).toBeDefined();
-    const fetchMock: typeof fetch = async () => new Response(
-      '<div class="live-player__main-video main-video" data-src="https://cdn.example.net/rt/live.m3u8"></div>',
-      { status: 200, headers: { "Content-Type": "text/html" } },
-    );
-    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://rtarabic.org/live/");
+      return new Response(
+        '<div class="live-player__main-video main-video" data-src="https://cdn.example.net/rt/live.m3u8"></div>',
+        { status: 200, headers: { "Content-Type": "text/html" } },
+      );
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
       provider: "RT", url: "https://cdn.example.net/rt/live.m3u8",
     });
   });
@@ -294,7 +304,7 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input) => {
       const url = String(input);
-      if (url.includes("publicsenat.fr/direct")) {
+      if (url.includes("publicsenat.fr/live-player")) {
         return new Response('<iframe src="https://www.dailymotion.com/embed/video/x8abc12"></iframe>', {
           status: 200, headers: { "Content-Type": "text/html" },
         });
@@ -387,7 +397,7 @@ describe("Resolver adapter contracts", () => {
       CARAC1: "https://event.vedge.infomaniak.com/livecast/ik:event/manifest.m3u8",
       CARAC2: "https://onefmmd.vedge.infomaniak.com/livecast/ik:onefmmd/manifest.m3u8",
       CARAC3: "https://lfmmd.vedge.infomaniak.com/livecast/ik:lfmmd/manifest.m3u8",
-      CARAC4: "https://compack_media_1.vedge.infomaniak.com/livecast/ik:compack_media_1/manifest.m3u8",
+      CARAC4: "https://edge17.vedge.infomaniak.com/livecast/ik:compack_media_1/playlist.m3u8",
     };
     for (const [id, url] of Object.entries(expected)) {
       const channel = channels.find((entry) => entry.id === id);
@@ -416,7 +426,7 @@ describe("Resolver adapter contracts", () => {
       '<script>{"file":"https://cdn.example.net/teleticino/live.m3u8"}</script>',
       { status: 200, headers: { "Content-Type": "text/html" } },
     );
-    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
       provider: "Teleticino",
       url: "https://cdn.example.net/teleticino/live.m3u8",
     });
@@ -493,21 +503,39 @@ describe("Resolver adapter contracts", () => {
   });
 
 
-  it("resolves TéléPaese from its public static HLS fallback", async () => {
+  it("resolves TéléPaese from its current official live widget", async () => {
     const channel = channels.find((entry) => entry.id === "telepaese");
     expect(channel).toBeDefined();
-    expect(await resolveChannel(channel!)).toEqual({
+    const fetchMock: typeof fetch = async (input, init) => {
+      expect(String(input)).toBe("https://srv.webtvmanager.fr/live-stream-video-widget/viatelepaese");
+      expect(new Headers(init?.headers).get("referer")).toBe("https://tv.telepaese.media/live5/");
+      return new Response('<video><source src="https://cdn.example.net/telepaese/live.m3u8"></video>', {
+        status: 200, headers: { "Content-Type": "text/html" },
+      });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
       provider: "TéléPaese",
-      url: "https://srv.webtvmanager.fr:3970/live/viatelepaeselive.m3u8",
+      url: "https://cdn.example.net/telepaese/live.m3u8",
     });
   });
 
-  it("resolves LN24 from its public channel CDN HLS feed", async () => {
+  it("resolves LN24 from its current official player page", async () => {
     const channel = channels.find((entry) => entry.id === "ln24");
     expect(channel).toBeDefined();
-    expect(await resolveChannel(channel!)).toEqual({
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url === "https://www.ln24.be/en-direct/") {
+        return new Response('<a href="/rise-api/videoplayers/live.php?autoplay=on">LN24 en direct</a>', {
+          status: 200, headers: { "Content-Type": "text/html" },
+        });
+      }
+      return new Response('<video><source src="https://cdn.example.net/ln24/live.m3u8"></video>', {
+        status: 200, headers: { "Content-Type": "text/html" },
+      });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
       provider: "LN24",
-      url: "https://live.cdn.ln24.be/out/v1/b191621c8b9a436cad37bb36a82d2e1c/index.m3u8",
+      url: "https://cdn.example.net/ln24/live.m3u8",
     });
   });
 
@@ -620,7 +648,7 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input) => {
       const url = String(input);
-      if (url === "https://www.tg4.ie/en/player/watch-live/home") {
+      if (url === "https://www.tg4.ie/en/player/live/TG4") {
         return new Response(
           "VideoID = 6381234567891; initialize('data-account', 1234567890123); initialize('data-player', 'tg4-public');",
           { status: 200, headers: { "Content-Type": "text/html" } },
@@ -659,6 +687,160 @@ describe("Resolver adapter contracts", () => {
     );
     const payload = await response.json() as { data: { items: Array<{ status: string; httpStatus: number }> } };
     expect(payload.data.items[0]).toMatchObject({ status: "http_403", httpStatus: 403 });
+  });
+
+
+  it("ports the MPT adapter for the public channel menu and playlist data", async () => {
+    const channel = channels.find((entry) => entry.id === "MPT 1");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url === "https://play.mrt.com.mk/live") {
+        return new Response('<ul><li><a href="/live/mpt1">MPT 1</a></li></ul>', {
+          status: 200, headers: { "Content-Type": "text/html" },
+        });
+      }
+      return new Response('gxArCurrPlaylist = [[{"src":"https://cdn.example.net/mpt/mpt1/live.m3u8"}]];', {
+        status: 200, headers: { "Content-Type": "text/html" },
+      });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "MPT", url: "https://cdn.example.net/mpt/mpt1/live.m3u8",
+    });
+  });
+
+  it("ports the SNRT public channel feed resolver", async () => {
+    const channel = channels.find((entry) => entry.id === "57");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      expect(url.origin + url.pathname).toBe("https://snrtlive.atlashoster.net/api/feeds-by-category");
+      expect(url.searchParams.get("category")).toBe("3");
+      return new Response(JSON.stringify([
+        { id: 57, url: "https://cdn.example.net/snrt/alaoula/live.m3u8" },
+      ]), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "SNRT", url: "https://cdn.example.net/snrt/alaoula/live.m3u8",
+    });
+  });
+
+  it("ports ERT's public live API and prefers HLS over DASH", async () => {
+    const channel = channels.find((entry) => entry.id === "ept1");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(new URL(String(input)).searchParams.get("codename")).toBe("ept1-live");
+      return new Response(JSON.stringify({
+        MediaFiles: [{ Formats: [
+          { Url: "https://cdn.example.net/ert/live/manifest.mpd" },
+          { Url: "https://cdn.example.net/ert/live/index.m3u8" },
+        ] }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "ERT", url: "https://cdn.example.net/ert/live/index.m3u8",
+    });
+  });
+
+  it("ports TVP's public non-DRM VOD live products", async () => {
+    const channel = channels.find((entry) => entry.id === "tvpabc");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      expect(url.pathname).toBe("/api/products/399704/videos/playlist");
+      expect(url.searchParams.get("videoType")).toBe("LIVE");
+      return new Response(JSON.stringify({
+        sources: { HLS: [{ src: "https://cdn.example.net/tvp/tvpabc/live.m3u8" }] },
+        drm: {},
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "TVP", url: "https://cdn.example.net/tvp/tvpabc/live.m3u8",
+    });
+  });
+
+  it("does not extract a TVP stream that requires Widevine DRM", async () => {
+    const channel = channels.find((entry) => entry.id === "tvpabc");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(JSON.stringify({
+      sources: { DASH: [{ src: "https://cdn.example.net/tvp/protected.mpd" }] },
+      drm: { WIDEVINE: { src: "https://license.example.net/widevine" } },
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    await expect(resolveChannel(channel!, fetchMock)).rejects.toThrow(/Widevine DRM/);
+  });
+
+  it("ports Mediaset public geoIT HLS feeds", async () => {
+    const channel = channels.find((entry) => entry.id === "C5");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(JSON.stringify({
+      entries: [{
+        callSign: "C5",
+        tuningInstruction: {
+          "urn:theplatform:tv:location:any": [{
+            format: "application/x-mpegURL",
+            assetTypes: ["geoIT"],
+            publicUrls: ["https://cdn.example.net/mediaset/canale5/live.m3u8"],
+          }],
+        },
+      }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Mediaset", url: "https://cdn.example.net/mediaset/canale5/live.m3u8",
+    });
+  });
+
+  it("ports RaiPlay live JSON and its public HLS redirect document", async () => {
+    const channel = channels.find((entry) => entry.id === "rainews24");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("/dirette/rainews24.json")) {
+        return new Response(JSON.stringify({
+          video: { content_url: "https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=rai-live" },
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      expect(new URL(url).searchParams.get("output")).toBe("64");
+      return new Response("<video><![CDATA[https://cdn.example.net/rai/rainews24/live.m3u8]]></video>", {
+        status: 200, headers: { "Content-Type": "application/xml" },
+      });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "RaiPlay", url: "https://cdn.example.net/rai/rainews24/live.m3u8",
+    });
+  });
+
+  it("classifies a resolver-stage HTTP 403 as provider-restricted access, not extraction failure", async () => {
+    const enabled = channels.filter((channel) => channel.enabled);
+    const cursor = enabled.findIndex((channel) => channel.id === "bx1");
+    expect(cursor).toBeGreaterThanOrEqual(0);
+    const fetchMock: typeof fetch = async () => new Response("Forbidden", {
+      status: 403, headers: { "Content-Type": "text/plain" },
+    });
+    const response = await worker.fetch(
+      new Request("https://live-tv.test/api/live-tv/check?cursor=" + cursor + "&limit=1", {
+        headers: { Authorization: "Bearer test-token" },
+      }),
+      { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token", FETCH: fetchMock },
+    );
+    const payload = await response.json() as { data: { items: Array<{ status: string; httpStatus?: number }> } };
+    expect(payload.data.items[0]).toMatchObject({ status: "http_403", httpStatus: 403 });
+  });
+
+  it("classifies an authentication redirect as auth_required", async () => {
+    const enabled = channels.filter((channel) => channel.enabled);
+    const cursor = enabled.findIndex((channel) => channel.id === "tva");
+    expect(cursor).toBeGreaterThanOrEqual(0);
+    const fetchMock: typeof fetch = async () => {
+      throw new Error("Too many redirects: https://www.qub.ca/api/silent-auth, https://connect.qub.ca/authorize");
+    };
+    const response = await worker.fetch(
+      new Request("https://live-tv.test/api/live-tv/check?cursor=" + cursor + "&limit=1", {
+        headers: { Authorization: "Bearer test-token" },
+      }),
+      { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token", FETCH: fetchMock },
+    );
+    const payload = await response.json() as { data: { items: Array<{ status: string }> } };
+    expect(payload.data.items[0].status).toBe("auth_required");
   });
 
   it("returns null for callbacks that have not been ported", async () => {
