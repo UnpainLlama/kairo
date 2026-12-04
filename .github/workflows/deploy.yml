@@ -79,6 +79,11 @@ jobs:
       - name: Install dependencies
         run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       # Migrations are additive-only, so the previous Worker keeps working against the new schema while the deploy happens.
+      - name: Configure encrypted IPTV playback sessions
+        if: env.TARGET == 'staging'
+        run: |
+          playback_secret="$(openssl rand -hex 32)"
+          printf '%s' "$playback_secret" | npx wrangler secret put IPTV_PLAYBACK_SECRET --env "$TARGET"
       - name: Apply D1 migrations
         run: npx wrangler d1 migrations apply DB --remote --env "$TARGET"
       - name: Build for the target environment
