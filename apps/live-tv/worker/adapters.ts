@@ -695,7 +695,7 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/fr/publicsenat:get_live_url": {
     provider: "Public Sénat",
     async resolve(_channel, fetcher) {
-      const referer = "https://www.publicsenat.fr/live-player";
+      const referer = "https://www.publicsenat.fr/direct";
       const page = await providerText(referer, ["publicsenat.fr"], fetcher);
       const videoId = extractDailymotionId(page);
       if (!videoId) throw new Error("Public Sénat's current live-player page did not expose a Dailymotion video ID");
@@ -948,8 +948,8 @@ const definitions: Record<string, AdapterDefinition> = {
       const source = iframe.match(/\bsrc=["']([^"']+)["']/i)?.[1];
       if (!source) throw new Error("20 Minutes did not expose its live player iframe");
       const playerUrl = assertHttpsUrl(new URL(source, "https://www.20minutes.fr").toString(), "20 Minutes player");
-      if (!hostAllowed(playerUrl, ["20minutes.fr"])) throw new Error("20 Minutes official page embeds an external player host that requires validation: " + new URL(playerUrl).hostname);
-      const player = await providerText(playerUrl, ["20minutes.fr"], fetcher, { Referer: "https://www.20minutes.fr/tv/direct" });
+      if (!hostAllowed(playerUrl, ["20minutes.fr", "www.ultimedia.com"])) throw new Error("20 Minutes official page embeds an unapproved player host: " + new URL(playerUrl).hostname);
+      const player = await providerText(playerUrl, ["www.ultimedia.com"], fetcher, { Referer: "https://www.20minutes.fr/tv/direct" });
       const raw = extractJsonObjectAfter(player, "DtkPlayer.init(");
       const data = JSON.parse(raw) as {
         video?: { media_sources?: { live?: { src?: unknown } } };
@@ -998,8 +998,10 @@ const definitions: Record<string, AdapterDefinition> = {
       const referer = "https://play.mrt.com.mk/live";
       const page = await providerText(referer, ["play.mrt.com.mk"], fetcher);
       const anchors = [...page.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
-      const wanted = [channel.id, channel.name].map((value) => value.trim().toLowerCase());
-      const anchor = anchors.find((match) => wanted.includes(decodeHtmlText(match[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()).toLowerCase()));
+      const normalizeLabel = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const channelNumber = channel.id.match(/^MPT\s*(\d+)$/i)?.[1];
+      const wanted = new Set([channel.id, channel.name, ...(channelNumber ? [\`MRT \${channelNumber}\`, \`MRT\${channelNumber}\`] : [])].map(normalizeLabel));
+      const anchor = anchors.find((match) => wanted.has(normalizeLabel(decodeHtmlText(match[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()))));
       const href = anchor?.[1].match(/\bhref=["']([^"']+)["']/i)?.[1];
       if (!href) throw new Error("MPT did not list channel " + channel.id + " on its official live page");
       const playerUrl = new URL(decodeHtmlText(href), referer).toString();
@@ -1082,6 +1084,9 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/it/mediaset:get_live_url": {
     provider: "Mediaset",
     async resolve(channel, fetcher) {
+      const endpoint = new URL("https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-stations");
+      endpoint.searchParams.set("bycallsign", "");
+      endpoint.searchParams.set("range", "1-1000");
       const data = await providerJson<{
         entries?: Array<{
           callSign?: string;
@@ -1091,7 +1096,7 @@ const definitions: Record<string, AdapterDefinition> = {
             publicUrls?: unknown[];
           }> };
         }>;
-      }>("https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-stations", ["feed.entertainment.tv.theplatform.eu"], fetcher);
+      }>(endpoint.toString(), ["feed.entertainment.tv.theplatform.eu"], fetcher);
       const item = data.entries?.find((entry) => entry.callSign === channel.id);
       const sources = item?.tuningInstruction?.["urn:theplatform:tv:location:any"] ?? [];
       const source = sources.find((entry) => entry.format === "application/x-mpegURL" && entry.assetTypes?.includes("geoIT"));
