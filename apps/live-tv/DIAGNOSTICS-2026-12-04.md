@@ -250,3 +250,27 @@ Workflow: [Deploy KAIRO Live TV Worker run 47329855744](https://github.com/Unpai
 Both Live TV Worker and Kairo root Worker verification passed. The dedicated Worker deployment, root Worker deployment with the Live TV Service Binding, additive staging migrations, both health checks, all 447 diagnostics, report publication and temporary diagnostics-token cleanup completed successfully. The full report artifact is attached to the workflow run.
 
 This snapshot supersedes the 11:35:14 UTC section above for current staging status.
+
+
+
+## Latest staging snapshot — 2026-12-04 12:19:14 UTC
+
+Commit: `7b3d3eac2e9f6fbd42c4fe83083324753344b81f`  
+Workflow: [Deploy KAIRO Live TV Worker run 47332598949](https://github.com/UnpainLlama/kairo/actions/runs/47332598949)
+
+- Checked: **447 / 447 enabled entries**.
+- Video-classified HTTP 200 results: **80** — 70 HLS/DASH video manifests plus 10 Rai MP4 responses.
+- Category-assigned TV diagnostic passes: **79 / 200**; **121** remain.
+- Unassigned video reserve: **RT** (`wo:rt`).
+- Ambiguous-media candidate: Figaro TV (`fr:figarotv`), HTTP 200 with `audio/x-mpegurl`; excluded until video content is confirmed.
+- Recovered passes: KTO (`fr:kto`) and TRT Çocuk (`tr:trtcocuk`) returned video-classified HLS HTTP 200 again and are restored to the category-assigned count.
+- Confirmed current passes also include 24 TV (`tr:24tv`), 360 TV (`tr:360tv`), TV 8 (`tr:tv8`), TV7 Colmar (`fr:tv7colmar`), CARAC1–4 and LRT PLIUS (`lt:LTV2`).
+- Current restrictions/failures: LRT TELEVIZIJA (`lt:LTV1`) and TRT 2 (`tr:trt2`) returned HTTP 403. QVC US (`wo:qvc`) and QVC Japan (`jp:qvc`) returned HTTP 418. CCTV-1 and CCTV-13 still do not expose the expected HLS URL in the official API payload. These are not counted; do not bypass provider restrictions.
+- TV8 International (`tr:tv8int`) remains unverified and is not mapped to the domestic TV 8 stream.
+- Resolver coverage: **98 callbacks**, with adapters for **223 enabled catalogue entries**. Adapter coverage is not channel availability.
+- Player-verified channels: **0**. Manifest checks do not establish actual browser playback or redistribution rights.
+- Audio/radio services excluded from TV discovery: **17**.
+
+Live TV Worker verification passed. Dedicated Worker deployment, temporary diagnostics token setup, root Worker verification, staging migrations, root Worker deployment with the Live TV Service Binding, both health checks, all 447 diagnostics, artifact publication and temporary diagnostics credential cleanup completed successfully.
+
+This snapshot supersedes the 12:00:51 UTC section above for current staging status.
