@@ -902,7 +902,7 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input) => {
       const url = String(input);
-      if (url.includes("boliviatv.bo")) {
+      if (new URL(url).hostname === "www.boliviatv.bo") {
         return new Response('<iframe src="https://www.dailymotion.com/embed/video/x9bolivia"></iframe>', { status: 200 });
       }
       expect(new URL(url).hostname).toBe("www.dailymotion.com");
@@ -919,7 +919,7 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input) => {
       const url = String(input);
-      if (url.includes("nessma.tv")) {
+      if (new URL(url).hostname === "www.nessma.tv") {
         return new Response('<iframe src="https://www.dailymotion.com/embed/video/x9nessma"></iframe>', { status: 200 });
       }
       expect(new URL(url).searchParams.get("embedder")).toBe("www.nessma.tv");
