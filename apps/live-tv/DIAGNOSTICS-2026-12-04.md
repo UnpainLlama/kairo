@@ -205,3 +205,26 @@ Workflow: [Deploy KAIRO Live TV Worker run 47325116921](https://github.com/Unpai
 The staging workflow completed dedicated Worker and root service-binding deployments, both health checks, all 447 bounded route diagnostics, report artifact publication and temporary diagnostics-token cleanup. Artifact: `kairo-live-tv-catalogue-check`.
 
 This snapshot supersedes the 11:17:20 UTC scan above for current counts.
+
+
+## Latest staging snapshot — 2026-12-04 11:35:14 UTC
+
+Commit: `b96f5c04463bdcc6ee5a8c865c7d9fba1074be3d`
+Workflow: [Deploy KAIRO Live TV Worker run 47326064457](https://github.com/UnpainLlama/kairo/actions/runs/47326064457)
+
+- Checked: 447 / 447 enabled entries.
+- Video-classified HTTP 200 results: 76 (66 HLS/DASH manifests and 10 Rai MP4).
+- Ambiguous HTTP 200 candidate: 1 (Figaro TV, `audio/x-mpegurl`); excluded.
+- Unassigned TV reserves: 5 (CARAC1–4 and RT).
+- Category-assigned TV diagnostic passes: 71 / 200; 129 remain.
+- Latest new passes: KTO and Die Neue Zeit.
+- Provider HTTP 403: TV Com, Boukè and LRT PLIUS; keep restricted feeds blocked.
+- Provider HTTP 500: TV7 Colmar; keep PORT until a current video HTTP 200.
+- Alpen-Welle returned HTTP 404; do not count.
+- Real-player verified: 0; broadcaster rights/access review remains separate.
+- Audio-only services remain excluded from TV discovery and target counts.
+- Resolver adapter coverage: 92 supported callbacks across 215 enabled catalogue entries.
+
+The workflow completed dedicated Worker deployment, root Worker deployment with service binding, health checks, all 447 diagnostics, artifact publication and temporary diagnostics credential cleanup. Artifact `kairo-live-tv-catalogue-check` is attached to the run.
+
+This snapshot supersedes the 11:27:59 UTC scan above for current staging status.
