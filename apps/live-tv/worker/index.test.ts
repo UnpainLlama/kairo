@@ -310,11 +310,9 @@ describe("Resolver adapter contracts", () => {
         });
       }
       if (url === "https://www.dailymotion.com/user/publicsenat/live") {
-        const response = new Response("<main>Public Sénat en direct</main>", {
+        return new Response('<a href="/video/xkxbzc">Public Sénat en direct</a>', {
           status: 200, headers: { "Content-Type": "text/html" },
         });
-        Object.defineProperty(response, "url", { value: "https://www.dailymotion.com/video/xkxbzc" });
-        return response;
       }
       expect(url).toContain("/player/metadata/video/xkxbzc");
       return new Response(JSON.stringify({
