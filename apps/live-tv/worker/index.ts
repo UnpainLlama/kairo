@@ -4,6 +4,7 @@ import { getAdapter, listSupportedResolvers, resolveChannel, safeStreamUrl } fro
 interface Env {
   APP_ENV?: string;
   LIVE_TV_DIAGNOSTICS_TOKEN?: string;
+  LIVE_TV_PLAYBACK_SECRET?: string;
   FETCH?: typeof fetch;
 }
 
@@ -150,6 +151,285 @@ async function checkStream(
   if (isHls) return { status: "http_200_manifest", httpStatus: 200, contentType, manifestType: "hls", streamHost, mediaKind };
   if (isDash) return { status: "http_200_manifest", httpStatus: 200, contentType, manifestType: "dash", streamHost, mediaKind };
   return { status: "http_200_non_manifest", httpStatus: 200, contentType, streamHost, mediaKind };
+}
+
+
+type PlaybackFormat = "hls" | "mp4";
+type PlaybackTicket = {
+  url: string;
+  headers: Record<string, string>;
+  expiresAt: number;
+  regionCode: string;
+  channelId: string;
+};
+
+const PLAYBACK_TTL_MS = 4 * 60 * 60 * 1000;
+
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeBase64Url(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+async function playbackCryptoKey(secret: string): Promise<CryptoKey> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
+async function sealPlaybackTicket(ticket: PlaybackTicket, secret: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await playbackCryptoKey(secret);
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(JSON.stringify(ticket)),
+  );
+  return encodeBase64Url(iv) + "." + encodeBase64Url(new Uint8Array(ciphertext));
+}
+
+async function openPlaybackTicket(value: string, secret: string): Promise<PlaybackTicket | null> {
+  try {
+    if (value.length > 16000) return null;
+    const [ivValue, ciphertextValue, extra] = value.split(".");
+    if (!ivValue || !ciphertextValue || extra !== undefined) return null;
+    const iv = decodeBase64Url(ivValue);
+    const ciphertext = decodeBase64Url(ciphertextValue);
+    if (iv.length !== 12 || ciphertext.length < 17) return null;
+    const key = await playbackCryptoKey(secret);
+    const ivBuffer = new ArrayBuffer(iv.length);
+    new Uint8Array(ivBuffer).set(iv);
+    const ciphertextBuffer = new ArrayBuffer(ciphertext.length);
+    new Uint8Array(ciphertextBuffer).set(ciphertext);
+    const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ivBuffer }, key, ciphertextBuffer);
+    const parsed = JSON.parse(new TextDecoder().decode(plaintext)) as Partial<PlaybackTicket>;
+    if (
+      typeof parsed.url !== "string" ||
+      typeof parsed.expiresAt !== "number" ||
+      typeof parsed.regionCode !== "string" ||
+      typeof parsed.channelId !== "string" ||
+      !parsed.headers ||
+      typeof parsed.headers !== "object" ||
+      Array.isArray(parsed.headers)
+    ) return null;
+    return parsed as PlaybackTicket;
+  } catch {
+    return null;
+  }
+}
+
+function playbackRequestHeaders(source: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = {};
+  for (const [name, value] of Object.entries(source)) {
+    const key = name.toLowerCase();
+    if (key === "referer" || key === "user-agent" || key === "accept") headers[name] = value;
+  }
+  return headers;
+}
+
+async function fetchPlaybackUpstream(
+  sourceUrl: string,
+  sourceHeaders: Record<string, string>,
+  fetcher: typeof fetch,
+  method: "GET" | "HEAD" = "GET",
+  range?: string,
+): Promise<{ response: Response; finalUrl: string }> {
+  let currentUrl = safeStreamUrl(sourceUrl);
+  for (let hop = 0; hop <= 5; hop += 1) {
+    const headers = new Headers(sourceHeaders);
+    headers.set("Accept", "application/vnd.apple.mpegurl,application/x-mpegURL,video/mp4,*/*");
+    if (range) headers.set("Range", range);
+    const response = await fetcher(currentUrl, { method, headers, redirect: "manual" });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error("Stream redirect did not include a Location header");
+      if (hop === 5) throw new Error("Stream exceeded the maximum of five redirects");
+      currentUrl = safeStreamUrl(new URL(location, currentUrl).toString());
+      continue;
+    }
+    const finalUrl = response.url ? safeStreamUrl(response.url) : currentUrl;
+    return { response, finalUrl };
+  }
+  throw new Error("Stream exceeded the maximum of five redirects");
+}
+
+async function classifyPlaybackStream(
+  url: string,
+  headers: Record<string, string>,
+  fetcher: typeof fetch,
+): Promise<{ url: string; format: PlaybackFormat }> {
+  let probe = await fetchPlaybackUpstream(url, headers, fetcher, "GET", "bytes=0-8191");
+  if (probe.response.status === 405 || probe.response.status === 416) {
+    probe = await fetchPlaybackUpstream(url, headers, fetcher);
+  }
+  const { response, finalUrl } = probe;
+  if (response.status === 401) throw new Error("PLAYBACK_AUTH_REQUIRED");
+  if (response.status === 403) throw new Error("PLAYBACK_PROVIDER_RESTRICTED");
+  if (response.status !== 200 && response.status !== 206) throw new Error("PLAYBACK_UPSTREAM_HTTP_" + response.status);
+
+  const contentType = response.headers.get("content-type") ?? "";
+  const prefix = (await readPrefix(response, 8192)).trimStart();
+  const pathname = new URL(finalUrl).pathname.toLowerCase();
+  if (/^audio\//i.test(contentType)) throw new Error("PLAYBACK_AUDIO_NOT_SUPPORTED");
+  if (prefix.startsWith("#EXTM3U") || /mpegurl/i.test(contentType) || /\.m3u8?$/i.test(pathname)) {
+    return { url: finalUrl, format: "hls" };
+  }
+  if (/<MPD[\s>]/i.test(prefix) || /dash\+xml/i.test(contentType) || /\.mpd$/i.test(pathname)) {
+    throw new Error("PLAYBACK_DASH_UNSUPPORTED");
+  }
+  if (/^video\/(?:mp4|quicktime|x-m4v)/i.test(contentType) || /\.(?:mp4|m4v|mov)$/i.test(pathname)) {
+    return { url: finalUrl, format: "mp4" };
+  }
+  throw new Error("PLAYBACK_FORMAT_UNSUPPORTED");
+}
+
+async function rewriteHlsManifest(
+  manifest: string,
+  manifestUrl: string,
+  ticket: PlaybackTicket,
+  secret: string,
+): Promise<string> {
+  const rewriteUri = async (value: string): Promise<string> => {
+    if (!value || /^(?:data:|skd:|urn:)/i.test(value)) return value;
+    const target = safeStreamUrl(new URL(value, manifestUrl).toString());
+    const resourceTicket = await sealPlaybackTicket({ ...ticket, url: target }, secret);
+    return "/api/live-tv/playback/resource/" + resourceTicket;
+  };
+
+  const lines = manifest.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line.trim()) continue;
+    if (!line.trimStart().startsWith("#")) {
+      lines[index] = await rewriteUri(line.trim());
+      continue;
+    }
+
+    const matches = [...line.matchAll(/URI=(["'])(.*?)\1/g)];
+    if (!matches.length) continue;
+    let rewritten = line;
+    for (const match of matches) {
+      const original = match[2];
+      const replacement = await rewriteUri(original);
+      rewritten = rewritten.replace(match[0], "URI=" + match[1] + replacement + match[1]);
+    }
+    lines[index] = rewritten;
+  }
+  return lines.join("\n");
+}
+
+function playbackErrorFromResolver(error: unknown): Response {
+  const message = error instanceof Error ? error.message : "";
+  if (/PLAYBACK_AUTH_REQUIRED|HTTP 401|authentication required|login required/i.test(message)) {
+    return fail(403, "PLAYBACK_AUTH_REQUIRED", "This broadcaster requires an authenticated session and is not available for public playback.");
+  }
+  if (/PLAYBACK_PROVIDER_RESTRICTED|HTTP 403|DRM|protected stream|provider-restricted/i.test(message)) {
+    return fail(403, "PLAYBACK_PROVIDER_RESTRICTED", "The broadcaster restricts this stream from this request. Kairo will not bypass that restriction.");
+  }
+  if (/PLAYBACK_DASH_UNSUPPORTED/i.test(message)) {
+    return fail(415, "PLAYBACK_FORMAT_UNSUPPORTED", "This channel currently uses a stream format not supported by the Kairo player.");
+  }
+  if (/PLAYBACK_AUDIO_NOT_SUPPORTED/i.test(message)) {
+    return fail(415, "PLAYBACK_AUDIO_NOT_SUPPORTED", "This is an audio-only stream and cannot be played as a television channel.");
+  }
+  if (/PLAYBACK_FORMAT_UNSUPPORTED/i.test(message)) {
+    return fail(415, "PLAYBACK_FORMAT_UNSUPPORTED", "The broadcaster did not return a supported public video stream.");
+  }
+  return fail(502, "PLAYBACK_RESOLVE_FAILED", "The broadcaster stream could not be prepared. It may be offline or unavailable.");
+}
+
+async function proxyPlaybackResource(
+  request: Request,
+  ticket: PlaybackTicket,
+  secret: string,
+  fetcher: typeof fetch,
+): Promise<Response> {
+  if (ticket.expiresAt <= Date.now()) return fail(410, "PLAYBACK_SESSION_EXPIRED", "This playback session has expired. Start the channel again.");
+  let range: string | undefined;
+  const requestedRange = request.headers.get("Range");
+  if (requestedRange) {
+    if (!/^bytes=\d*-\d*$/.test(requestedRange) || requestedRange.length > 80) {
+      return fail(416, "INVALID_RANGE", "The requested media range is invalid.");
+    }
+    range = requestedRange;
+  }
+
+  let upstream: { response: Response; finalUrl: string };
+  try {
+    upstream = await fetchPlaybackUpstream(
+      ticket.url,
+      playbackRequestHeaders(ticket.headers),
+      fetcher,
+      request.method === "HEAD" ? "HEAD" : "GET",
+      range,
+    );
+  } catch {
+    return fail(502, "PLAYBACK_UPSTREAM_FAILED", "The broadcaster stream could not be reached.");
+  }
+
+  const upstreamResponse = upstream.response;
+  if (upstreamResponse.status === 401) return fail(403, "PLAYBACK_AUTH_REQUIRED", "This broadcaster requires an authenticated session.");
+  if (upstreamResponse.status === 403) return fail(403, "PLAYBACK_PROVIDER_RESTRICTED", "The broadcaster restricted this stream. Kairo will not bypass that restriction.");
+  if (upstreamResponse.status !== 200 && upstreamResponse.status !== 206) {
+    return fail(upstreamResponse.status >= 400 ? upstreamResponse.status : 502, "PLAYBACK_UPSTREAM_HTTP_ERROR", "The broadcaster did not return playable media.");
+  }
+
+  const contentType = upstreamResponse.headers.get("content-type") ?? "application/octet-stream";
+  const pathname = new URL(upstream.finalUrl).pathname.toLowerCase();
+  let isManifest = /mpegurl/i.test(contentType) || /\.m3u8?$/i.test(pathname);
+  if (!isManifest && request.method !== "HEAD" && upstreamResponse.body) {
+    try {
+      const prefix = (await readPrefix(upstreamResponse.clone(), 8192)).trimStart();
+      isManifest = prefix.startsWith("#EXTM3U");
+    } catch {
+      isManifest = false;
+    }
+  }
+
+  if (isManifest) {
+    if (request.method === "HEAD") {
+      return new Response(null, { status: upstreamResponse.status, headers: {
+        "Content-Type": "application/vnd.apple.mpegurl",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      } });
+    }
+    let manifest: string;
+    try {
+      manifest = await upstreamResponse.text();
+      if (manifest.length > 1_000_000) return fail(502, "PLAYBACK_MANIFEST_TOO_LARGE", "The broadcaster playlist exceeds the supported size.");
+      manifest = await rewriteHlsManifest(manifest, upstream.finalUrl, ticket, secret);
+    } catch {
+      return fail(502, "PLAYBACK_MANIFEST_INVALID", "The broadcaster playlist could not be prepared for playback.");
+    }
+    return new Response(manifest, { status: 200, headers: {
+      "Content-Type": "application/vnd.apple.mpegurl; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+    } });
+  }
+
+  const headers = new Headers();
+  headers.set("Content-Type", contentType);
+  for (const name of ["content-length", "content-range", "accept-ranges", "etag", "last-modified"]) {
+    const value = upstreamResponse.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  headers.set("Cache-Control", "private, max-age=30");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  return new Response(request.method === "HEAD" ? null : upstreamResponse.body, {
+    status: upstreamResponse.status,
+    headers,
+  });
 }
 
 async function checkChannel(channel: (typeof channels)[number], fetcher: typeof fetch): Promise<CheckResult> {
@@ -304,6 +584,66 @@ export default {
         resolver, channelCount, supported: Boolean(getAdapter(resolver)), provider: getAdapter(resolver)?.provider ?? null,
       }));
       return json({ success: true, data: { supported: items, inventory: allResolvers }, meta: { supportedCallbacks: items.length, resolverCallbacks: allResolvers.length } });
+    }
+
+
+    if (url.pathname === "/api/live-tv/playback/session" && request.method === "POST") {
+      const secret = env.LIVE_TV_PLAYBACK_SECRET?.trim();
+      if (!secret) return fail(503, "PLAYBACK_NOT_CONFIGURED", "Live TV playback has not been configured on this Worker.");
+      let body: { regionCode?: unknown; channelId?: unknown };
+      try {
+        body = await request.json() as { regionCode?: unknown; channelId?: unknown };
+      } catch {
+        return fail(400, "INVALID_PLAYBACK_REQUEST", "A region code and channel ID are required.");
+      }
+      if (typeof body.regionCode !== "string" || typeof body.channelId !== "string" || body.regionCode.length > 8 || body.channelId.length > 120) {
+        return fail(400, "INVALID_PLAYBACK_REQUEST", "A valid region code and channel ID are required.");
+      }
+      const regionCode = body.regionCode.toLowerCase();
+      const channel = televisionChannels.find((item) =>
+        item.enabled && item.regionCode === regionCode && item.id === body.channelId,
+      );
+      if (!channel) return fail(404, "CHANNEL_NOT_FOUND", "This enabled television channel was not found.");
+      if (!channel.resolver || !getAdapter(channel.resolver)) {
+        return fail(409, "CHANNEL_NOT_READY", "This channel does not have a playback adapter yet.");
+      }
+
+      try {
+        const resolved = await resolveChannel(channel, fetcher);
+        if (!resolved) return fail(409, "CHANNEL_NOT_READY", "This channel does not have a playback adapter yet.");
+        const resolvedUrl = safeStreamUrl(resolved.url);
+        const headers = playbackRequestHeaders(resolved.headers);
+        const stream = await classifyPlaybackStream(resolvedUrl, headers, fetcher);
+        const expiresAt = Date.now() + PLAYBACK_TTL_MS;
+        const ticket: PlaybackTicket = {
+          url: stream.url,
+          headers,
+          expiresAt,
+          regionCode: channel.regionCode,
+          channelId: channel.id,
+        };
+        const token = await sealPlaybackTicket(ticket, secret);
+        return json({
+          success: true,
+          data: {
+            url: "/api/live-tv/playback/resource/" + token,
+            format: stream.format,
+            expiresAt,
+            channel: { regionCode: channel.regionCode, id: channel.id, name: channel.name },
+          },
+        });
+      } catch (error) {
+        return playbackErrorFromResolver(error);
+      }
+    }
+
+    const playbackMatch = url.pathname.match(/^\/api\/live-tv\/playback\/resource\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/);
+    if (playbackMatch && (request.method === "GET" || request.method === "HEAD")) {
+      const secret = env.LIVE_TV_PLAYBACK_SECRET?.trim();
+      if (!secret) return fail(503, "PLAYBACK_NOT_CONFIGURED", "Live TV playback is not configured.");
+      const ticket = await openPlaybackTicket(playbackMatch[1], secret);
+      if (!ticket) return fail(404, "PLAYBACK_RESOURCE_NOT_FOUND", "This playback resource is invalid.");
+      return proxyPlaybackResource(request, ticket, secret, fetcher);
     }
 
     if (url.pathname === "/api/live-tv/check" && request.method === "GET") {
