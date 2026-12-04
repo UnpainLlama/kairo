@@ -1308,6 +1308,76 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "SRG SSR", url: requireStreamUrl(manifest.toString(), "SRG SSR") };
     },
   },
+  "/resources/lib/channels/tr/dogus:get_live_url": {
+    provider: "Doğuş TV",
+    async resolve(channel, fetcher) {
+      const pageConfig: Record<string, { url: string; kind: "daion" | "live" }> = {
+        dmax: { url: "https://www.dmax.com.tr/canli-izle", kind: "daion" },
+        tlc: { url: "https://www.tlctv.com.tr/canli-izle", kind: "daion" },
+        eurostar: { url: "https://www.eurostartv.com.tr/canli-izle", kind: "live" },
+      };
+      const config = pageConfig[channel.id];
+      if (!config) throw new Error("Doğuş channel is not in the public HLS allowlist");
+      const pageHost = new URL(config.url).hostname;
+      const page = await providerText(config.url, [pageHost], fetcher);
+      let raw: string | undefined;
+      if (config.kind === "daion") {
+        raw = page.match(/daionUrl\s*:\s*['"]([^'"]+)['"]/i)?.[1];
+        if (raw) {
+          const parsed = new URL(raw);
+          if (parsed.protocol !== "https:") throw new Error("Doğuş source is not HTTPS");
+          parsed.hostname = parsed.hostname.replace("dogus", "dogus-live");
+          raw = parsed.toString();
+        }
+      } else {
+        raw = page.match(/var\s+liveUrl\s*=\s*['"]([^'"]+)['"]/i)?.[1];
+      }
+      return { provider: "Doğuş TV", url: requireStreamUrl(decodeHtmlText(raw ?? ""), "Doğuş TV") };
+    },
+  },
+  "/resources/lib/channels/tr/cinergroup:get_live_url": {
+    provider: "Ciner Group",
+    async resolve(channel, fetcher) {
+      const pages: Record<string, { url: string; kind: "script" | "htplay" | "htplay_video" }> = {
+        bloomberght: { url: "https://www.bloomberght.com/tv", kind: "script" },
+        haberturk: { url: "https://www.haberturk.com/canliyayin", kind: "script" },
+        showtv: { url: "https://www.showtv.com.tr/canli-yayin", kind: "htplay" },
+        showturk: { url: "https://www.showturk.com.tr/canli-yayin", kind: "htplay_video" },
+      };
+      const config = pages[channel.id];
+      if (!config) throw new Error("Ciner Group channel is not in the public HLS allowlist");
+      const page = await providerText(config.url, [new URL(config.url).hostname], fetcher);
+      let streamUrl: string | undefined;
+      if (config.kind === "script") {
+        streamUrl = page.match(/var\s+videoUrl\s*=\s*["']([^"']+)["']/i)?.[1];
+      } else if (config.kind === "htplay") {
+        const payloadText = page.match(/class=["'][^"']*htplay[^"']*["'][^>]*data-ht=["']([^"']+)["']/i)?.[1];
+        if (payloadText) {
+          const payload = JSON.parse(decodeHtmlText(payloadText)) as { ht_stream_m3u8?: unknown };
+          if (typeof payload.ht_stream_m3u8 === "string") streamUrl = payload.ht_stream_m3u8;
+        }
+      } else {
+        const payloadText = page.match(/class=["'][^"']*htplay_video[^"']*["'][^>]*data-ht=["']([^"']+)["']/i)?.[1];
+        if (payloadText) {
+          const payload = JSON.parse(decodeHtmlText(payloadText)) as { ht_stream_m3u8?: unknown };
+          if (typeof payload.ht_stream_m3u8 === "string") streamUrl = payload.ht_stream_m3u8;
+        }
+      }
+      return { provider: "Ciner Group", url: requireStreamUrl(decodeHtmlText(streamUrl ?? ""), "Ciner Group") };
+    },
+  },
+  "/resources/lib/channels/tr/kanal7:get_live_url": {
+    provider: "Kanal 7",
+    async resolve(channel, fetcher) {
+      if (!["kanal7", "kanal7avrupa"].includes(channel.id)) {
+        throw new Error("Kanal 7 channel ID is not supported");
+      }
+      const page = await providerText("https://www.kanal7.com/canli-izle", ["kanal7.com"], fetcher);
+      const matches = [...page.matchAll(/['"]video-source['"]\s*,\s*['"]([^'"]+)['"]/g)];
+      const index = channel.id === "kanal7avrupa" ? 1 : 0;
+      return { provider: "Kanal 7", url: requireStreamUrl(decodeHtmlText(matches[index]?.[1] ?? ""), "Kanal 7") };
+    },
+  },
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {

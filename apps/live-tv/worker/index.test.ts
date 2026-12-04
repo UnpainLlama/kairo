@@ -1016,6 +1016,34 @@ describe("Resolver adapter contracts", () => {
     expect(data.data.items[0]).toMatchObject({ status: "not_ported", mediaKind: "audio" });
   });
 
+  it("resolves DMAX through the official Doğuş live HLS page", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "dmax");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response("daionUrl : 'https://dogus.ercdn.net/dmax/index.m3u8?token=fixture'", { status: 200 });
+    const stream = await resolveChannel(channel!, fetchMock);
+    expect(stream?.provider).toBe("Doğuş TV");
+    expect(new URL(stream!.url).hostname).toBe("dogus-live.ercdn.net");
+  });
+  it("resolves Bloomberg HT through the official Ciner live page", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "bloomberght");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response('var videoUrl = "https://cdn.example.net/bloomberght/live.m3u8";', { status: 200 });
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Ciner Group", url: "https://cdn.example.net/bloomberght/live.m3u8",
+    });
+  });
+  it("resolves Kanal 7 Avrupa through its official live source list", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "kanal7avrupa");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async () => new Response(
+      "'video-source','https://cdn.example.net/kanal7/main.m3u8','video-source','https://cdn.example.net/kanal7/europe.m3u8'",
+      { status: 200 },
+    );
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Kanal 7", url: "https://cdn.example.net/kanal7/europe.m3u8",
+    });
+  });
+
   it("ports TRT's HLS URL family for catalogue TV IDs", async () => {
     const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "trt1");
     expect(channel).toBeDefined();
