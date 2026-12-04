@@ -329,10 +329,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(98);
+    expect(listSupportedResolvers()).toHaveLength(101);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 98, enabledChannelsWithPortedAdapters: 223 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 101, enabledChannelsWithPortedAdapters: 226 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -1332,6 +1332,57 @@ describe("Resolver adapter contracts", () => {
     });
   });
 
+  it("resolves CNN Türk from its official live page contentUrl", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "cnnturk");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://www.cnnturk.com/canli-yayin");
+      return new Response(
+        '{"contentUrl":"https://cdn.dogannet.tv/cnnturk/live.m3u8"}',
+        { status: 200 },
+      );
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "CNN Türk", url: "https://live.duhnet.tv/cnnturk/live.m3u8",
+    });
+  });
+
+  it("resolves Teve2 from its official live page contentUrl", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "teve2");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://www.teve2.com.tr/canli-yayin");
+      return new Response(
+        '{"contentUrl":"https://cdn.example.net/teve2/live.m3u8"}',
+        { status: 200 },
+      );
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Teve2", url: "https://cdn.example.net/teve2/live.m3u8",
+    });
+  });
+
+  it("resolves Haber Global through its official Dailymotion live embed", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "haberglobal");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.origin === "https://haberglobal.com") {
+        expect(url.pathname).toBe("/canli-yayin");
+        return new Response('<div data-video="x9haber01"></div>', { status: 200 });
+      }
+      expect(url.origin).toBe("https://www.dailymotion.com");
+      expect(url.pathname).toBe("/player/metadata/video/x9haber01");
+      expect(url.searchParams.get("embedder")).toBe("haberglobal.com");
+      return Response.json({
+        qualities: { auto: [{ url: "https://cdn.example.net/haberglobal/live.m3u8" }] },
+      }, { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "Haber Global", url: "https://cdn.example.net/haberglobal/live.m3u8",
+    });
+  });
+
   it("resolves 24 TV from its official live HLS player", async () => {
     const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "24tv");
     expect(channel).toBeDefined();
@@ -1491,4 +1542,80 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     expect(await resolveChannel(channel!)).toBeNull();
   });
+
+
+describe("Live TV public playback sessions", () => {
+  it("requires the encrypted playback secret before preparing streams", async () => {
+    const response = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "wo", channelId: "arirang" }),
+    }), {});
+    expect(response.status).toBe(503);
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("PLAYBACK_NOT_CONFIGURED");
+  });
+
+  it("creates an encrypted HLS session and rewrites segment and key references", async () => {
+    const manifest = [
+      "#EXTM3U",
+      "#EXT-X-VERSION:3",
+      '#EXT-X-KEY:METHOD=AES-128,URI="live-key.bin"',
+      "#EXTINF:6.0,",
+      "segment-001.ts",
+      "#EXT-X-ENDLIST",
+    ].join("\n");
+    const fetchMock: typeof fetch = async () => new Response(manifest, {
+      status: 200,
+      headers: { "Content-Type": "application/vnd.apple.mpegurl" },
+    });
+    const env = { LIVE_TV_PLAYBACK_SECRET: "test-playback-secret", FETCH: fetchMock };
+    const sessionResponse = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "wo", channelId: "arirang" }),
+    }), env);
+    expect(sessionResponse.status).toBe(200);
+    const payload = await sessionResponse.json() as {
+      success: boolean;
+      data?: { url: string; format: string; expiresAt: number };
+    };
+    expect(payload.success).toBe(true);
+    expect(payload.data?.format).toBe("hls");
+    expect(payload.data?.url.startsWith("/api/live-tv/playback/resource/")).toBe(true);
+    expect(JSON.stringify(payload.data)).not.toContain("akamaized");
+
+    const resourceUrl = new URL(payload.data!.url, "https://live-tv.test");
+    const resourceResponse = await worker.fetch(new Request(resourceUrl), env);
+    expect(resourceResponse.status).toBe(200);
+    expect(resourceResponse.headers.get("content-type")).toContain("application/vnd.apple.mpegurl");
+    const rewritten = await resourceResponse.text();
+    expect(rewritten).toContain("#EXTM3U");
+    expect(rewritten).toContain("/api/live-tv/playback/resource/");
+    expect(rewritten).not.toContain("segment-001.ts");
+    expect(rewritten).not.toContain("live-key.bin");
+    expect(rewritten).not.toContain("akamaized");
+  });
+
+  it("keeps provider-restricted streams blocked instead of bypassing the response", async () => {
+    const fetchMock: typeof fetch = async () => new Response("restricted", { status: 403 });
+    const response = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "wo", channelId: "arirang" }),
+    }), { LIVE_TV_PLAYBACK_SECRET: "test-playback-secret", FETCH: fetchMock });
+    expect(response.status).toBe(403);
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("PLAYBACK_PROVIDER_RESTRICTED");
+  });
+
+  it("does not create playback sessions for radio entries", async () => {
+    const response = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "be", channelId: "mnm" }),
+    }), { LIVE_TV_PLAYBACK_SECRET: "test-playback-secret" });
+    expect(response.status).toBe(404);
+  });
+});
 });

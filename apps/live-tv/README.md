@@ -4,7 +4,7 @@ This is a dedicated Cloudflare Worker inside the Kairo repository. Kairo's root 
 
 ## Route inventory
 
-The pinned route map contains 491 entries across 31 regions: 447 enabled and 44 disabled. Of the enabled entries, 441 are direct resolver callbacks and six are menu/category routes. The inventory preserves the original resolver callback identifier so unported routes remain visible and can be prioritised. The Worker currently implements 96 resolver callbacks covering 220 enabled catalogue entries. The latest completed 4 December 2026 staging scan (run 47329855744 at 12:00:51.594 UTC) checked all 447 enabled entries and produced 78 video-classified HTTP 200 results: 68 HLS/DASH manifests and 10 Rai MP4 responses. Of these, 77 are category-assigned toward the 200-TV target and one (RT) remains an unassigned reserve. Figaro TV returned an ambiguous audio/x-mpegurl result and is excluded. 24 TV, 360 TV, TV 8, TV7 Colmar, CARAC1–4 and LRT PLIUS passed this scan. KTO returned HTTP 503; LRT TELEVIZIJA, TRT 2 and TRT Çocuk returned HTTP 403. Real-player verification is separate and currently zero. Radio/audio-only services are excluded; DRM-protected, account-gated and geographically restricted content is not bypassed.
+The pinned route map contains 491 entries across 31 regions: 447 enabled and 44 disabled. Of the enabled entries, 441 are direct resolver callbacks and six are menu/category routes. The inventory preserves the original resolver callback identifier so unported routes remain visible and can be prioritised. The Worker currently implements 98 resolver callbacks covering 223 enabled catalogue entries. The latest completed 4 December 2026 staging scan (run 47332598949 at 12:19:14.410 UTC) checked all 447 enabled entries and returned 80 video-classified HTTP 200 results: 70 HLS/DASH video manifests and 10 Rai MP4 responses. Of these, 79 are category-assigned toward the 200-TV target and one (RT) remains an unassigned reserve. Figaro TV returned an ambiguous audio/x-mpegurl result and is excluded. KTO and TRT Çocuk recovered to HLS HTTP 200; 24 TV, 360 TV, TV 8, TV7 Colmar, CARAC1–4 and LRT PLIUS also passed. LRT TELEVIZIJA and TRT 2 returned HTTP 403. QVC US/Japan returned HTTP 418, while CCTV-1/CCTV-13 did not expose the expected HLS field. Real-player verification is separate and currently zero. Radio/audio-only services are excluded; DRM-protected, account-gated and geographically restricted content is not bypassed.
 
 The catalogue comes from Catch-up TV & More's public `dev` branch at commit `fb0aa6d933fc53ba62ffaf4d791b17113b1f2516`. See `THIRD_PARTY_NOTICES.md` and `LICENSE.txt`.
 
@@ -66,3 +66,15 @@ The project owner has set the target to **200 TV channels, with no radio categor
 - [Prioritised development queue](./DEVELOPMENT-QUEUE.md)
 
 Radio entries remain in the pinned source inventory for audit but are excluded from TV browse endpoints and target counts. Diagnostics label known radio entries as audio; only video-classified HTTP 200 results contribute to diagnostic progress. A diagnostic pass is not real-player verification or rights clearance.
+
+
+## Public playback
+
+- `POST /api/live-tv/playback/session` accepts `{ "regionCode": "wo", "channelId": "arirang" }` and resolves the enabled TV channel server-side.
+- `GET /api/live-tv/playback/resource/:ticket` proxies the stream. HLS playlists are rewritten so variant playlists, media segments and key resources stay under the same-origin Kairo endpoint. MP4 responses support byte ranges.
+- Tickets are AES-GCM encrypted with the Worker secret `LIVE_TV_PLAYBACK_SECRET` and expire after four hours. Source URLs and resolver headers are never sent to the browser.
+- The staging deploy workflow provisions a fresh random secret. Local Worker playback tests must provide `LIVE_TV_PLAYBACK_SECRET`.
+- The browser uses native HLS where available and a pinned HLS.js browser bundle otherwise. MP4 is passed through directly. DASH is not yet supported.
+- Playback does not bypass broadcaster authentication, geographic restrictions, DRM or HTTP 401/403 responses. A diagnostics PASS is not the same as confirmed playback; only an actual browser `playing` event is a playback success.
+
+The playback interface is an early integration. Channel-by-channel real-player and rights verification remains separate from HTTP diagnostics.

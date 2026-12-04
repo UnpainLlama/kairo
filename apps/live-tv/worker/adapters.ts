@@ -1660,6 +1660,34 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "360 TV", url: requireStreamUrl(decodeHtmlText(url ?? ""), "360 TV") };
     },
   },
+  "/resources/lib/channels/tr/cnnturk:get_live_url": {
+    provider: "CNN Türk",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.cnnturk.com/canli-yayin", ["cnnturk.com"], fetcher);
+      const raw = page.match(/"contentUrl"\s*:\s*"([^"]+)"/i)?.[1];
+      const decoded = decodeHtmlText(raw ?? "").replaceAll("\\/", "/");
+      const url = decoded.replace("cdn.dogannet.tv", "live.duhnet.tv");
+      return { provider: "CNN Türk", url: requireStreamUrl(url, "CNN Türk") };
+    },
+  },
+  "/resources/lib/channels/tr/teve2:get_live_url": {
+    provider: "Teve2",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.teve2.com.tr/canli-yayin", ["teve2.com.tr"], fetcher);
+      const raw = page.match(/"contentUrl"\s*:\s*"([^"]+)"/i)?.[1];
+      const url = decodeHtmlText(raw ?? "").replaceAll("\\/", "/");
+      return { provider: "Teve2", url: requireStreamUrl(url, "Teve2") };
+    },
+  },
+  "/resources/lib/channels/tr/haberglobal:get_live_url": {
+    provider: "Haber Global",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://haberglobal.com/canli-yayin", ["haberglobal.com"], fetcher);
+      const videoId = page.match(/data-video=["']([^"']+)["']/i)?.[1];
+      if (!videoId) throw new Error("Haber Global official page did not expose its Dailymotion live video ID");
+      return resolveDailymotion("Haber Global", decodeHtmlText(videoId), "haberglobal.com", fetcher);
+    },
+  },
   "/resources/lib/channels/tr/tv8:get_live_url": {
     provider: "TV8",
     async resolve(channel, fetcher) {

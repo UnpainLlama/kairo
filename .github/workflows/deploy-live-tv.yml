@@ -83,6 +83,14 @@ jobs:
         working-directory: apps/live-tv
         run: npm run deploy:staging
 
+      - name: Configure encrypted playback sessions
+        working-directory: apps/live-tv
+        shell: bash
+        run: |
+          set -euo pipefail
+          playback_secret="$(openssl rand -hex 32)"
+          printf '%s' "$playback_secret" | npx wrangler secret put LIVE_TV_PLAYBACK_SECRET --config wrangler.jsonc
+
       - name: Create temporary full-catalogue diagnostics token
         working-directory: apps/live-tv
         shell: bash

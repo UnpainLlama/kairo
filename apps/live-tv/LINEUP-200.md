@@ -6,15 +6,15 @@ Repository: [UnpainLlama/kairo](https://github.com/UnpainLlama/kairo) · branch 
 
 ## Progress
 
-- **77 / 200** category-assigned TV diagnostic passes (**38.5%**).
-- **123** remain to the 200-channel diagnostic target.
-- **78** video-classified HTTP 200 results, including **1** unassigned reserve (RT).
+- **79 / 200** category-assigned TV diagnostic passes (**39.5%**).
+- **121** remain to the 200-channel diagnostic target.
+- **80** video-classified HTTP 200 results, including **1** unassigned reserve (RT).
 - **1** ambiguous-media candidate (Figaro TV) is excluded pending video confirmation.
 - **0** channels are marked real-player verified; diagnostics and actual playback are separate checks.
-- **96** resolver callbacks have adapters covering **220** enabled catalogue entries; adapter coverage is not proof of stream availability.
+- **98** resolver callbacks have adapters covering **223** enabled catalogue entries; adapter coverage is not proof of stream availability.
 - **17** known radio/audio entries are excluded from TV browsing and target counts.
 
-Latest full scan: [workflow run 47329855744](https://github.com/UnpainLlama/kairo/actions/runs/47329855744) · 2026-12-04T12:00:51.594Z UTC · 447/447 enabled entries.
+Latest full scan: [workflow run 47332598949](https://github.com/UnpainLlama/kairo/actions/runs/47332598949) · 2026-12-04T12:19:14.410Z UTC · 447/447 enabled entries.
 
 ## Category allocation
 
@@ -27,15 +27,15 @@ Targets add to exactly 200. “Current PASS” counts unique category-assigned v
 | General entertainment | 16 | 10 | 6 |
 | Movies | 15 | 1 | 14 |
 | Series | 15 | 2 | 13 |
-| Kids | 16 | 4 | 12 |
+| Kids | 16 | 5 | 11 |
 | Documentaries | 16 | 2 | 14 |
 | Culture & education | 16 | 8 | 8 |
 | Music | 12 | 1 | 11 |
 | Local & regional | 21 | 21 | 0 |
 | Public affairs | 12 | 3 | 9 |
-| Religion | 12 | 2 | 10 |
+| Religion | 12 | 3 | 9 |
 | Lifestyle & factual | 13 | 0 | 13 |
-| **Total** | **200** | **77** | **123** |
+| **Total** | **200** | **79** | **121** |
 
 ## Definitions
 
@@ -118,7 +118,7 @@ Remaining: **13**
 - **Rai 4** — PASS · `it:rai4` · `http_200_non_manifest`
 - **Rai Premium** — PASS · `it:raipremium` · `http_200_non_manifest`
 
-### Kids — 4/16 diagnostic PASS
+### Kids — 5/16 diagnostic PASS
 
 Remaining: **12**
 
@@ -126,7 +126,7 @@ Remaining: **12**
 - **Rai Gulp** — PASS · `it:raigulp` · `http_200_non_manifest`
 - **Rai Yoyo** — PASS · `it:raiyoyo` · `http_200_non_manifest`
 - **PBS Kids** — PASS · `us:pbskids` · `http_200_manifest`
-- **TRT Çocuk** — BLOCKED · `tr:trtcocuk` · Latest official stream check returned HTTP 403; do not bypass provider access restrictions.
+- **TRT Çocuk** — PASS · `tr:trtcocuk` · `http_200_manifest`
 
 ### Documentaries — 2/16 diagnostic PASS
 
@@ -199,13 +199,13 @@ Remaining: **9**
 - **TV SLO 3** — PASS · `si:slo3` · `http_200_manifest`
 - **MMC** — PASS · `si:mmctv` · `http_200_manifest`
 
-### Religion — 2/12 diagnostic PASS
+### Religion — 3/12 diagnostic PASS
 
 Remaining: **10**
 
 - **DieuTV** — PASS · `ch:dieutv` · `http_200_manifest`
 - **Die Neue Zeit** — PASS · `ch:dieneuezeit` · `http_200_manifest`
-- **KTO** — PORT · `fr:kto` · Latest official stream check returned HTTP 503; retry only after the provider recovers.
+- **KTO** — PASS · `fr:kto` · `http_200_manifest`
 - **Trece** — PORT · `es:trece` · Historical COPE streaming API returned HTTP 404; re-check Trece's current public player before retrying.
 
 ### Lifestyle & factual — 0/13 diagnostic PASS
@@ -216,13 +216,13 @@ No selected diagnostic PASS or queued channel yet.
 
 ## Latest diagnostic reconciliation
 
-The latest full staging scan checked **447 / 447 enabled entries** on 4 December 2026 at **12:00:51.594 UTC**. It returned **78 video-classified HTTP 200 results**: 68 HLS/DASH manifests and 10 Rai MP4 responses. One additional HTTP 200 result (Figaro TV) has an ambiguous `audio/x-mpegurl` content type and is excluded. **RT** is the only unassigned video reserve.
+The latest full staging scan checked **447 / 447 enabled entries** on 4 December 2026 at **12:19:14.410 UTC**. It returned **80 video-classified HTTP 200 results**: 70 HLS/DASH video manifests plus 10 Rai MP4 responses. One successful manifest response (Figaro TV) remains media-type ambiguous (`audio/x-mpegurl`) and is excluded. **RT** is the only unassigned video reserve.
 
-That leaves **77 category-assigned TV diagnostic passes / 200**, with **123** still required. This scan confirmed new passes for 24 TV, 360 TV, TV 8 and TV7 Colmar, and confirmed CARAC1–4 and LRT PLIUS as video HLS results. KTO returned HTTP 503. LRT TELEVIZIJA, TRT 2 and TRT Çocuk returned HTTP 403 and were removed from the qualifying count; those restrictions are not bypassed.
+That leaves **79 category-assigned TV diagnostic passes / 200**, with **121** still required. This scan confirmed KTO and TRT Çocuk had recovered to video HLS HTTP 200; 24 TV, 360 TV, TV 8, TV7 Colmar, CARAC1–4 and LRT PLIUS also remain passing. LRT TELEVIZIJA and TRT 2 returned HTTP 403. QVC US and QVC Japan returned HTTP 418; CCTV-1 and CCTV-13 still do not yield a usable HLS field from the official API. These are not counted, and provider access restrictions are not bypassed.
 
-The diagnostic does not prove real-player playback; **0** are marked player-verified. Seventeen radio/audio services remain excluded. The implementation has 96 resolver callbacks covering 220 enabled catalogue entries; adapter coverage is not verified availability.
+The diagnostic does not prove real-player playback; **0** are marked player-verified. Seventeen radio/audio services remain excluded. The implementation has **98 resolver callbacks covering 223 enabled catalogue entries**; adapter coverage is not verified availability.
 
-Latest evidence: [Deploy KAIRO Live TV Worker run 47329855744](https://github.com/UnpainLlama/kairo/actions/runs/47329855744).
+Latest evidence: [Deploy KAIRO Live TV Worker run 47332598949](https://github.com/UnpainLlama/kairo/actions/runs/47332598949).
 
 ## Unassigned TV reserves
 

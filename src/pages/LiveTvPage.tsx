@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, ArrowRight, CalendarDays, ChevronRight,
   CircleHelp, Compass, Globe2, Grid2X2, Heart, Home, Info, LoaderCircle,
-  Monitor, RadioTower, Search, Settings, ShieldCheck, Star, Tv2, X,
+  Monitor, Play, RadioTower, Search, Settings, ShieldCheck, Star, Tv2, X,
   type LucideIcon,
 } from "lucide-react";
 import lineupAssetUrl from "../../apps/live-tv/lineup-200.json?url";
@@ -234,6 +234,183 @@ function ErrorView({ message, onRetry }: { message: string; onRetry: () => void 
   );
 }
 
+
+type HlsInstance = {
+  loadSource(source: string): void;
+  attachMedia(media: HTMLMediaElement): void;
+  destroy(): void;
+  on(event: string, listener: (event: string, data: { fatal?: boolean }) => void): void;
+};
+type HlsConstructor = {
+  new(options?: { enableWorker?: boolean; lowLatencyMode?: boolean; backBufferLength?: number }): HlsInstance;
+  isSupported(): boolean;
+  Events: { ERROR: string };
+};
+
+declare global {
+  interface Window {
+    Hls?: HlsConstructor;
+  }
+}
+
+let hlsLoader: Promise<HlsConstructor> | null = null;
+
+function loadHlsJs(): Promise<HlsConstructor> {
+  if (window.Hls) return Promise.resolve(window.Hls);
+  if (!hlsLoader) {
+    hlsLoader = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js";
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.onload = () => window.Hls ? resolve(window.Hls) : reject(new Error("The HLS player library did not initialise."));
+      script.onerror = () => {
+        hlsLoader = null;
+        reject(new Error("The HLS playback library could not be loaded."));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return hlsLoader;
+}
+
+function PlaybackPlayer({
+  channel,
+  title,
+  region,
+  onClose,
+}: {
+  channel: LineupChannel;
+  title: string;
+  region: string;
+  onClose: () => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [status, setStatus] = useState("Preparing a secure playback session…");
+  const [failure, setFailure] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let hls: HlsInstance | null = null;
+    let disposed = false;
+    const video = videoRef.current;
+
+    async function start() {
+      try {
+        const response = await fetch("/api/live-tv/playback/session", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ regionCode: channel.regionCode, channelId: channel.channelId }),
+          signal: controller.signal,
+        });
+        const payload = await response.json().catch(() => null) as {
+          success?: boolean;
+          data?: { url?: string; format?: string; expiresAt?: number };
+          error?: { message?: string };
+        } | null;
+        if (!response.ok || !payload?.success || !payload.data?.url) {
+          throw new Error(payload?.error?.message ?? "This channel could not start playback.");
+        }
+        if (!payload.data.url.startsWith("/api/live-tv/playback/resource/")) {
+          throw new Error("Kairo returned an invalid playback session.");
+        }
+        if (payload.data.expiresAt && payload.data.expiresAt <= Date.now()) {
+          throw new Error("The playback session expired. Start the channel again.");
+        }
+        if (!video || disposed) return;
+
+        if (payload.data.format === "hls") {
+          const nativeHls = video.canPlayType("application/vnd.apple.mpegurl") || video.canPlayType("application/x-mpegURL");
+          if (nativeHls) {
+            video.src = payload.data.url;
+          } else {
+            setStatus("Loading the live stream…");
+            const Hls = await loadHlsJs();
+            if (disposed) return;
+            if (!Hls.isSupported()) throw new Error("This browser does not support HLS playback.");
+            hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 30 });
+            hls.on(Hls.Events.ERROR, (_event, data) => {
+              if (data.fatal && !disposed) {
+                setFailure("The live stream could not continue. The source may be offline or restricted.");
+                setStatus("Playback interrupted");
+              }
+            });
+            hls.loadSource(payload.data.url);
+            hls.attachMedia(video);
+          }
+        } else if (payload.data.format === "mp4") {
+          video.src = payload.data.url;
+        } else {
+          throw new Error("This channel uses a media format the Kairo player does not support yet.");
+        }
+        setStatus("Waiting for the broadcaster stream…");
+      } catch (error) {
+        if (disposed || (error instanceof DOMException && error.name === "AbortError")) return;
+        setFailure(error instanceof Error ? error.message : "Playback could not be started.");
+        setStatus("Playback unavailable");
+      }
+    }
+
+    void start();
+    return () => {
+      disposed = true;
+      controller.abort();
+      hls?.destroy();
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+    };
+  }, [attempt, channel.channelId, channel.regionCode]);
+
+  return (
+    <div className="ltv-player-backdrop" role="presentation">
+      <section className="ltv-player-window" role="dialog" aria-modal="true" aria-labelledby="ltv-player-title">
+        <header className="ltv-player-header">
+          <div className="ltv-player-header__brand"><RadioTower size={18} /><span>KAIRO TV</span></div>
+          <div className="ltv-player-header__channel">
+            <strong id="ltv-player-title">{title}</strong>
+            <small>{region} · LIVE TELEVISION</small>
+          </div>
+          <button type="button" className="ltv-player-close" onClick={onClose} aria-label="Close player"><X size={19} /></button>
+        </header>
+        <div className="ltv-player-stage">
+          <video
+            ref={videoRef}
+            controls
+            autoPlay
+            playsInline
+            preload="none"
+            aria-label={"Live stream: " + title}
+            onPlaying={() => { setStatus("Live"); setFailure(""); }}
+            onError={() => {
+              setFailure("The broadcaster stream ended or could not be decoded in this browser.");
+              setStatus("Playback unavailable");
+            }}
+          />
+          {!failure && status !== "Live" && <div className="ltv-player-status" role="status"><span className="ltv-player-status__pulse" />{status}</div>}
+          {failure && (
+            <div className="ltv-player-error" role="alert">
+              <Monitor size={25} />
+              <strong>Unable to play this channel</strong>
+              <p>{failure}</p>
+              <button type="button" onClick={() => { setFailure(""); setStatus("Retrying playback…"); setAttempt((value) => value + 1); }}>Try again</button>
+            </div>
+          )}
+        </div>
+        <footer className="ltv-player-footer">
+          <span>Encrypted same-origin stream proxy · Session valid for up to 4 hours</span>
+          <span>{status === "Live" ? "PLAYING" : "EARLY PLAYBACK"}</span>
+        </footer>
+      </section>
+    </div>
+  );
+}
+
+
 export default function LiveTvPage() {
   const [data, setData] = useState<LoadState | null>(null);
   const [error, setError] = useState("");
@@ -246,6 +423,7 @@ export default function LiveTvPage() {
   const [category, setCategory] = useState("");
   const [region, setRegion] = useState(() => readSettings().defaultRegion);
   const [selectedChannel, setSelectedChannel] = useState<LineupChannel | null>(null);
+  const [playbackChannel, setPlaybackChannel] = useState<LineupChannel | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -287,11 +465,11 @@ export default function LiveTvPage() {
   useEffect(() => {
     if (!selectedChannel) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedChannel(null);
+      if (event.key === "Escape") { setSelectedChannel(null); setPlaybackChannel(null); }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedChannel]);
+  }, [playbackChannel, selectedChannel]);
 
   const categoryNames = useMemo(() => data ? Object.keys(data.lineup.categories) : [], [data]);
   const allLineupItems = useMemo(() => {
@@ -437,7 +615,7 @@ export default function LiveTvPage() {
               <div className="ltv-hero-float ltv-hero-float--top"><span /> GLOBAL CHANNELS</div>
               <div className="ltv-hero-float ltv-hero-float--bottom"><Tv2 size={15} /> ONE PLACE TO DISCOVER</div>
             </div>
-            <div className="ltv-player-note"><span className="ltv-player-note__dot" /> PLAYER INTEGRATION COMING LATER</div>
+            <div className="ltv-player-note"><span className="ltv-player-note__dot" /> PUBLIC STREAM PLAYBACK · EARLY ACCESS</div>
           </section>
 
           <section className="ltv-home-stats" aria-label="Kairo TV library">
@@ -614,7 +792,7 @@ export default function LiveTvPage() {
               <div className="ltv-system-row"><span>Player-tested channels</span><strong>{playerVerifiedCount}</strong></div>
               <div className="ltv-system-row"><span>Lineup target</span><strong>{target}</strong></div>
               <div className="ltv-system-row"><span>Latest full scan</span><strong>{new Date(lineup.progress.lastFullScan).toLocaleString()}</strong></div>
-              <div className="ltv-settings-info"><Monitor size={17} /><span>The TV interface is connected. Playback is a separate integration and is intentionally not enabled yet.</span></div>
+              <div className="ltv-settings-info"><Monitor size={17} /><span>The player is in early access. Only channels with current public-video diagnostics can be opened; some providers may still be offline, region-restricted, or incompatible.</span></div>
               <button className="ltv-outline-button ltv-refresh-button" type="button" onClick={() => setReload((value) => value + 1)}><Activity size={15} /> Refresh service data</button>
             </section>
           </div>
@@ -622,7 +800,9 @@ export default function LiveTvPage() {
         </section>
       )}
 
-      <footer className="ltv-footer"><span><RadioTower size={16} /> KAIRO TV</span><span>Channel discovery and settings · Player integration follows separately</span></footer>
+      <footer className="ltv-footer"><span><RadioTower size={16} /> KAIRO TV</span><span>Channel discovery · Public-stream playback early access</span></footer>
+
+      {playbackChannel && <PlaybackPlayer channel={playbackChannel} title={channelTitle(playbackChannel, data.channels)} region={channelRegion(playbackChannel, data.channels)} onClose={() => setPlaybackChannel(null)} />}
 
       {selectedChannel && (
         <div className="ltv-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedChannel(null); }}>
@@ -636,8 +816,9 @@ export default function LiveTvPage() {
               <span className={"ltv-channel-state is-" + selectedStatus.toLowerCase()}>{statusLabel(selectedStatus)}</span>
               {selectedChannel.note && <p className="ltv-detail-note">{selectedChannel.note}</p>}
             </div>
-            <div className="ltv-player-placeholder"><Monitor size={29} /><strong>Player integration is coming later</strong><p>This channel is listed for discovery. Playback is not available in this release.</p><button type="button" disabled>Watch channel</button></div>
+            <div className="ltv-player-placeholder"><Monitor size={29} /><strong>Watch live television</strong><p>Playback is available for channels with a current public-video diagnostic pass. Provider restrictions and unsupported formats remain blocked.</p></div>
             <div className="ltv-detail-actions">
+              <button type="button" className="ltv-primary-button" disabled={selectedStatus !== "PASS" || selectedChannel.mediaKind !== "video"} onClick={() => { setPlaybackChannel(selectedChannel); setSelectedChannel(null); }}><Play size={16} fill="currentColor" /> Watch live</button>
               <button type="button" className="ltv-primary-button" onClick={() => toggleFavourite(selectedChannel)}><Star size={16} fill={favourites.includes(channelKey(selectedChannel.regionCode, selectedChannel.channelId)) ? "currentColor" : "none"} /> {favourites.includes(channelKey(selectedChannel.regionCode, selectedChannel.channelId)) ? "Remove favourite" : "Add to favourites"}</button>
               <button type="button" className="ltv-secondary-button" onClick={() => setSelectedChannel(null)}>Done</button>
             </div>
