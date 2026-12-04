@@ -180,7 +180,11 @@ async function fetchIptvPlaylist(value: string): Promise<{ sourceUrl: string; pl
       const location = response.headers.get("location");
       if (!location) throw new Error("The playlist source returned an incomplete redirect.");
       if (hop === 4) throw new Error("The playlist source redirected too many times.");
-      current = validateIptvPlaylistUrl(new URL(location, current).toString());
+      try {
+        current = validateIptvPlaylistUrl(new URL(location, current).toString());
+      } catch {
+        throw new Error("The playlist source redirected outside supported playlist hosts.");
+      }
       continue;
     }
     if (!response.ok) throw new Error("The playlist source returned HTTP " + response.status + ".");
