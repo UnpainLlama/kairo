@@ -1839,6 +1839,41 @@ const definitions: Record<string, AdapterDefinition> = {
   },
 
 
+  "/resources/lib/channels/wo/eptworld:get_live_url": {
+    provider: "EPT World",
+    async resolve(_channel, fetcher) {
+      const endpoint = new URL("https://api.app.ertflix.gr/v1/Player/AcquireContent");
+      endpoint.searchParams.set("platformCodename", "www");
+      endpoint.searchParams.set("codename", "ept-world-live");
+      const data = await providerJson<{
+        MediaFiles?: Array<{ Formats?: Array<{ Url?: unknown }> }>;
+      }>(endpoint.toString(), ["api.app.ertflix.gr"], fetcher, { "User-Agent": USER_AGENT });
+      const formats = data.MediaFiles?.flatMap((media) => media.Formats ?? []) ?? [];
+      const hls = formats.find((format) => typeof format.Url === "string" && /\\.m3u8(?:$|[?#])/i.test(format.Url));
+      if (!hls) {
+        if (formats.some((format) => typeof format.Url === "string" && /\\.mpd(?:$|[?#])/i.test(format.Url))) {
+          throw new Error("EPT World only exposed DASH; the Kairo player currently requires HLS or MP4");
+        }
+        throw new Error("EPT World did not expose a public HLS stream");
+      }
+      return {
+        provider: "EPT World",
+        url: requireStreamUrl(hls.Url, "EPT World"),
+        headers: { Referer: "https://www.ertflix.gr/" },
+      };
+    },
+  },
+
+  "/resources/lib/channels/be/matele:get_live_url": {
+    provider: "MATELE",
+    async resolve() {
+      return {
+        provider: "MATELE",
+        url: "https://live.matele.be/hls/live.m3u8",
+      };
+    },
+  },
+
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {
