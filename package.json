@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.4",
+    "hls.js": "^1.7.4",
     "hono": "^4.9.8",
     "lucide-react": "^0.468.0",
     "react": "^19.1.1",
