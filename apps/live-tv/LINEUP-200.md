@@ -6,15 +6,15 @@ Repository: [UnpainLlama/kairo](https://github.com/UnpainLlama/kairo) · branch 
 
 ## Progress
 
-- **71 / 200** category-assigned TV diagnostic passes.
-- **129** remain to the 200-channel diagnostic target.
-- **76** video-classified HTTP 200 results, including **5** unassigned reserves.
-- **1** ambiguous-media candidate excluded pending video confirmation.
+- **77 / 200** category-assigned TV diagnostic passes (**38.5%**).
+- **123** remain to the 200-channel diagnostic target.
+- **78** video-classified HTTP 200 results, including **1** unassigned reserve (RT).
+- **1** ambiguous-media candidate (Figaro TV) is excluded pending video confirmation.
 - **0** channels are marked real-player verified; diagnostics and actual playback are separate checks.
-- **92** resolver callbacks have adapters covering **215** enabled catalogue entries; adapter coverage is not proof of stream availability.
-- **16** known radio entries are excluded from TV browsing and target counts.
+- **96** resolver callbacks have adapters covering **220** enabled catalogue entries; adapter coverage is not proof of stream availability.
+- **17** known radio/audio entries are excluded from TV browsing and target counts.
 
-Latest full scan: [workflow run 47326064457](https://github.com/UnpainLlama/kairo/actions/runs/47326064457) · 2026-12-04T11:35:14.785Z · 447/447 enabled entries.
+Latest full scan: [workflow run 47329855744](https://github.com/UnpainLlama/kairo/actions/runs/47329855744) · 2026-12-04T12:00:51.594Z UTC · 447/447 enabled entries.
 
 ## Category allocation
 
@@ -22,20 +22,20 @@ Targets add to exactly 200. “Current PASS” counts unique category-assigned v
 
 | Category | Target | Current PASS | Remaining |
 |---|---:|---:|---:|
-| News | 19 | 19 | 0 |
+| News | 20 | 20 | 0 |
 | Sports | 16 | 3 | 13 |
-| General entertainment | 16 | 9 | 7 |
+| General entertainment | 16 | 10 | 6 |
 | Movies | 15 | 1 | 14 |
 | Series | 15 | 2 | 13 |
 | Kids | 16 | 4 | 12 |
 | Documentaries | 16 | 2 | 14 |
 | Culture & education | 16 | 8 | 8 |
 | Music | 12 | 1 | 11 |
-| Local & regional | 20 | 16 | 4 |
+| Local & regional | 21 | 21 | 0 |
 | Public affairs | 12 | 3 | 9 |
-| Religion | 12 | 3 | 9 |
-| Lifestyle & factual | 15 | 0 | 15 |
-| **Total** | **200** | **71** | **129** |
+| Religion | 12 | 2 | 10 |
+| Lifestyle & factual | 13 | 0 | 13 |
+| **Total** | **200** | **77** | **123** |
 
 ## Definitions
 
@@ -48,7 +48,7 @@ A diagnostic PASS is not proof of real-player playback, licensing or permission 
 
 ## Current category inventory
 
-### News — 19/19 diagnostic PASS
+### News — 20/20 diagnostic PASS
 
 Remaining: **0**
 
@@ -68,6 +68,7 @@ Remaining: **0**
 - **NTV News24** — PASS · `jp:ntvnews24` · `http_200_manifest`
 - **ATV+** — PASS · `pe:atvmas` · `http_200_manifest`
 - **Haber Türk** — PASS · `tr:haberturk` · `http_200_manifest`
+- **24 TV** — PASS · `tr:24tv` · `http_200_manifest`
 - **TRT Haber** — PASS · `tr:trthaber` · `http_200_manifest`
 - **Tvnet** — PASS · `tr:tvnet` · `http_200_manifest`
 - **A Haber** — PASS · `tr:ahaberhd` · `http_200_manifest`
@@ -84,9 +85,9 @@ Remaining: **13**
 - **Teledeporte** — PORT · `es:tdp` · Resolver implementation and fixture tests added; waiting for a current staging diagnostic and actual player verification.
 - **Realmadrid TV** — PORT · `es:realmadridtv` · Historical official live JSON endpoint returned HTTP 404; find a current public official live page/API before retrying.
 
-### General entertainment — 9/16 diagnostic PASS
+### General entertainment — 10/16 diagnostic PASS
 
-Remaining: **7**
+Remaining: **6**
 
 - **Rai 1** — PASS · `it:rai1` · `http_200_non_manifest`
 - **MRT1 SAT** — PASS · `mk:МРТ 1 САТ` · `http_200_manifest`
@@ -96,7 +97,10 @@ Remaining: **7**
 - **ATV** — PASS · `pe:atv` · `http_200_manifest`
 - **TV SLO 1** — PASS · `si:slo1` · `http_200_manifest`
 - **TRT 1** — PASS · `tr:trt1` · `http_200_manifest`
-- **LRT TELEVIZIJA** — PASS · `lt:LTV1` · `http_200_manifest`
+- **LRT TELEVIZIJA** — BLOCKED · `lt:LTV1` · Latest official stream check returned HTTP 403; do not bypass provider access restrictions.
+- **360 TV** — PASS · `tr:360tv` · `http_200_manifest`
+- **TV 8** — PASS · `tr:tv8` · `http_200_manifest`
+- **TV 8 Int** — PORT · `tr:tv8int` · No separately verified public International feed; do not reuse the domestic TV 8 stream.
 - **La 1** — PORT · `es:la1` · Resolver implementation and fixture tests added; waiting for a current staging diagnostic and actual player verification.
 - **ATB** — PORT · `bo:atb` · Official player endpoint returned HTTP 404; re-check provider's current live-player source before another implementation attempt.
 - **Red Uno** — PORT · `bo:reduno` · Official page no longer exposes the expected Dailymotion embed; current page advertises an iframemultimedia player. Inspect the official player integration before adapting.
@@ -122,7 +126,7 @@ Remaining: **12**
 - **Rai Gulp** — PASS · `it:raigulp` · `http_200_non_manifest`
 - **Rai Yoyo** — PASS · `it:raiyoyo` · `http_200_non_manifest`
 - **PBS Kids** — PASS · `us:pbskids` · `http_200_manifest`
-- **TRT Çocuk** — PORT · `tr:trtcocuk` · Latest scan no longer returns a qualifying video-classified HTTP 200 response; keep PORT until a fresh public feed works.
+- **TRT Çocuk** — BLOCKED · `tr:trtcocuk` · Latest official stream check returned HTTP 403; do not bypass provider access restrictions.
 
 ### Documentaries — 2/16 diagnostic PASS
 
@@ -142,10 +146,10 @@ Remaining: **8**
 - **LRT Lituanica** — PASS · `lt:WORLD` · `http_200_manifest`
 - **Atomic Academy TV** — PASS · `ro:atomicacademytv` · `http_200_manifest`
 - **TV SLO 2** — PASS · `si:slo2` · `http_200_manifest`
-- **TRT 2** — PASS · `tr:trt2` · `http_200_manifest`
+- **TRT 2** — BLOCKED · `tr:trt2` · Latest official stream check returned HTTP 403; do not bypass provider access restrictions.
 - **TRT Avaz** — PASS · `tr:trtavaz` · `http_200_manifest`
 - **La 2** — PORT · `es:la2` · Resolver implementation and fixture tests added; waiting for a current staging diagnostic and actual player verification.
-- **LRT PLIUS** — BLOCKED · `lt:LTV2` · Latest staging stream host returned HTTP 403; respect provider access policy and do not bypass access controls.
+- **LRT PLIUS** — PASS · `lt:LTV2` · `http_200_manifest`
 
 ### Music — 1/12 diagnostic PASS
 
@@ -155,9 +159,9 @@ Remaining: **11**
 - **TVM3** — PORT · `ch:tvm3` · Official live player exists; direct video manifest and player playback still need checking.
 - **LFM TV** — PORT · `ch:lfmtv` · Inspect official live player and verify video format.
 
-### Local & regional — 16/20 diagnostic PASS
+### Local & regional — 21/21 diagnostic PASS
 
-Remaining: **4**
+Remaining: **0**
 
 - **ATV Antwerpen** — PASS · `be:atv` · `http_200_manifest`
 - **BRUZZ** — PASS · `be:bruzz` · `http_200_manifest`
@@ -175,6 +179,11 @@ Remaining: **4**
 - **Maribor** — PASS · `si:mb1` · `http_200_manifest`
 - **notélé** — PASS · `be:notele` · `http_200_manifest`
 - **Banat TV** — PASS · `ro:banat-tv` · `http_200_manifest`
+- **CARAC1** — PASS · `ch:CARAC1` · `http_200_manifest`
+- **CARAC2** — PASS · `ch:CARAC2` · `http_200_manifest`
+- **CARAC3** — PASS · `ch:CARAC3` · `http_200_manifest`
+- **CARAC4** — PASS · `ch:CARAC4` · `http_200_manifest`
+- **TV7 Colmar** — PASS · `fr:tv7colmar` · `http_200_manifest`
 - **Figaro TV Île-de-France** — PORT · `fr:figarotv` · Last diagnostic returned HTTP 200 but an audio/x-mpegurl content type; confirm that the manifest actually carries video.
 - **TV Com** — BLOCKED · `be:tvcom` · Official Freecaster resolver returned HTTP 403 in the latest staging scan; respect provider restriction and do not retry through alternate origins.
 - **Boukè** — BLOCKED · `be:bouke` · Official Freecaster resolver returned HTTP 403 in the latest staging scan; respect provider restriction and do not retry through alternate origins.
@@ -190,38 +199,34 @@ Remaining: **9**
 - **TV SLO 3** — PASS · `si:slo3` · `http_200_manifest`
 - **MMC** — PASS · `si:mmctv` · `http_200_manifest`
 
-### Religion — 3/12 diagnostic PASS
+### Religion — 2/12 diagnostic PASS
 
-Remaining: **9**
+Remaining: **10**
 
 - **DieuTV** — PASS · `ch:dieutv` · `http_200_manifest`
 - **Die Neue Zeit** — PASS · `ch:dieneuezeit` · `http_200_manifest`
-- **KTO** — PASS · `fr:kto` · `http_200_manifest`
+- **KTO** — PORT · `fr:kto` · Latest official stream check returned HTTP 503; retry only after the provider recovers.
 - **Trece** — PORT · `es:trece` · Historical COPE streaming API returned HTTP 404; re-check Trece's current public player before retrying.
 
-### Lifestyle & factual — 0/15 diagnostic PASS
+### Lifestyle & factual — 0/13 diagnostic PASS
 
-Remaining: **15**
+Remaining: **13**
 
 No selected diagnostic PASS or queued channel yet.
 
 ## Latest diagnostic reconciliation
 
-The latest full staging scan checked **447 / 447 enabled entries** on 4 December 2026 at 11:35:14 UTC. It returned **76 video-classified HTTP 200 results**: 66 HLS/DASH manifests and 10 Rai MP4 responses. One additional HTTP 200 result (Figaro TV) has ambiguous `audio/x-mpegurl` content type and is excluded. Five TV successes (CARAC1–4 and RT) remain unassigned reserves.
+The latest full staging scan checked **447 / 447 enabled entries** on 4 December 2026 at **12:00:51.594 UTC**. It returned **78 video-classified HTTP 200 results**: 68 HLS/DASH manifests and 10 Rai MP4 responses. One additional HTTP 200 result (Figaro TV) has an ambiguous `audio/x-mpegurl` content type and is excluded. **RT** is the only unassigned video reserve.
 
-That leaves **71 category-assigned TV diagnostic passes / 200**, with **129** still required. KTO and Die Neue Zeit now pass as video HLS feeds. TV7 Colmar returned HTTP 500, and LRT PLIUS returned HTTP 403 and has been moved to PORT/BLOCKED respectively. TV Com and Boukè remain provider-restricted (403), and Alpen-Welle returned HTTP 404.
+That leaves **77 category-assigned TV diagnostic passes / 200**, with **123** still required. This scan confirmed new passes for 24 TV, 360 TV, TV 8 and TV7 Colmar, and confirmed CARAC1–4 and LRT PLIUS as video HLS results. KTO returned HTTP 503. LRT TELEVIZIJA, TRT 2 and TRT Çocuk returned HTTP 403 and were removed from the qualifying count; those restrictions are not bypassed.
 
-The diagnostic does not prove real-player playback; **0** are marked player-verified. Seventeen radio/audio services remain excluded. The current implementation has 92 resolver callbacks covering 215 enabled catalogue entries; that is adapter coverage, not verified availability.
+The diagnostic does not prove real-player playback; **0** are marked player-verified. Seventeen radio/audio services remain excluded. The implementation has 96 resolver callbacks covering 220 enabled catalogue entries; adapter coverage is not verified availability.
 
-Latest evidence: [Deploy KAIRO Live TV Worker run 47326064457](https://github.com/UnpainLlama/kairo/actions/runs/47326064457).
+Latest evidence: [Deploy KAIRO Live TV Worker run 47329855744](https://github.com/UnpainLlama/kairo/actions/runs/47329855744).
 
 ## Unassigned TV reserves
 
-- `ch:CARAC1` — CARAC1 · HTTP 200 diagnostic result; category and role not yet reviewed.
-- `ch:CARAC2` — CARAC2 · HTTP 200 diagnostic result; category and role not yet reviewed.
-- `ch:CARAC3` — CARAC3 · HTTP 200 diagnostic result; category and role not yet reviewed.
-- `ch:CARAC4` — CARAC4 · HTTP 200 diagnostic result; category and role not yet reviewed.
-- `wo:rt` — RT · HTTP 200 diagnostic result; held as unassigned News reserve.
+- `wo:rt` — RT · HTTP 200 video-manifest result; retained as an unassigned News reserve.
 
 ## Radio excluded from TV
 
@@ -241,6 +246,7 @@ Latest evidence: [Deploy KAIRO Live TV Worker run 47326064457](https://github.co
 - `mk:МАКЕДОНСКО РАДИО 2` — Macedonsko Radio 2
 - `mk:МАКЕДОНСКО РАДИО 3` — Macedonsko Radio 3
 - `mk:МАКЕДОНСКО РАДИО САТ` — Macedonsko Radio SAT
+- `ch:rtscouleur3` — RTS Couleur 3
 
 ## Stop condition
 
