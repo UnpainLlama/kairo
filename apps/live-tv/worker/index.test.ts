@@ -105,10 +105,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(58);
+    expect(listSupportedResolvers()).toHaveLength(60);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 58, enabledChannelsWithPortedAdapters: 136 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 60, enabledChannelsWithPortedAdapters: 138 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -686,7 +686,7 @@ describe("Resolver adapter contracts", () => {
       { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token", FETCH: fetchMock },
     );
     const payload = await response.json() as { data: { items: Array<{ status: string; httpStatus: number }> } };
-    expect(payload.data.items[0]).toMatchObject({ status: "http_403", httpStatus: 403 });
+    expect(payload.data.items[0]).toMatchObject({ status: "provider_restricted", httpStatus: 403 });
   });
 
 
