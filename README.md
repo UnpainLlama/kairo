@@ -41,3 +41,8 @@ Cloudflare environments, D1 migrations, Worker secrets and release gates are doc
 - Keep migrations additive and versioned.
 - Keep provider integrations behind their current domain boundaries.
 - Retain automated tests and CI checks; remove scratch prototypes and one-off setup artifacts once superseded.
+
+
+## Live TV — 200 television-channel target
+
+The Live TV target is 200 television channels. Radio stations and audio-only streams are excluded. See [the 200-channel lineup](apps/live-tv/LINEUP-200.md), [structured progress data](apps/live-tv/lineup-200.json), and [prioritised development queue](apps/live-tv/DEVELOPMENT-QUEUE.md). Diagnostic HTTP 200 does not establish actual playback or redistribution rights.

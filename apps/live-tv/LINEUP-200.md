@@ -1,0 +1,191 @@
+# Kairo Live TV — 200 television-channel target
+
+**Target: 200 television channels. No radio category, radio station or audio-only stream is included.**
+
+Repository: [UnpainLlama/kairo](https://github.com/UnpainLlama/kairo) · branch `feature/live-tv-worker` · [PR #125](https://github.com/UnpainLlama/kairo/pull/125).
+
+## Progress
+
+- **46 / 200** category-assigned, video-classified HTTP 200 diagnostic passes.
+- **154** remain to the target.
+- **0** of these 46 are marked real-player verified in the project evidence.
+- **10** shared resolver ports for TRT and RTVE have been implemented and unit-tested; they remain PORT until current staging and player checks.
+- TVM3 and LFM TV are first-priority Music candidates.
+- Five HTTP 200 TV entries (CARAC1–4 and RT) remain unassigned reserves.
+- Figaro TV remains PORT because its last response used an ambiguous `audio/x-mpegurl` content type.
+- **16** radio records are excluded from TV browsing and target counts while the pinned source catalogue remains intact.
+
+Baseline: [4 December 2026 staging diagnostic](https://github.com/UnpainLlama/kairo/actions/runs/47300223185), 08:47:39 UTC, all 447 enabled source entries checked.
+
+## Category allocation
+
+The 13 categories replace the former radio category. Targets add to exactly 200.
+
+| Category | Target | Current PASS | Remaining |
+|---|---:|---:|---:|
+| News | 16 | 14 | 2 |
+| Sports | 16 | 2 | 14 |
+| General entertainment | 16 | 4 | 12 |
+| Movies | 16 | 1 | 15 |
+| Series | 16 | 2 | 14 |
+| Kids | 16 | 4 | 12 |
+| Documentaries | 16 | 2 | 14 |
+| Culture & education | 16 | 3 | 13 |
+| Music | 12 | 0 | 12 |
+| Local & regional | 20 | 13 | 7 |
+| Public affairs | 12 | 1 | 11 |
+| Religion | 12 | 0 | 12 |
+| Lifestyle & factual | 16 | 0 | 16 |
+| **Total** | **200** | **46** | **154** |
+
+## Definitions
+
+- **PASS:** the latest diagnostic returned HTTP 200 and media is classified as video.
+- **PORT:** the resolver has not yet passed the latest staging diagnostic, or the source/player still needs implementation.
+- **BLOCKED:** disabled source entry, unresolved provider failure, authentication, geographic restriction, DRM or other provider access/rights barrier.
+- **RESERVE:** a successful TV response intentionally held outside the category target until its role is reviewed.
+
+A diagnostic PASS is not real-player verification or rights clearance. The final 200-channel stop condition means 200 distinct TV services that pass the video diagnostic and actual playback checks; do not count audio or assume playback from a URL response alone.
+
+## Current category inventory
+
+### News — 14/16 diagnostic PASS
+
+Remaining: **2**
+
+- **Al Jazeera** — PASS · `wo:aljazeera` · `http_200_manifest`
+- **France 24** — PASS · `wo:france24` · `http_200_manifest`
+- **DW** — PASS · `wo:dw` · `http_200_manifest`
+- **Euronews** — PASS · `wo:euronews` · `http_200_manifest`
+- **CGTN** — PASS · `wo:cgtn` · `http_200_manifest`
+- **Channel NewsAsia** — PASS · `wo:channelnewsasia` · `http_200_manifest`
+- **NHK World** — PASS · `wo:nhkworld` · `http_200_manifest`
+- **ABC News** — PASS · `us:abcnews` · `http_200_manifest`
+- **CBS News** — PASS · `us:cbsnews` · `http_200_manifest`
+- **Africa 24** — PASS · `wo:africa24` · `http_200_manifest`
+- **Afrique Media** — PASS · `wo:afriquemedia` · `http_200_manifest`
+- **Rai News 24** — PASS · `it:rainews24` · `http_200_manifest`
+- **EPT News** — PASS · `gr:eptnews` · `http_200_manifest`
+- **NTV News24** — PASS · `jp:ntvnews24` · `http_200_manifest`
+- **Canal 24 horas** — PORT · `es:24h`
+- **TRT Haber** — PORT · `tr:trthaber`
+
+### Sports — 2/16 diagnostic PASS
+
+Remaining: **14**
+
+- **EPT Sport 1** — PASS · `gr:eptsport1` · `http_200_manifest`
+- **EPT Sport 2** — PASS · `gr:eptsport2` · `http_200_manifest`
+- **Teledeporte** — PORT · `es:tdp`
+
+### General entertainment — 4/16 diagnostic PASS
+
+Remaining: **12**
+
+- **Rai 1** — PASS · `it:rai1` · `http_200_non_manifest`
+- **MRT1 SAT** — PASS · `mk:МРТ 1 САТ` · `http_200_manifest`
+- **MRT2 SAT** — PASS · `mk:МРТ 2 САТ` · `http_200_manifest`
+- **EPT World** — PASS · `wo:eptw` · `http_200_manifest`
+- **La 1** — PORT · `es:la1`
+- **TRT 1** — PORT · `tr:trt1`
+
+### Movies — 1/16 diagnostic PASS
+
+Remaining: **15**
+
+- **Rai Movie** — PASS · `it:raimovie` · `http_200_non_manifest`
+
+### Series — 2/16 diagnostic PASS
+
+Remaining: **14**
+
+- **Rai 4** — PASS · `it:rai4` · `http_200_non_manifest`
+- **Rai Premium** — PASS · `it:raipremium` · `http_200_non_manifest`
+
+### Kids — 4/16 diagnostic PASS
+
+Remaining: **12**
+
+- **EPT Kids** — PASS · `gr:eptkids` · `http_200_manifest`
+- **Rai Gulp** — PASS · `it:raigulp` · `http_200_non_manifest`
+- **Rai Yoyo** — PASS · `it:raiyoyo` · `http_200_non_manifest`
+- **PBS Kids** — PASS · `us:pbskids` · `http_200_manifest`
+- **TRT Çocuk** — PORT · `tr:trtcocuk`
+
+### Documentaries — 2/16 diagnostic PASS
+
+Remaining: **14**
+
+- **CGTN Documentary** — PASS · `wo:cgtndocumentary` · `http_200_manifest`
+- **Rai Storia** — PASS · `it:raistoria` · `http_200_non_manifest`
+- **TRT Belgesel** — PORT · `tr:trtbelgesel`
+
+### Culture & education — 3/16 diagnostic PASS
+
+Remaining: **13**
+
+- **Arirang** — PASS · `wo:arirang` · `http_200_manifest`
+- **Rai 3** — PASS · `it:rai3` · `http_200_non_manifest`
+- **Rai 5** — PASS · `it:rai5` · `http_200_non_manifest`
+- **La 2** — PORT · `es:la2`
+- **TRT 2** — PORT · `tr:trt2`
+- **TRT Avaz** — PORT · `tr:trtavaz`
+
+### Music — 0/12 diagnostic PASS
+
+Remaining: **12**
+
+- **TVM3** — PORT · `ch:tvm3`
+- **LFM TV** — PORT · `ch:lfmtv`
+
+### Local & regional — 13/20 diagnostic PASS
+
+Remaining: **7**
+
+- **ATV Antwerpen** — PASS · `be:atv` · `http_200_manifest`
+- **BRUZZ** — PASS · `be:bruzz` · `http_200_manifest`
+- **Focus & WTV** — PASS · `be:focuswtv` · `http_200_manifest`
+- **ROB-tv** — PASS · `be:robtv` · `http_200_manifest`
+- **TVL Limburg** — PASS · `be:tvl` · `http_200_manifest`
+- **TV Oost** — PASS · `be:tvoost` · `http_200_manifest`
+- **MATELE** — PASS · `be:matele` · `http_200_manifest`
+- **Teleticino** — PASS · `ch:teleticino` · `http_200_manifest`
+- **LATELE** — PASS · `ch:latele` · `http_200_manifest`
+- **CANALALPHA** — PASS · `ch:canalalpha` · `http_200_manifest`
+- **20 Minutes Île-de-France** — PASS · `fr:20minutes` · `http_200_manifest`
+- **TV7 Colmar** — PASS · `fr:tv7colmar` · `http_200_manifest`
+- **TvMonaco** — PASS · `fr:tvmonaco` · `http_200_manifest`
+- **Figaro TV Île-de-France** — PORT · `fr:figarotv`
+
+### Public affairs — 1/12 diagnostic PASS
+
+Remaining: **11**
+
+- **Sobraniski Kanal** — PASS · `mk:СОБРАНИСКИ КАНАЛ` · `http_200_manifest`
+
+### Religion — 0/12 diagnostic PASS
+
+Remaining: **12**
+
+No selected diagnostic PASS yet; slots remain open.
+
+### Lifestyle & factual — 0/16 diagnostic PASS
+
+Remaining: **16**
+
+No selected diagnostic PASS yet; slots remain open.
+
+
+## Latest diagnostic reconciliation
+
+The latest full run checked 447 enabled entries and returned 56 HTTP 200 responses: 47 HLS/DASH and 9 non-manifest. Four HLS responses were known Macedonian Radio services and are excluded. Five TV successes (CARAC1–4 and RT) are reserves. Figaro TV returned HTTP 200 but an audio MIME type and is not counted until video is verified.
+
+That leaves 46 assigned video-classified diagnostic PASS entries. Rai 2 returned HTTP 503 in the latest report and is not counted; EPT World was assigned to General entertainment as an alternative. Rai MP4 results remain non-manifest successes and are kept distinct from HLS/DASH results.
+
+## Radio excluded from TV
+
+MNM, Contact, City-Music, France Inter, Europe 1, Fun Radio, RTL, RTL 2, Sud Radio, RTL 102.5 Radiovisione, RTL Radio Lëtzebuerg, RTL Today Radio and the four Macedonian Radio services remain visible in the source inventory for audit only. They are excluded from TV discovery, category totals and the 200 target.
+
+## Stop condition
+
+Continue until 200 unique television channels have current video-classified diagnostic passes and real-player verification. Keep rights/access checks separate. Do not bypass DRM, authentication, geographic restrictions or provider policies. Keep PR #125 open and unmerged until the acceptance criteria are met.

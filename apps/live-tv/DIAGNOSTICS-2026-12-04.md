@@ -96,3 +96,21 @@ Rai 1; Rai 2; Rai 3; Rai 4; Rai 5; Rai Movie; Rai Premium; Rai Yoyo; Rai Gulp; R
 - A successful deployment is not equivalent to all routes being playable.
 - HTTP 403, provider restrictions, regional blocks, authentication and DRM are not treated as resolver extraction bugs and are not circumvented.
 - The 24 resolver-stage restricted responses and 34 manifest-stage 403s are separate diagnostic classes.
+
+
+## Television-only 200-channel target — 2026-12-04
+
+The project owner changed the requirement to **200 television channels, no radio**. The 13-category allocation is recorded in `LINEUP-200.md` and `lineup-200.json`.
+
+The latest full diagnostic checked 447 enabled source entries. It returned 56 HTTP 200s: 47 HLS/DASH manifests and 9 non-manifest streams. Four manifest successes were Macedonian Radio services and must be excluded. Five TV successes (CARAC1–4 and RT) remain unassigned reserves. Figaro TV returned HTTP 200 with an ambiguous `audio/x-mpegurl` MIME type and is not counted pending video verification.
+
+The current category-assigned TV diagnostic-pass baseline is **46 / 200**; 154 remain. These 46 are stream-response checks, not proof of real-player playback or redistribution rights. Rai 2 returned HTTP 503 in the latest run and is not counted; EPT World replaces it in General entertainment.
+
+The Live TV Worker now:
+- Labels the 16 known radio catalogue records as `mediaKind: audio`.
+- Excludes those records from TV regions, channel discovery, channel details and adapter coverage.
+- Retains the raw 447-entry enabled catalogue for audit.
+- Reports 200-target diagnostic progress using video-classified HTTP 200 responses only.
+- Includes new shared resolver families for TRT (six catalogue channels) and RTVE (four); these remain PORT until current staging diagnostics and player verification pass.
+
+The implementation does not bypass authentication, DRM, geographic restrictions or provider access policies.

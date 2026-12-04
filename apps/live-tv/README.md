@@ -55,3 +55,14 @@ npm test
 npm run typecheck
 npx wrangler dev --config wrangler.jsonc
 ```
+
+
+## Updated target: 200 television channels
+
+The project owner has set the target to **200 TV channels, with no radio category or radio services counted**.
+
+- [200-channel lineup and category progress](./LINEUP-200.md)
+- [Structured lineup data](./lineup-200.json)
+- [Prioritised development queue](./DEVELOPMENT-QUEUE.md)
+
+Radio entries remain in the pinned source inventory for audit but are excluded from TV browse endpoints and target counts. Diagnostics label known radio entries as audio; only video-classified HTTP 200 results contribute to diagnostic progress. A diagnostic pass is not real-player verification or rights clearance.

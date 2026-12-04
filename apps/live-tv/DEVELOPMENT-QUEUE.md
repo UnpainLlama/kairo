@@ -1,0 +1,49 @@
+# Kairo Live TV — 200-TV development queue
+
+**No radio.** Only television channels with video-classified HTTP 200 diagnostics and actual playback verification count toward the 200-channel goal.
+
+## Priority 1 — Music TV
+
+1. **TVM3** (`ch:tvm3`) — PORT. Official site has a live TV player and describes distribution on Swiss cable/IP. Inspect the official player, verify a video manifest and test playback: https://tvm3.ch/.
+2. **LFM TV** (`ch:lfmtv`) — PORT. Inspect official broadcaster player and test that the stream is video.
+3. **CStar** (`fr:cstar`) — BLOCKED until a free public stream and permitted usage basis are verified.
+4. **NRJ Hits TV** (`be:nrjhitstvbe`) — do not assume the historic catalogue entry represents a current linear feed; verify status before porting.
+5. **CCTV-15** (`cn:cctv15`) — BLOCKED while the source catalogue entry is disabled.
+
+Do not use MNM, Contact, City-Music, France Inter, Europe 1, Fun Radio, RTL/RTL 2, Sud Radio, RTL Radio Lëtzebuerg, RTL Today Radio or Macedonsko Radio. These are radio services, not TV candidates.
+
+## Priority 2 — Religion
+
+Investigate official public viewing pages for KTO, DieuTV, Glory of GOD TV, Holy Spirit TV, Enlace and Vav TV. Assadissa remains blocked after HTTP 403. Daystar, EWTN and Hope Channel Africa are external public-viewing candidates; verify direct public access, actual playback and usage terms before implementation.
+
+## Priority 3 — Lifestyle & factual
+
+Investigate QVC Japan/worldwide, RMC Life and The Pet Collective through their official players. Treat the UK 5-family candidates cautiously: Channel 5's published access policy restricts its service to the UK. Do not bypass geographic controls; mark inaccessible services BLOCKED.
+
+## Priority 4 — Sports
+
+RTVE Teledeporte is in the new RTVE resolver family. Next investigate L'Équipe, Equidia and A Spor. Keep Rai Sport (HTTP 404), Sport en France (HTTP 403) and TVP Sport (provider-restricted HTTP 403) blocked unless their providers restore permitted public access.
+
+## Priority 5 — Kids
+
+TRT Çocuk is in the TRT resolver family. Investigate Ketnet, Gulli, Cúla4, RTÉjr, Minika Go, Minika Çocuk and NPO Zapp. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
+
+## Priority 6 — Public affairs
+
+Investigate LCP and NPO Politiek through official player pages, then UK Parliament, Oireachtas TV, European Parliament, Swedish Riksdag and Bundestag public proceedings. Keep TVP Sejm/Senat blocked after provider-restricted 403s.
+
+## Priority 7 — Shared resolver families implemented
+
+- **TRT:** TRT 1, TRT 2, TRT Avaz, TRT Belgesel, TRT Çocuk and TRT Haber share one resolver family.
+- **RTVE:** La 1, La 2, Teledeporte and Canal 24 horas share one resolver family.
+
+These are unit-tested implementations based on the pinned GPL-2.0 upstream resolver patterns. They still require current staging diagnostics and actual player verification. Do not bypass access restrictions or DRM.
+
+## Engineering gates
+
+1. Provider redirects are manual; each destination is validated against HTTPS and the provider allowlist before it is contacted. Redirects are capped at five.
+2. Stream redirects are manual, HTTPS-only, reject non-public destinations and are capped at five hops.
+3. Diagnostics label known radio records as audio and exclude them from TV discovery. Only video-classified HTTP 200 responses count toward the 200 diagnostic total.
+4. Add fixture tests and targeted staging diagnostics for each new resolver family.
+5. Treat stream response, actual player playback and rights/access review as separate acceptance gates.
+6. Keep PR #125 open and unmerged until the 200-channel acceptance target is met.
