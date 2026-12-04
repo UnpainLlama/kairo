@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowRight, BookmarkPlus, CheckCircle2, ChevronRight,
-  CircleAlert, Compass, Globe2, Grid2X2, LoaderCircle, RadioTower,
+  CircleAlert, Compass, Globe2, LayoutGrid, LoaderCircle, RadioTower,
   Search, ShieldAlert, Tv2, Video,
   type LucideIcon,
 } from "lucide-react";
