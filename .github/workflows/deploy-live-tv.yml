@@ -128,6 +128,14 @@ jobs:
             exit 1
           fi
 
+          redirect_code=$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' "$tv/" || true)
+          redirect_to=$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{redirect_url}' "$tv/" || true)
+          if [ "$redirect_code" != "302" ] || [ "$redirect_to" != "$base/tv" ]; then
+            echo "::error::Dedicated Live TV Worker must redirect visitors to $base/tv (HTTP $redirect_code, destination $redirect_to)."
+            exit 1
+          fi
+          echo "Dedicated Live TV Worker visitor route redirects to $base/tv."
+
           proxy_code=$(curl --silent --show-error --max-time 30 -o live-tv-proxy-health.json -w '%{http_code}' "$base/api/live-tv/health" || true)
           if [ "$proxy_code" != "200" ] || ! jq -e '.success == true' live-tv-proxy-health.json >/dev/null; then
             echo "::warning::Kairo Live TV Service Binding proxy did not pass its health check (HTTP $proxy_code). Direct Live TV diagnostics will still run."
