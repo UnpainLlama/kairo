@@ -274,3 +274,24 @@ Workflow: [Deploy KAIRO Live TV Worker run 47332598949](https://github.com/Unpai
 Live TV Worker verification passed. Dedicated Worker deployment, temporary diagnostics token setup, root Worker verification, staging migrations, root Worker deployment with the Live TV Service Binding, both health checks, all 447 diagnostics, artifact publication and temporary diagnostics credential cleanup completed successfully.
 
 This snapshot supersedes the 12:00:51 UTC section above for current staging status.
+
+
+## Latest staging snapshot — 2026-12-04 12:32:30 UTC
+
+Commit: `60677d18a7819c63f06bcc0fa21b917e76fa7432`  
+Workflow: [Deploy KAIRO Live TV Worker run 47334778055](https://github.com/UnpainLlama/kairo/actions/runs/47334778055)
+
+- Checked: **447 / 447 enabled entries**.
+- Video-classified HTTP 200 results: **81** — 71 HLS/DASH video manifests and 10 Rai MP4 responses.
+- Category-assigned TV diagnostic passes: **80 / 200**; **120** remain.
+- New pass: Sky News (`uk:skynews`), resolved via its official page and Brightcove public non-DRM HLS source.
+- Unassigned video reserve: RT (`wo:rt`). Figaro TV is excluded due to ambiguous `audio/x-mpegurl` media classification.
+- Latest attempted integrations not counted: CNN Türk could not be resolved from its current official page; Teve2 redirected to an unapproved host (`www.tv2.com.tr`); Haber Global's current official page did not expose its Dailymotion video ID.
+- QVC US/Japan returned HTTP 418; CCTV-1/CCTV-13 did not expose an expected HLS URL. LRT TELEVIZIJA and TRT 2 returned HTTP 403. TV8 International remains unverified. These are not counted and access restrictions are not bypassed.
+- Resolver coverage: **102 callbacks** and **227 enabled catalogue entries** have mappings. This is not channel availability.
+- Player-verified channels: **0**. A diagnostic response is not proof of end-to-end player playback or redistribution rights.
+- Radio/audio services excluded: **17**.
+
+Live TV Worker typecheck/tests and diagnostic-script syntax passed. Kairo root typecheck/tests/build, staging migrations, both Worker deployments, both health checks, 447 diagnostics, report publication and temporary diagnostics credential cleanup all completed successfully.
+
+This snapshot supersedes the 12:19:14 UTC section above for current staging status.
