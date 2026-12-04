@@ -114,3 +114,23 @@ The Live TV Worker now:
 - Includes new shared resolver families for TRT (six catalogue channels) and RTVE (four); these remain PORT until current staging diagnostics and player verification pass.
 
 The implementation does not bypass authentication, DRM, geographic restrictions or provider access policies.
+
+
+## Updated staging snapshot — 2026-12-04 10:51:37 UTC
+
+Commit: `6766a1fac3d4e01e88154cd9fc66741695920ccc`
+Workflow: [Deploy KAIRO Live TV Worker run 47319426752](https://github.com/UnpainLlama/kairo/actions/runs/47319426752)
+
+- Checked: 447 / 447 enabled entries.
+- HTTP 200 HLS/DASH: 60.
+- HTTP 200 non-manifest video responses: 10 (Rai MP4).
+- Video-classified TV HTTP 200 results: 69.
+- Unknown media-type HTTP 200: 1 (Figaro TV; `audio/x-mpegurl`, excluded pending video confirmation).
+- Unassigned TV reserves: 5 (CARAC1–4 and RT).
+- Category-assigned TV diagnostic passes: 64 / 200; 136 remain.
+- Player-verified channels: 0; rights/access review remains separate.
+- Known radio records: 16, excluded from TV discovery and target counts.
+
+The latest run completed deployment, dedicated Worker and Kairo root health checks, the bounded full-catalogue scan, artifact publication, and temporary diagnostics-token cleanup. The matching PR checks for Live TV Worker, Kairo build, and YouTube.js verification passed. The `kairo-live-tv-catalogue-check` artifact contains the route-level JSON and CSV for this run.
+
+This snapshot supersedes the earlier 08:32 and 08:47 summaries in this file for current staging totals. The historical sections above are retained as prior evidence.
