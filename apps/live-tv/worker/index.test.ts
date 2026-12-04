@@ -187,21 +187,55 @@ describe("Resolver adapter contracts", () => {
     }
   });
 
-  it("resolves Panamericana TV only through its official embedded public player", async () => {
+  it("resolves Panamericana TV from its official Dailymotion player embed", async () => {
     const channel = channels.find((entry) => entry.regionCode === "pe" && entry.id === "panamericana");
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input) => {
       const url = new URL(String(input));
-      if (url.hostname === "panamericana.pe") {
-        return new Response('<iframe allowfullscreen src="https://player.iblups.com/live/panamericana"></iframe>', { status: 200 });
+      if (url.hostname === "panamericana.pe" || url.hostname === "www.panamericana.pe") {
+        return new Response('<iframe allowfullscreen src="https://geo.dailymotion.com/player/x5poh.html?video=x774s7s"></iframe>', { status: 200 });
       }
-      expect(url.hostname).toBe("player.iblups.com");
-      return new Response('{"streamUrl":"https://cdn.example.net/panamericana/live.m3u8"}', { status: 200 });
+      expect(url.hostname).toBe("www.dailymotion.com");
+      expect(url.pathname).toBe("/player/metadata/video/x774s7s");
+      return new Response(JSON.stringify({ qualities: { auto: [{ url: "https://cdn.example.net/panamericana/master.m3u8" }] } }), { status: 200 });
     };
     await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
-      provider: "Panamericana TV", url: "https://cdn.example.net/panamericana/live.m3u8",
+      provider: "Panamericana TV", url: "https://cdn.example.net/panamericana/master.m3u8",
     });
   });
+
+  it("resolves Enlace through its official public live player frame", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "pe" && entry.id === "enlace");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === "www.enlace.org") {
+        return new Response('<iframe class="livevideo" src="https://componentes.enlace.org/live"></iframe>', { status: 200 });
+      }
+      expect(url.hostname).toBe("componentes.enlace.org");
+      return new Response('link = [{"title":"Enlace en vivo","file":"https:\\\\/\\\\/cdn.example.net\\\\/enlace\\\\/live.m3u8"}]', { status: 200 });
+    };
+    await expect(resolveChannel(channel!, fetchMock)).resolves.toMatchObject({
+      provider: "Enlace", url: "https://cdn.example.net/enlace/live.m3u8",
+    });
+  });
+
+  it("uses the public official Banat TV HLS endpoint", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "ro" && entry.id === "banat-tv");
+    expect(channel).toBeDefined();
+    await expect(resolveChannel(channel!)).resolves.toMatchObject({
+      provider: "Banat TV", url: "https://www.btv.ro/hls/banat-tv.m3u8",
+    });
+  });
+
+  it("uses the public DieuTV HLS endpoint", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "ch" && entry.id === "dieutv");
+    expect(channel).toBeDefined();
+    await expect(resolveChannel(channel!)).resolves.toMatchObject({
+      provider: "DieuTV", url: "https://cdn.katapy.io/cache/stream/katapytv/dieu/playlist.m3u8",
+    });
+  });
+
 
   it("resolves Turkuvaz A Spor through its official player and secure stream endpoint", async () => {
     const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "asporhd");
@@ -262,10 +296,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(88);
+    expect(listSupportedResolvers()).toHaveLength(90);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 88, enabledChannelsWithPortedAdapters: 211 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 90, enabledChannelsWithPortedAdapters: 213 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
