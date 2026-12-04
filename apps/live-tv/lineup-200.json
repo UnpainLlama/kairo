@@ -20,16 +20,16 @@
     "Lifestyle & factual": 12
   },
   "progress": {
-    "diagnosticVideoPass": 69,
-    "remainingToTarget": 131,
+    "diagnosticVideoPass": 70,
+    "remainingToTarget": 130,
     "playerVerified": 0,
-    "portQueue": 26,
+    "portQueue": 25,
     "reservedVideoHttp200": 1,
     "unknownMediaCandidate": 1,
-    "lastFullScan": "2026-12-04T13:18:41.405Z",
-    "workflowRun": 47341963577,
-    "checkedEnabledCatalogueEntries": 447,
-    "videoHttp200IncludingReserves": 74
+    "lastFullScan": "2026-12-04T14:45:38.739Z",
+    "workflowRun": 47356749482,
+    "checkedEnabledCatalogueEntries": 448,
+    "videoHttp200IncludingReserves": 75
   },
   "categoryCounts": {
     "News": 21,
@@ -37,7 +37,7 @@
     "General entertainment": 8,
     "Movies": 0,
     "Series": 0,
-    "Kids": 3,
+    "Kids": 4,
     "Documentaries": 1,
     "Culture & education": 5,
     "Music": 1,
@@ -52,7 +52,7 @@
     "General entertainment": 8,
     "Movies": 15,
     "Series": 15,
-    "Kids": 13,
+    "Kids": 12,
     "Documentaries": 15,
     "Culture & education": 11,
     "Music": 11,
@@ -412,6 +412,23 @@
       "mediaKind": "video",
       "lastCheckedAt": "2026-12-04T13:18:41.405Z",
       "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
+      "playerVerified": false,
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
+    },
+    {
+      "regionCode": "fr",
+      "channelId": "nickelodeon",
+      "name": "Nickelodeon (France)",
+      "primaryCategory": "Kids",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T14:45:38.739Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47356749482",
       "playerVerified": false,
       "rightsReviewed": false,
       "status": "PASS",
@@ -1721,18 +1738,6 @@
       "resolver": "/resources/lib/channels/tr/haberglobal:get_live_url",
       "officialSource": "https://haberglobal.com/canli-yayin",
       "note": "Current official page did not expose the expected Dailymotion video ID. Inspect current official player data; do not guess IDs or use third-party mirrors."
-    },
-    {
-      "regionCode": "fr",
-      "channelId": "nickelodeon",
-      "name": "Nickelodeon (France)",
-      "primaryCategory": "Kids",
-      "provider": "Nickelodeon France",
-      "status": "PORT",
-      "priority": 1,
-      "resolver": "/resources/lib/channels/fr/nickelodeon:get_live_url",
-      "sourceReference": "https://github.com/UnpainLlama/iptv/blob/master/streams/fr.m3u",
-      "note": "Added from the public IPTV playlist entry Nickelodeon.fr@SD. CI must confirm that the HLS manifest and first media segment are reachable. It remains uncounted until a staging diagnostic and actual player verification; rights review is still outstanding."
     }
   ],
   "reserves": [
