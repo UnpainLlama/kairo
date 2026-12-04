@@ -20,26 +20,26 @@
     "Lifestyle & factual": 12
   },
   "progress": {
-    "diagnosticVideoPass": 80,
-    "remainingToTarget": 120,
+    "diagnosticVideoPass": 69,
+    "remainingToTarget": 131,
     "playerVerified": 0,
     "portQueue": 25,
     "reservedVideoHttp200": 1,
     "unknownMediaCandidate": 1,
-    "lastFullScan": "2026-12-04T12:32:30.692Z",
-    "workflowRun": 47334778055,
+    "lastFullScan": "2026-12-04T13:18:41.405Z",
+    "workflowRun": 47341963577,
     "checkedEnabledCatalogueEntries": 447,
-    "videoHttp200IncludingReserves": 81
+    "videoHttp200IncludingReserves": 74
   },
   "categoryCounts": {
     "News": 21,
     "Sports": 3,
-    "General entertainment": 10,
-    "Movies": 1,
-    "Series": 2,
-    "Kids": 5,
-    "Documentaries": 2,
-    "Culture & education": 8,
+    "General entertainment": 8,
+    "Movies": 0,
+    "Series": 0,
+    "Kids": 3,
+    "Documentaries": 1,
+    "Culture & education": 5,
     "Music": 1,
     "Local & regional": 21,
     "Public affairs": 3,
@@ -49,12 +49,12 @@
   "categoryRemaining": {
     "News": 0,
     "Sports": 13,
-    "General entertainment": 6,
-    "Movies": 14,
-    "Series": 13,
-    "Kids": 11,
-    "Documentaries": 14,
-    "Culture & education": 8,
+    "General entertainment": 8,
+    "Movies": 15,
+    "Series": 15,
+    "Kids": 13,
+    "Documentaries": 15,
+    "Culture & education": 11,
     "Music": 11,
     "Local & regional": 0,
     "Public affairs": 9,
@@ -70,10 +70,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ro",
@@ -83,10 +87,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "lt",
@@ -96,49 +104,65 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "lt",
       "channelId": "LTV2",
       "name": "LRT PLIUS",
       "primaryCategory": "Culture & education",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "it",
       "channelId": "rai3",
       "name": "Rai 3",
       "primaryCategory": "Culture & education",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "it",
       "channelId": "rai5",
       "name": "Rai 5",
       "primaryCategory": "Culture & education",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "tr",
@@ -148,10 +172,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "si",
@@ -161,10 +189,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -174,23 +206,31 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "it",
       "channelId": "raistoria",
       "name": "Rai Storia",
       "primaryCategory": "Documentaries",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "tr",
@@ -200,10 +240,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "pe",
@@ -213,10 +257,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -226,10 +274,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "mk",
@@ -239,10 +291,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "mk",
@@ -252,36 +308,48 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "it",
       "channelId": "rai1",
       "name": "Rai 1",
       "primaryCategory": "General entertainment",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "it",
       "channelId": "rai2",
       "name": "Rai 2",
       "primaryCategory": "General entertainment",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "tr",
@@ -291,10 +359,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "tr",
@@ -304,10 +376,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "si",
@@ -317,10 +393,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "gr",
@@ -330,10 +410,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "us",
@@ -343,36 +427,48 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "it",
       "channelId": "raigulp",
       "name": "Rai Gulp",
       "primaryCategory": "Kids",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "it",
       "channelId": "raiyoyo",
       "name": "Rai Yoyo",
       "primaryCategory": "Kids",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "tr",
@@ -383,10 +479,13 @@
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
       "manifestType": "hls",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "playerCompatible": true
     },
     {
       "regionCode": "fr",
@@ -396,10 +495,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "be",
@@ -409,10 +512,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ro",
@@ -422,10 +529,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "be",
@@ -435,10 +546,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ch",
@@ -448,10 +563,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ch",
@@ -461,10 +580,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ch",
@@ -474,10 +597,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ch",
@@ -487,10 +614,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ch",
@@ -500,10 +631,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "be",
@@ -513,10 +648,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "si",
@@ -526,10 +665,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ch",
@@ -539,10 +682,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "si",
@@ -552,10 +699,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "be",
@@ -565,10 +716,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "be",
@@ -578,10 +733,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "be",
@@ -591,10 +750,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ch",
@@ -604,10 +767,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "be",
@@ -617,10 +784,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "fr",
@@ -630,10 +801,15 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "dash",
+      "playerCompatible": false,
+      "note": "Latest scan returned a DASH manifest. The current Kairo browser player supports HLS and MP4, not DASH."
     },
     {
       "regionCode": "be",
@@ -643,10 +819,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "fr",
@@ -656,23 +836,31 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "it",
       "channelId": "raimovie",
       "name": "Rai Movie",
       "primaryCategory": "Movies",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "ro",
@@ -682,10 +870,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "tr",
@@ -695,10 +887,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "tr",
@@ -708,10 +904,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "us",
@@ -721,10 +921,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -734,10 +938,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -747,10 +955,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -760,10 +972,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "pe",
@@ -773,10 +989,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "us",
@@ -786,10 +1006,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -799,10 +1023,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -812,10 +1040,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -825,10 +1057,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "gr",
@@ -838,10 +1074,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -851,10 +1091,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -864,10 +1108,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "tr",
@@ -877,10 +1125,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "wo",
@@ -890,10 +1142,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "jp",
@@ -903,10 +1159,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "it",
@@ -916,10 +1176,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "uk",
@@ -931,10 +1195,12 @@
       "mediaKind": "video",
       "manifestType": "hls",
       "httpStatus": 200,
-      "lastCheckedAt": "2026-12-04T12:32:30.692Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47334778055",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "playerCompatible": true
     },
     {
       "regionCode": "tr",
@@ -944,10 +1210,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "tr",
@@ -957,10 +1227,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "si",
@@ -970,10 +1244,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "mk",
@@ -983,10 +1261,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "si",
@@ -996,10 +1278,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ch",
@@ -1009,10 +1295,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "ch",
@@ -1022,10 +1312,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "fr",
@@ -1036,36 +1330,47 @@
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
       "manifestType": "hls",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "playerCompatible": true
     },
     {
       "regionCode": "it",
       "channelId": "rai4",
       "name": "Rai 4",
       "primaryCategory": "Series",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "it",
       "channelId": "raipremium",
       "name": "Rai Premium",
       "primaryCategory": "Series",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_non_manifest",
+      "classification": "BLOCKED",
+      "diagnosticStatus": "http_403",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "BLOCKED",
+      "httpStatus": 403,
+      "playerCompatible": false,
+      "note": "Latest full-catalogue scan returned HTTP 403. Playback is blocked pending a fresh public-source check."
     },
     {
       "regionCode": "tr",
@@ -1075,10 +1380,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "gr",
@@ -1088,10 +1397,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     },
     {
       "regionCode": "gr",
@@ -1101,10 +1414,14 @@
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T12:19:14.410Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47332598949",
+      "lastCheckedAt": "2026-12-04T13:18:41.405Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47341963577",
       "playerVerified": false,
-      "rightsReviewed": false
+      "rightsReviewed": false,
+      "status": "PASS",
+      "httpStatus": 200,
+      "manifestType": "hls",
+      "playerCompatible": true
     }
   ],
   "portQueue": [
