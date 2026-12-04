@@ -37,18 +37,19 @@ function extractHlsCandidate(source: string): string | undefined {
 }
 
 function extractDailymotionId(source: string): string | undefined {
+  const normalized = source.replaceAll("\\/", "/").replaceAll("&amp;", "&");
   const patterns = [
     /dailymotion\.com\/(?:embed\/)?video\/([a-z0-9]+)/i,
+    /\/(?:embed\/)?video\/([a-z0-9]+)/i,
     /(?:dailymotion|dm)[_-]?(?:video)?[_-]?id["'\s:=]+([a-z0-9]+)/i,
     /["']videoId["']\s*:\s*["']([a-z0-9]{6,})["']/i,
   ];
   for (const pattern of patterns) {
-    const match = source.match(pattern);
+    const match = normalized.match(pattern);
     if (match?.[1]) return match[1];
   }
   return undefined;
 }
-
 function assertHttpsUrl(value: string, context: string): string {
   let parsed: URL;
   try {
@@ -950,20 +951,32 @@ const definitions: Record<string, AdapterDefinition> = {
       const iframe = page.match(/<iframe\b[^>]*allowfullscreen[^>]*>/i)?.[0]
         ?? page.match(/<iframe\b[^>]*>/i)?.[0]
         ?? "";
-      const source = iframe.match(/\bsrc=["']([^"']+)["']/i)?.[1];
+      const source = iframe.match(/\b(?:data-src|src)=["']([^"']+)["']/i)?.[1];
       if (!source) throw new Error("20 Minutes did not expose its live player iframe");
       const playerUrl = assertHttpsUrl(new URL(source, "https://www.20minutes.fr").toString(), "20 Minutes player");
       if (!hostAllowed(playerUrl, ["20minutes.fr", "www.ultimedia.com"])) throw new Error("20 Minutes official page embeds an unapproved player host: " + new URL(playerUrl).hostname);
       const player = await providerText(playerUrl, ["www.ultimedia.com"], fetcher, { Referer: "https://www.20minutes.fr/tv/direct" });
-      const raw = extractJsonObjectAfter(player, "DtkPlayer.init(");
-      const data = JSON.parse(raw) as {
-        video?: { media_sources?: { live?: { src?: unknown } } };
-      };
-      return {
-        provider: "20 Minutes",
-        url: requireStreamUrl(data.video?.media_sources?.live?.src, "20 Minutes"),
-        headers: { Referer: playerUrl },
-      };
+      try {
+        const raw = extractJsonObjectAfter(player, "DtkPlayer.init(");
+        const data = JSON.parse(raw) as {
+          video?: { media_sources?: { live?: { src?: unknown } } };
+        };
+        return {
+          provider: "20 Minutes",
+          url: requireStreamUrl(data.video?.media_sources?.live?.src, "20 Minutes"),
+          headers: { Referer: playerUrl },
+        };
+      } catch (error) {
+        const publicHls = extractHlsCandidate(player);
+        if (publicHls) {
+          return {
+            provider: "20 Minutes",
+            url: requireStreamUrl(publicHls, "20 Minutes"),
+            headers: { Referer: playerUrl },
+          };
+        }
+        throw new Error("20 Minutes player did not expose a public HLS source or DtkPlayer data: " + (error instanceof Error ? error.message : "unknown player response"));
+      }
     },
   },
   "/resources/lib/channels/ie/tg4:get_live_url": {
