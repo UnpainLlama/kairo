@@ -1839,6 +1839,18 @@ const definitions: Record<string, AdapterDefinition> = {
   },
 
 
+  // Playlist source: UnpainLlama/iptv streams/fr.m3u (Nickelodeon.fr@SD).
+  // The source probe in scripts/probe-nickelodeon.mjs checks manifest and first-segment access.
+  "/resources/lib/channels/fr/nickelodeon:get_live_url": {
+    provider: "Nickelodeon France",
+    async resolve() {
+      return {
+        provider: "Nickelodeon France",
+        url: "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/nickelodeon/live.livx/playlist.m3u8",
+      };
+    },
+  },
+
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {
