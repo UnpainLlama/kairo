@@ -821,11 +821,8 @@ const definitions: Record<string, AdapterDefinition> = {
         ["qub.ca"],
         fetcher,
       );
-      const marker = page.indexOf("videoSourceUrl");
-      const section = (marker >= 0 ? page.slice(marker, marker + 4096) : page)
-        .replaceAll("\\\\/", "/")
-        .replaceAll('\\\"', '"');
-      const url = section.match(/https?:\/\/[^"'\\s]+?\.m3u8[^"'\\s]*/i)?.[0];
+      const encodedUrl = page.match(/"videoSourceUrl"\s*:\s*"([^"]+)"/i)?.[1];
+      const url = encodedUrl?.replaceAll("\\/", "/").replaceAll("\\u0026", "&");
       return { provider: "TVA", url: requireStreamUrl(url, "TVA") };
     },
   },
