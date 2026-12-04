@@ -19,6 +19,9 @@ type LineupChannel = {
   status?: ChannelStatus;
   diagnosticStatus?: string;
   mediaKind?: "audio" | "video" | "unknown";
+  manifestType?: "hls" | "dash";
+  playerCompatible?: boolean;
+  httpStatus?: number;
   playerVerified?: boolean;
   rightsReviewed?: boolean;
   note?: string;
@@ -52,6 +55,7 @@ type LoadState = {
   channels: LiveTvChannel[];
   lineup: LineupData;
   adapters: number;
+  supportedResolvers: string[];
 };
 type View = "home" | "channels" | "guide" | "categories" | "favourites" | "settings";
 type TvSettings = {
@@ -138,6 +142,11 @@ function channelTitle(item: LineupChannel, catalogue: LiveTvChannel[]): string {
 function channelRegion(item: LineupChannel, catalogue: LiveTvChannel[]): string {
   const match = catalogue.find((channel) => channelKey(channel.regionCode, channel.id) === channelKey(item.regionCode, item.channelId));
   return match?.region ?? item.regionCode.toUpperCase();
+}
+
+function channelHasAdapter(item: LineupChannel, catalogue: LiveTvChannel[], supportedResolvers: string[]): boolean {
+  const match = catalogue.find((channel) => channelKey(channel.regionCode, channel.id) === channelKey(item.regionCode, item.channelId));
+  return Boolean(match?.resolver && supportedResolvers.includes(match.resolver));
 }
 
 function channelStatus(item: LineupChannel): ChannelStatus {
@@ -480,7 +489,7 @@ export default function LiveTvPage() {
         ]);
         if (!lineupResponse.ok) throw new Error("The channel lineup could not be loaded.");
         const lineup = (await lineupResponse.json()) as LineupData;
-        if (!controller.signal.aborted) setData({ health, regions, channels, adapters: adapters.supported.length, lineup });
+        if (!controller.signal.aborted) setData({ health, regions, channels, adapters: adapters.supported.length, supportedResolvers: adapters.supported.map((adapter) => adapter.resolver), lineup });
       } catch (reason) {
         if (controller.signal.aborted) return;
         setError(reason instanceof Error ? reason.message : "Could not load Kairo TV.");
@@ -599,6 +608,8 @@ export default function LiveTvPage() {
   const playerVerifiedCount = lineup.verifiedDiagnosticPass.filter((item) => item.playerVerified).length;
   const selectedTitle = selectedChannel ? channelTitle(selectedChannel, data.channels) : "";
   const selectedStatus = selectedChannel ? channelStatus(selectedChannel) : "PASS";
+  const selectedHasAdapter = selectedChannel ? channelHasAdapter(selectedChannel, data.channels, data.supportedResolvers) : false;
+  const selectedCanPlay = Boolean(selectedChannel && selectedStatus === "PASS" && selectedChannel.mediaKind === "video" && selectedChannel.playerCompatible === true && selectedHasAdapter);
   const pageTitle = NAV_ITEMS.find((item) => item.id === activeView)?.label ?? "Home";
 
   return (
@@ -854,10 +865,12 @@ export default function LiveTvPage() {
               <p>{channelRegion(selectedChannel, data.channels)} <i>·</i> {selectedChannel.primaryCategory}</p>
               <span className={"ltv-channel-state is-" + selectedStatus.toLowerCase()}>{statusLabel(selectedStatus)}</span>
               {selectedChannel.note && <p className="ltv-detail-note">{selectedChannel.note}</p>}
+              {!selectedHasAdapter && <p className="ltv-detail-note">Kairo does not have a playback adapter for this Kodi resolver yet.</p>}
+              {selectedChannel.manifestType === "dash" && <p className="ltv-detail-note">This channel currently returns DASH. The Kairo player supports HLS and MP4 only.</p>}
             </div>
             <div className="ltv-player-placeholder"><Monitor size={29} /><strong>Watch live television</strong><p>Select Watch live to prepare the stream, then press Play live in the player. A source check does not guarantee that a broadcaster is currently online or player-compatible.</p></div>
             <div className="ltv-detail-actions">
-              <button type="button" className="ltv-primary-button" disabled={selectedStatus !== "PASS" || selectedChannel.mediaKind !== "video"} onClick={() => { setPlaybackChannel(selectedChannel); setSelectedChannel(null); }}><Play size={16} fill="currentColor" /> Watch live</button>
+              <button type="button" className="ltv-primary-button" disabled={!selectedCanPlay} onClick={() => { setPlaybackChannel(selectedChannel); setSelectedChannel(null); }}><Play size={16} fill="currentColor" /> Watch live</button>
               <button type="button" className="ltv-primary-button" onClick={() => toggleFavourite(selectedChannel)}><Star size={16} fill={favourites.includes(channelKey(selectedChannel.regionCode, selectedChannel.channelId)) ? "currentColor" : "none"} /> {favourites.includes(channelKey(selectedChannel.regionCode, selectedChannel.channelId)) ? "Remove favourite" : "Add to favourites"}</button>
               <button type="button" className="ltv-secondary-button" onClick={() => setSelectedChannel(null)}>Done</button>
             </div>
