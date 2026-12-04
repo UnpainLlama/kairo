@@ -26,7 +26,7 @@ RTVE Teledeporte is in the RTVE resolver family. A Spor passed the latest stagin
 
 ## Priority 5 — Kids
 
-TRT Çocuk has recovered to a current video-classified HTTP 200 diagnostic PASS. Investigate Ketnet, Gulli, Cúla4 and RTÉjr next; Minika streams remain to be validated separately. Investigate Ketnet, Gulli, Cúla4 and RTÉjr next; Minika streams remain to be validated separately. NPO Zapp's provider path is DRM/region constrained. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
+TRT Çocuk has recovered to a current video-classified HTTP 200 diagnostic PASS. Investigate Ketnet, Gulli and RTÉjr next; Cúla4's official live page currently reports that the channel is unavailable in the current region, so do not bypass that restriction. Minika streams remain to be validated separately. NPO Zapp's provider path is DRM/region constrained. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
 
 ## Priority 6 — Public affairs
 
@@ -115,3 +115,18 @@ Workflow: [Deploy KAIRO Live TV Worker run 47332598949](https://github.com/Unpai
 - Real-player verified channels remain **0**. A diagnostic HTTP 200 is not proof of actual playback or redistribution rights.
 
 Prioritize categories with remaining quota (Sports, Movies, Series, Kids, Documentaries, Culture & education, Music, Public affairs, Religion and Lifestyle & factual). Local & regional and News have reached their current targets. Continue adding official public TV services only, and stop adding resolvers once 200 qualifying distinct TV channels have been reached.
+
+
+## Latest staging snapshot — 2026-12-04 12:32:30 UTC
+
+Workflow: [Deploy KAIRO Live TV Worker run 47334778055](https://github.com/UnpainLlama/kairo/actions/runs/47334778055), commit `60677d18a7819c63f06bcc0fa21b917e76fa7432`. Live TV Worker verification passed, Kairo root verification passed, the staging migrations and both Worker deployments completed successfully, both health checks passed, and all 447 enabled routes were checked.
+
+- **81** video-classified HTTP 200 results: **71** HLS/DASH video manifests and **10** Rai MP4 responses.
+- **80 / 200** category-assigned TV diagnostic passes; **120** remain. Sky News is the newest pass. RT remains the one unassigned video reserve. Figaro TV remains excluded because its `audio/x-mpegurl` classification is ambiguous.
+- Sky News (`uk:skynews`) resolved through the official public player to an HLS video manifest with HTTP 200.
+- CNN Türk (`tr:cnnturk`) did not expose its expected `contentUrl`; Teve2 (`tr:teve2`) redirected to an unapproved host; Haber Global (`tr:haberglobal`) did not expose its expected Dailymotion ID. Keep all three PORT and uncounted.
+- QVC US/Japan remain HTTP 418, CCTV-1/CCTV-13 remain unresolved, LRT TELEVIZIJA and TRT 2 remain HTTP 403, and TV8 International remains unverified. Do not bypass provider restrictions.
+- Resolver coverage: **102 callbacks / 227 enabled catalogue entries**. This is not the number of verified channels.
+- Real-player verified channels remain **0**. Actual in-app playback and rights review remain required after diagnostic qualification.
+
+Prioritize Sports, General entertainment, Movies, Series, Kids, Documentaries, Culture & education, Music, Public affairs, Religion and Lifestyle & factual. News now has 21/21 category-assigned passes; Local & regional remains 21/21. Continue with official public video sources only and stop resolver expansion when 200 distinct qualifying TV channels are reached.
