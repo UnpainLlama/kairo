@@ -329,10 +329,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(101);
+    expect(listSupportedResolvers()).toHaveLength(102);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 101, enabledChannelsWithPortedAdapters: 226 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 102, enabledChannelsWithPortedAdapters: 227 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -1380,6 +1380,36 @@ describe("Resolver adapter contracts", () => {
     };
     expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
       provider: "Haber Global", url: "https://cdn.example.net/haberglobal/live.m3u8",
+    });
+  });
+
+  it("resolves Sky News using its official public Brightcove live player", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "uk" && entry.id === "skynews");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input, init) => {
+      const url = new URL(String(input));
+      if (url.href === "https://news.sky.com/watch-live") {
+        return new Response(
+          '<div class="ui-video-player" data-account-id="1234567890001" data-player-id="default" data-video-id="9876543210001"></div>',
+          { status: 200 },
+        );
+      }
+      if (url.hostname === "players.brightcove.net") {
+        expect(url.pathname).toBe("/1234567890001/default_default/index.min.js");
+        expect(new Headers(init?.headers).get("referer")).toBe("https://news.sky.com/watch-live");
+        return new Response('window.videojs={policyKey:"test-public-policy-key"};', { status: 200 });
+      }
+      expect(url.hostname).toBe("edge.api.brightcove.com");
+      expect(url.pathname).toBe("/playback/v1/accounts/1234567890001/videos/ref%3A9876543210001");
+      expect(new Headers(init?.headers).get("accept")).toBe("application/json;pk=test-public-policy-key");
+      return Response.json({
+        sources: [{ src: "https://cdn.example.net/sky-news/live.m3u8" }],
+      }, { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "Sky News",
+      url: "https://cdn.example.net/sky-news/live.m3u8",
+      headers: { Referer: "https://news.sky.com/watch-live" },
     });
   });
 
