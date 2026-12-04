@@ -251,6 +251,24 @@ async function resolveBrightcove(
   };
 }
 
+
+async function resolveTvpProduct(liveId: number, fetcher: typeof fetch): Promise<ResolvedStream> {
+  const endpoint = new URL("https://vod.tvp.pl/api/products/" + liveId + "/videos/playlist");
+  endpoint.searchParams.set("videoType", "LIVE");
+  endpoint.searchParams.set("lang", "PL");
+  endpoint.searchParams.set("platform", "BROWSER");
+  const data = await providerJson<{
+    sources?: { HLS?: Array<{ src?: unknown }>; DASH?: Array<{ src?: unknown }> };
+    drm?: { WIDEVINE?: { src?: unknown } };
+  }>(endpoint.toString(), ["vod.tvp.pl"], fetcher);
+  if (data.drm?.WIDEVINE?.src) throw new Error("TVP live stream requires Widevine DRM and is not available to this public adapter");
+  const hls = data.sources?.HLS?.find((source) => typeof source.src === "string");
+  const dash = data.sources?.DASH?.find((source) => typeof source.src === "string");
+  const source = hls?.src ?? dash?.src;
+  if (!source) throw new Error("TVP did not expose a public non-DRM HLS or DASH stream");
+  return { provider: "TVP", url: requireStreamUrl(source, "TVP") };
+}
+
 const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/wo/arirang:get_live_url": {
     provider: "Arirang",
@@ -472,29 +490,22 @@ const definitions: Record<string, AdapterDefinition> = {
       const requested = channel.options?.[0] ?? "FR";
       const language = requested.toLowerCase();
       if (!["fr", "de"].includes(language)) throw new Error("ARTE language option is unsupported");
-      if (language === "fr") {
-        return {
-          provider: "ARTE",
-          url: "https://artelive.akamaized.net/hls/live/2031003/artelive_fr/master.m3u8",
-        };
-      }
       const data = await providerJson<{
         data?: { attributes?: { streams?: Array<{ url?: unknown }> } };
       }>(
-        `https://api.arte.tv/api/player/v2/config/${language}/LIVE`,
+        "https://api.arte.tv/api/player/v2/config/" + language + "/LIVE",
         ["api.arte.tv"],
         fetcher,
         {
           Accept: "application/vnd.api+json",
-          Authorization: `Bearer ${ARTE_API_TOKEN}`,
+          Authorization: "Bearer " + ARTE_API_TOKEN,
         },
       );
       const streams = data.data?.attributes?.streams ?? [];
       const stream = streams.find((entry) => typeof entry.url === "string" && entry.url.length > 0);
       return { provider: "ARTE", url: requireStreamUrl(stream?.url, "ARTE") };
     },
-  },
-  "/resources/lib/channels/wo/eptworld:get_live_url": {
+  },  "/resources/lib/channels/wo/eptworld:get_live_url": {
     provider: "EPT World",
     async resolve(_channel, fetcher) {
       const endpoint = new URL("https://api.app.ertflix.gr/v1/Player/AcquireContent");
@@ -898,14 +909,15 @@ const definitions: Record<string, AdapterDefinition> = {
   },
   "/resources/lib/channels/fr/telepaese:get_live_url": {
     provider: "TéléPaese",
-    async resolve() {
-      return {
-        provider: "TéléPaese",
-        url: "https://srv.webtvmanager.fr:3970/live/viatelepaeselive.m3u8",
-      };
+    async resolve(_channel, fetcher) {
+      const referer = "https://tv.telepaese.media/live5/";
+      const widgetUrl = "https://srv.webtvmanager.fr/live-stream-video-widget/viatelepaese";
+      const page = await providerText(widgetUrl, ["srv.webtvmanager.fr"], fetcher, { Referer: referer });
+      const stream = extractHlsCandidate(page);
+      if (!stream) throw new Error("TéléPaese's current official live widget did not expose a public HLS source");
+      return { provider: "TéléPaese", url: requireStreamUrl(stream, "TéléPaese"), headers: { Referer: widgetUrl } };
     },
-  },
-  "/resources/lib/channels/be/matele:get_live_url": {
+  },  "/resources/lib/channels/be/matele:get_live_url": {
     provider: "MATELE",
     async resolve() {
       return {
@@ -966,11 +978,140 @@ const definitions: Record<string, AdapterDefinition> = {
   },
   "/resources/lib/channels/be/ln24:get_live_url": {
     provider: "LN24",
-    async resolve() {
-      return {
-        provider: "LN24",
-        url: "https://live.cdn.ln24.be/out/v1/b191621c8b9a436cad37bb36a82d2e1c/index.m3u8",
+    async resolve(_channel, fetcher) {
+      const referer = "https://www.ln24.be/en-direct/";
+      const page = await providerText(referer, ["ln24.be"], fetcher);
+      const playerSource = page.match(/(?:href|src)=["']([^"']*rise-api\/videoplayers\/live\.php[^"']*)["']/i)?.[1];
+      const playerUrl = new URL(playerSource ?? "/rise-api/videoplayers/live.php?autoplay=on", referer).toString();
+      const player = await providerText(playerUrl, ["ln24.be"], fetcher, { Referer: referer });
+      if (/not available in your region|pas disponible dans votre région/i.test(player)) {
+        throw new Error("Region-restricted: LN24's official player says this content is unavailable in this region");
+      }
+      const stream = extractHlsCandidate(player);
+      if (!stream) throw new Error("LN24's current official live player did not expose a public HLS source");
+      return { provider: "LN24", url: requireStreamUrl(stream, "LN24"), headers: { Referer: playerUrl } };
+    },
+  },
+  "/resources/lib/channels/mk/mpt:get_live_url": {
+    provider: "MPT",
+    async resolve(channel, fetcher) {
+      const referer = "https://play.mrt.com.mk/live";
+      const page = await providerText(referer, ["play.mrt.com.mk"], fetcher);
+      const anchors = [...page.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
+      const wanted = [channel.id, channel.name].map((value) => value.trim().toLowerCase());
+      const anchor = anchors.find((match) => wanted.includes(decodeHtmlText(match[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()).toLowerCase()));
+      const href = anchor?.[1].match(/\bhref=["']([^"']+)["']/i)?.[1];
+      if (!href) throw new Error("MPT did not list channel " + channel.id + " on its official live page");
+      const playerUrl = new URL(decodeHtmlText(href), referer).toString();
+      if (!hostAllowed(playerUrl, ["play.mrt.com.mk"])) throw new Error("MPT player URL is outside the official player host");
+      const player = await providerText(playerUrl, ["play.mrt.com.mk"], fetcher, { Referer: referer });
+      const playlist = player.match(/gxArCurrPlaylist\s*=\s*(\[\[[\s\S]*?\]\])/i)?.[1];
+      if (!playlist) throw new Error("MPT player page did not expose its current playlist data");
+      const data = JSON.parse(playlist) as Array<Array<{ src?: unknown }>>;
+      return { provider: "MPT", url: requireStreamUrl(data[0]?.[0]?.src, "MPT"), headers: { Referer: playerUrl } };
+    },
+  },
+
+  "/resources/lib/channels/ma/snrt:get_live_url": {
+    provider: "SNRT",
+    async resolve(channel, fetcher) {
+      const endpoint = new URL("https://snrtlive.atlashoster.net/api/feeds-by-category");
+      endpoint.searchParams.set("lang", "fr");
+      endpoint.searchParams.set("category", "3");
+      const items = await providerJson<Array<{ id?: string | number; url?: unknown }>>(endpoint.toString(), ["snrtlive.atlashoster.net"], fetcher);
+      const item = items.find((entry) => String(entry.id) === channel.id);
+      if (!item) throw new Error("SNRT public feed catalogue did not include channel " + channel.id);
+      return { provider: "SNRT", url: requireStreamUrl(item.url, "SNRT") };
+    },
+  },
+
+  "/resources/lib/channels/gr/ept:get_live_url": {
+    provider: "ERT",
+    async resolve(channel, fetcher) {
+      const liveCodes: Record<string, string> = {
+        eptnews: "ert-news", ept1: "ept1-live", ept2: "ept2-live", ept3: "ept3-live-2",
+        eptsport1: "ert-sports-live-ww", eptsport2: "ert-sports-2-live-ww", eptkids: "ert-kids-live",
       };
+      const codename = liveCodes[channel.id];
+      if (!codename) throw new Error("ERT has no public live mapping for " + channel.id);
+      const endpoint = new URL("https://api.app.ertflix.gr/v1/Player/AcquireContent");
+      endpoint.searchParams.set("platformCodename", "www");
+      endpoint.searchParams.set("codename", codename);
+      const data = await providerJson<{
+        MediaFiles?: Array<{ Formats?: Array<{ Url?: unknown }> }>;
+        DRM?: unknown;
+        drm?: unknown;
+      }>(endpoint.toString(), ["api.app.ertflix.gr"], fetcher);
+      if (data.DRM || data.drm) throw new Error("ERT stream is provider-restricted because DRM is required");
+      const formats = data.MediaFiles?.flatMap((media) => media.Formats ?? []) ?? [];
+      const format = formats.find((entry) => typeof entry.Url === "string" && /\.m3u8(?:$|[?#])/i.test(entry.Url))
+        ?? formats.find((entry) => typeof entry.Url === "string" && /\.mpd(?:$|[?#])/i.test(entry.Url));
+      return { provider: "ERT", url: requireStreamUrl(format?.Url, "ERT") };
+    },
+  },
+
+  "/resources/lib/channels/pl/tvp:get_live_url": {
+    provider: "TVP",
+    async resolve(channel, fetcher) {
+      const fallbackIds: Record<string, number> = {
+        tvp1: 399697, tvp2: 399698, tvpinfo: 399699, tvppolonia: 399723,
+        tvpwilno: 999687, tvpworld: 399731, tvpalfa: 399726, tvp3: 399732,
+      };
+      const liveId = fallbackIds[channel.id];
+      if (!liveId) throw new Error("TVP does not have a public VOD live fallback for " + channel.id);
+      return resolveTvpProduct(liveId, fetcher);
+    },
+  },
+
+  "/resources/lib/channels/pl/tvp:get_vod_live_url": {
+    provider: "TVP",
+    async resolve(channel, fetcher) {
+      const liveIds: Record<string, number> = {
+        tvpabc: 399704, tvpabc2: 399727, tvpkryminaly: 2543050, tvpmilosc: 2724087,
+        tvpmuzyka: 2999109, tvpkultura: 399700, tvpkobieta: 399701, tvpsport: 399702,
+        tvphistoria: 399703, tvpdokument: 399721, tvpnauka: 399722, tvprozrywka: 399724,
+        tvphistoria2: 399725, tvpkultura2: 399728, belsat: 399729, tvpsejm: 1065594,
+        tvpsenat: 1065595,
+      };
+      const liveId = liveIds[channel.id];
+      if (!liveId) throw new Error("TVP does not have a public VOD live mapping for " + channel.id);
+      return resolveTvpProduct(liveId, fetcher);
+    },
+  },
+
+  "/resources/lib/channels/it/mediaset:get_live_url": {
+    provider: "Mediaset",
+    async resolve(channel, fetcher) {
+      const data = await providerJson<{
+        entries?: Array<{
+          callSign?: string;
+          tuningInstruction?: { "urn:theplatform:tv:location:any"?: Array<{
+            format?: string;
+            assetTypes?: string[];
+            publicUrls?: unknown[];
+          }> };
+        }>;
+      }>("https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-stations", ["feed.entertainment.tv.theplatform.eu"], fetcher);
+      const item = data.entries?.find((entry) => entry.callSign === channel.id);
+      const sources = item?.tuningInstruction?.["urn:theplatform:tv:location:any"] ?? [];
+      const source = sources.find((entry) => entry.format === "application/x-mpegURL" && entry.assetTypes?.includes("geoIT"));
+      const url = source?.publicUrls?.find((value) => typeof value === "string");
+      if (!url) throw new Error("Mediaset has no public geoIT HLS feed for " + channel.id);
+      return { provider: "Mediaset", url: requireStreamUrl(url, "Mediaset") };
+    },
+  },
+
+  "/resources/lib/channels/it/raiplay:get_live_url": {
+    provider: "RaiPlay",
+    async resolve(channel, fetcher) {
+      const endpoint = "https://www.raiplay.it/dirette/" + encodeURIComponent(channel.id) + ".json";
+      const data = await providerJson<{ video?: { content_url?: unknown } }>(endpoint, ["raiplay.it", "rai.it"], fetcher);
+      if (typeof data.video?.content_url !== "string") throw new Error("RaiPlay did not expose a content URL for " + channel.id);
+      const contentUrl = new URL(data.video.content_url);
+      contentUrl.searchParams.set("output", "64");
+      const xml = await providerText(contentUrl.toString(), ["raiplay.it", "rai.it", "mediapolis.rai.it"], fetcher);
+      const cdata = xml.match(/<!\[CDATA\[([\s\S]*?)\]\]>/)?.[1];
+      return { provider: "RaiPlay", url: requireStreamUrl(cdata, "RaiPlay") };
     },
   },
 };
