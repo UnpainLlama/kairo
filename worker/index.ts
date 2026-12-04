@@ -51,8 +51,6 @@ interface Bindings {
   MOVIES_INGESTION_ENABLED?: string;
   /** Server-only AES-GCM secret used to seal IPTV playback resource tickets. */
   IPTV_PLAYBACK_SECRET?: string;
-  /** Exact upstream hostnames approved for secure IPTV playback, comma-separated. */
-  IPTV_PLAYBACK_ALLOWED_HOSTS?: string;
 }
 
 type Variables = { requestId: string };

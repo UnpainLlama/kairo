@@ -1,12 +1,10 @@
 export interface IptvPlaybackBindings {
   IPTV_PLAYBACK_SECRET?: string;
-  IPTV_PLAYBACK_ALLOWED_HOSTS?: string;
 }
 
 type PlaybackFormat = "hls" | "mp4";
 type PlaybackTicket = {
   url: string;
-  allowedHosts: string[];
   expiresAt: number;
 };
 
@@ -48,20 +46,7 @@ function failure(requestId: string, status: number, code: string, message: strin
   return responseJson(requestId, status, { success: false, error: { code, message } });
 }
 
-function allowedHostsFromEnv(value: string | undefined): string[] {
-  if (!value) return [];
-  return [...new Set(value.split(",").map((host) => host.trim().toLowerCase()).filter((host) =>
-    host.length > 0 &&
-    host.length <= 253 &&
-    /^[a-z0-9.-]+$/.test(host) &&
-    !host.startsWith(".") &&
-    !host.endsWith(".") &&
-    !host.includes("..") &&
-    !/^\d+(?:\.\d+){3}$/.test(host),
-  ))];
-}
-
-function validateStreamUrl(value: string, allowedHosts: string[]): string {
+function validateStreamUrl(value: string): string {
   let parsed: URL;
   try {
     parsed = new URL(value);
@@ -85,13 +70,6 @@ function validateStreamUrl(value: string, allowedHosts: string[]): string {
     throw new PlaybackFault("Secure playback only accepts public HTTPS stream URLs.", 400, "IPTV_STREAM_URL_UNSAFE");
   }
 
-  if (!allowedHosts.includes(host)) {
-    throw new PlaybackFault(
-      "This stream host is not enabled for secure playback yet.",
-      403,
-      "IPTV_STREAM_HOST_NOT_ALLOWED",
-    );
-  }
 
   parsed.hash = "";
   return parsed.toString();
@@ -149,14 +127,11 @@ async function openTicket(value: string, secret: string): Promise<PlaybackTicket
     const parsed = JSON.parse(new TextDecoder().decode(plaintext)) as Partial<PlaybackTicket>;
     if (
       typeof parsed.url !== "string" ||
-      typeof parsed.expiresAt !== "number" ||
-      !Array.isArray(parsed.allowedHosts) ||
-      parsed.allowedHosts.some((host) => typeof host !== "string")
+      typeof parsed.expiresAt !== "number"
     ) return null;
 
-    const allowedHosts = parsed.allowedHosts as string[];
-    const url = validateStreamUrl(parsed.url, allowedHosts);
-    return { url, allowedHosts, expiresAt: parsed.expiresAt };
+    const url = validateStreamUrl(parsed.url);
+    return { url, expiresAt: parsed.expiresAt };
   } catch {
     return null;
   }
@@ -164,11 +139,10 @@ async function openTicket(value: string, secret: string): Promise<PlaybackTicket
 
 async function fetchUpstream(
   sourceUrl: string,
-  allowedHosts: string[],
   method: "GET" | "HEAD",
   range?: string,
 ): Promise<{ response: Response; finalUrl: string }> {
-  let currentUrl = validateStreamUrl(sourceUrl, allowedHosts);
+  let currentUrl = validateStreamUrl(sourceUrl);
   for (let hop = 0; hop <= 5; hop += 1) {
     const headers = new Headers({
       Accept: "application/vnd.apple.mpegurl, application/x-mpegURL, video/mp4, */*",
@@ -187,12 +161,12 @@ async function fetchUpstream(
       const location = response.headers.get("location");
       if (!location) throw new PlaybackFault("The stream returned an incomplete redirect.", 502, "IPTV_STREAM_REDIRECT_INVALID");
       if (hop === 5) throw new PlaybackFault("The stream redirected too many times.", 502, "IPTV_STREAM_REDIRECT_LIMIT");
-      currentUrl = validateStreamUrl(new URL(location, currentUrl).toString(), allowedHosts);
+      currentUrl = validateStreamUrl(new URL(location, currentUrl).toString());
       continue;
     }
 
     const finalUrl = response.url
-      ? validateStreamUrl(response.url, allowedHosts)
+      ? validateStreamUrl(response.url)
       : currentUrl;
     return { response, finalUrl };
   }
@@ -284,10 +258,10 @@ function streamFormat(url: string, response: Response, prefix: string): Playback
   throw new PlaybackFault("This browser player supports HLS and MP4 streams only.", 415, "IPTV_FORMAT_UNSUPPORTED");
 }
 
-async function prepareStream(url: string, allowedHosts: string[]): Promise<{ url: string; format: PlaybackFormat }> {
-  let probe = await fetchUpstream(url, allowedHosts, "GET", PLAYBACK_PROBE_BYTES);
+async function prepareStream(url: string): Promise<{ url: string; format: PlaybackFormat }> {
+  let probe = await fetchUpstream(url, "GET", PLAYBACK_PROBE_BYTES);
   if (probe.response.status === 405 || probe.response.status === 416) {
-    probe = await fetchUpstream(url, allowedHosts, "GET");
+    probe = await fetchUpstream(url, "GET");
   }
   const { response, finalUrl } = probe;
 
@@ -309,7 +283,7 @@ async function rewriteManifest(
 ): Promise<string> {
   const rewriteUri = async (value: string): Promise<string> => {
     if (!value || /^(?:data:|skd:|urn:)/i.test(value)) return value;
-    const target = validateStreamUrl(new URL(value, manifestUrl).toString(), ticket.allowedHosts);
+    const target = validateStreamUrl(new URL(value, manifestUrl).toString());
     const nestedTicket = await sealTicket({ ...ticket, url: target }, secret);
     return "/api/v1/iptv/playback/resource/" + nestedTicket;
   };
@@ -367,11 +341,6 @@ export async function handleIptvPlaybackRequest(
     if (!secret || secret.length < 32) {
       return failure(requestId, 503, "IPTV_PLAYBACK_NOT_CONFIGURED", "Secure IPTV playback is not configured on this Worker.");
     }
-    const allowedHosts = allowedHostsFromEnv(bindings.IPTV_PLAYBACK_ALLOWED_HOSTS);
-    if (!allowedHosts.length) {
-      return failure(requestId, 503, "IPTV_PLAYBACK_NOT_CONFIGURED", "No IPTV stream hosts have been approved for secure playback.");
-    }
-
     let body: { url?: unknown };
     try {
       body = await request.json() as { url?: unknown };
@@ -383,10 +352,10 @@ export async function handleIptvPlaybackRequest(
     }
 
     try {
-      const sourceUrl = validateStreamUrl(body.url, allowedHosts);
-      const stream = await prepareStream(sourceUrl, allowedHosts);
+      const sourceUrl = validateStreamUrl(body.url);
+      const stream = await prepareStream(sourceUrl);
       const expiresAt = Date.now() + PLAYBACK_TTL_MS;
-      const token = await sealTicket({ url: stream.url, allowedHosts, expiresAt }, secret);
+      const token = await sealTicket({ url: stream.url, expiresAt }, secret);
       return responseJson(requestId, 200, {
         success: true,
         data: {
@@ -423,7 +392,7 @@ export async function handleIptvPlaybackRequest(
   }
 
   try {
-    const upstream = await fetchUpstream(ticket.url, ticket.allowedHosts, request.method as "GET" | "HEAD", requestedRange ?? undefined);
+    const upstream = await fetchUpstream(ticket.url, request.method as "GET" | "HEAD", requestedRange ?? undefined);
     const { response, finalUrl } = upstream;
     if (response.status === 401) return failure(requestId, 403, "IPTV_AUTH_REQUIRED", "The broadcaster requires authentication.");
     if (response.status === 403) return failure(requestId, 403, "IPTV_PROVIDER_RESTRICTED", "The broadcaster blocked this stream request.");
