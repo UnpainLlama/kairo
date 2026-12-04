@@ -90,6 +90,55 @@ describe("secure IPTV playback", () => {
     expect(payload.data?.format).toBe("hls");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+  it("accepts HTTP streams on provider-specific ports", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL) => new Response("#EXTM3U\n#EXTINF:6,\nsegment.ts", {
+      status: 200,
+      headers: { "Content-Type": "application/vnd.apple.mpegurl" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await app.fetch(new Request("https://kairo.test/api/v1/iptv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: "http://iptv-provider.example:8080/live/master.m3u8" }),
+    }), bindings as never, executionContext);
+
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { success?: boolean; data?: { format?: string } };
+    expect(payload.success).toBe(true);
+    expect(payload.data?.format).toBe("hls");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe("http://iptv-provider.example:8080/live/master.m3u8");
+  });
+
+  it("accepts public IPv4 stream endpoints", async () => {
+    const fetchMock = vi.fn(async () => new Response("video-data", {
+      status: 200,
+      headers: { "Content-Type": "video/mp4" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await app.fetch(new Request("https://kairo.test/api/v1/iptv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: "http://8.8.8.8:8080/live/channel.mp4" }),
+    }), bindings as never, executionContext);
+
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { success?: boolean; data?: { format?: string } };
+    expect(payload.success).toBe(true);
+    expect(payload.data?.format).toBe("mp4");
+  });
+
+  it("continues to reject private IPv4 targets", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await app.fetch(new Request("https://kairo.test/api/v1/iptv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: "http://192.168.1.10:8080/live/master.m3u8" }),
+    }), bindings as never, executionContext);
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it("follows redirects to other public HTTPS stream hosts", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
