@@ -23,7 +23,15 @@ on:
     branches: [feature/live-tv-worker]
     paths:
       - 'src/**'
+      - 'worker/**'
+      - 'apps/anime/src/**'
+      - 'apps/anime/package.json'
+      - 'apps/live-tv/worker/**'
       - 'apps/live-tv/lineup-200.json'
+      - 'apps/live-tv/package.json'
+      - '.github/workflows/deploy-live-tv.yml'
+      - 'wrangler.jsonc'
+      - 'apps/live-tv/wrangler.jsonc'
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig*.json'
