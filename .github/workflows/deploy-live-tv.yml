@@ -56,6 +56,9 @@ jobs:
       - name: Test route inventory and Worker adapters
         working-directory: apps/live-tv
         run: npm test
+      - name: Probe Nickelodeon France HLS manifest and first media segment
+        working-directory: apps/live-tv
+        run: node scripts/probe-nickelodeon.mjs
       - name: Check diagnostic script syntax
         run: node --check apps/live-tv/scripts/check-catalogue.mjs
 
@@ -142,7 +145,7 @@ jobs:
           fi
 
           code=$(curl --silent --show-error --max-time 30 -o live-tv-health.json -w '%{http_code}' "$tv/api/live-tv/health" || true)
-          if [ "$code" != "200" ] || ! jq -e '.success == true and .data.total == 491 and .data.enabled == 447 and .data.disabled == 44 and .data.directResolvers == 441 and .data.menuRoutes == 6 and .data.regions == 31' live-tv-health.json >/dev/null; then
+          if [ "$code" != "200" ] || ! jq -e '.success == true and .data.total == 492 and .data.enabled == 448 and .data.disabled == 44 and .data.directResolvers == 442 and .data.menuRoutes == 6 and .data.regions == 31' live-tv-health.json >/dev/null; then
             cat live-tv-health.json || true
             echo "::error::Dedicated Live TV health check failed (HTTP $code)."
             exit 1
@@ -231,7 +234,7 @@ jobs:
             cat live-tv-proxy-health.json
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Run bounded HTTP checks across all 447 enabled entries
+      - name: Run bounded HTTP checks across all 448 enabled entries
         working-directory: apps/live-tv
         env:
           LIVE_TV_WORKER_URL: https://live-tv.unpainllama.workers.dev
