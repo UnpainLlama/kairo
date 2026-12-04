@@ -228,3 +228,25 @@ Workflow: [Deploy KAIRO Live TV Worker run 47326064457](https://github.com/Unpai
 The workflow completed dedicated Worker deployment, root Worker deployment with service binding, health checks, all 447 diagnostics, artifact publication and temporary diagnostics credential cleanup. Artifact `kairo-live-tv-catalogue-check` is attached to the run.
 
 This snapshot supersedes the 11:27:59 UTC scan above for current staging status.
+
+
+## Latest staging snapshot — 2026-12-04 12:00:51 UTC
+
+Commit: `895f3ed48583e399cd9bc718bab3e59bb6a00d8a`
+Workflow: [Deploy KAIRO Live TV Worker run 47329855744](https://github.com/UnpainLlama/kairo/actions/runs/47329855744)
+
+- Checked: **447 / 447 enabled entries**.
+- Video-classified HTTP 200 results: **78** — 68 HLS/DASH manifests and 10 Rai MP4 responses.
+- Category-assigned TV diagnostic passes: **77 / 200**; **123** remain.
+- Unassigned video reserve: **RT** (`wo:rt`).
+- Ambiguous-media candidate: Figaro TV (`fr:figarotv`), HTTP 200 with `audio/x-mpegurl`; excluded until video content is confirmed.
+- Newly passing versus the preceding full scan: 24 TV (`tr:24tv`), 360 TV (`tr:360tv`), TV 8 (`tr:tv8`) and TV7 Colmar (`fr:tv7colmar`). CARAC1–4 and LRT PLIUS also returned current video HLS HTTP 200 and are now category-assigned.
+- Regressions versus the preceding full scan: KTO (`fr:kto`) HTTP 503; LRT TELEVIZIJA (`lt:LTV1`), TRT 2 (`tr:trt2`) and TRT Çocuk (`tr:trtcocuk`) HTTP 403. These were removed from the current PASS set. Do not bypass provider restrictions.
+- TV8 International (`tr:tv8int`) remains unverified and is not mapped to the domestic TV 8 stream.
+- Resolver coverage: **96 callbacks**, with adapters for **220 enabled catalogue entries**. Adapter coverage is not a channel-availability count.
+- Player-verified channels: **0**. Manifest checks do not establish actual browser playback or redistribution rights.
+- Audio/radio services excluded from TV discovery: **17**.
+
+Both Live TV Worker and Kairo root Worker verification passed. The dedicated Worker deployment, root Worker deployment with the Live TV Service Binding, additive staging migrations, both health checks, all 447 diagnostics, report publication and temporary diagnostics-token cleanup completed successfully. The full report artifact is attached to the workflow run.
+
+This snapshot supersedes the 11:35:14 UTC section above for current staging status.
