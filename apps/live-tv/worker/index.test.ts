@@ -868,8 +868,52 @@ describe("Resolver adapter contracts", () => {
     expect(payload.data.items[0].status).toBe("auth_required");
   });
 
+  it("ports TRT's HLS URL family for catalogue TV IDs", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "trt1");
+    expect(channel).toBeDefined();
+    expect(await resolveChannel(channel!)).toEqual({ provider: "TRT", url: "https://tv-trt1.medya.trt.com.tr/master.m3u8" });
+  });
+  it("ports RTVE's HLS URL family for catalogue TV IDs", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "es" && entry.id === "tdp");
+    expect(channel).toBeDefined();
+    expect(await resolveChannel(channel!)).toEqual({ provider: "RTVE", url: "https://rtvelivestream-lvlt.rtve.es/tdp/tdp_main.m3u8" });
+  });
+  it("excludes radio-only catalogue entries from television discovery", async () => {
+    const response = await worker.fetch(new Request("https://live-tv.test/api/live-tv/channels?region=mk&enabled=true&limit=100"), {});
+    const payload = await response.json() as { data: Array<{ id: string; name: string }> };
+    expect(payload.data.some((channel) => /радио/i.test(channel.name))).toBe(false);
+    expect(payload.data.map((channel) => channel.id)).toContain("МРТ 1 САТ");
+  });
+  it("labels successful Macedonian radio diagnostics as audio, not television", async () => {
+    const enabled = channels.filter((channel) => channel.enabled);
+    const cursor = enabled.findIndex((channel) => channel.id === "МАКЕДОНСКО РАДИО 1");
+    expect(cursor).toBeGreaterThanOrEqual(0);
+    const fetchMock: typeof fetch = async () => new Response("#EXTM3U\n#EXTINF:-1,Radio\nsegment.ts", {
+      status: 200, headers: { "Content-Type": "application/vnd.apple.mpegurl" },
+    });
+    const response = await worker.fetch(
+      new Request("https://live-tv.test/api/live-tv/check?cursor=" + cursor + "&limit=1", {
+        headers: { Authorization: "Bearer test-token" },
+      }),
+      { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token", FETCH: fetchMock },
+    );
+    const payload = await response.json() as { data: { items: Array<{ status: string; mediaKind?: string }> } };
+    expect(payload.data.items[0]).toMatchObject({ status: "http_200_manifest", mediaKind: "audio" });
+  });
+  it("rejects an unapproved provider redirect before contacting the destination", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "wo" && entry.id === "france24");
+    expect(channel).toBeDefined();
+    const requested: string[] = [];
+    const fetchMock: typeof fetch = async (input) => {
+      requested.push(String(input));
+      return new Response(null, { status: 302, headers: { Location: "https://unapproved.example/stream.json" } });
+    };
+    await expect(resolveChannel(channel!, fetchMock)).rejects.toThrow(/unapproved host/i);
+    expect(requested).toHaveLength(1);
+    expect(requested[0]).toContain("apis.france24.com");
+  });
   it("returns null for callbacks that have not been ported", async () => {
-    const channel = channels.find((entry) => entry.enabled && entry.resolver && entry.resolver.includes("/resources/lib/channels/be/"));
+    const channel = channels.find((entry) => entry.enabled && entry.resolver && entry.resolver.includes("/resources/lib/channels/be/") && entry.id !== "citymusic");
     expect(channel).toBeDefined();
     expect(await resolveChannel(channel!)).toBeNull();
   });

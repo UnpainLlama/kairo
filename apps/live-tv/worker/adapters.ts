@@ -52,56 +52,66 @@ function extractDailymotionId(source: string): string | undefined {
 }
 function assertHttpsUrl(value: string, context: string): string {
   let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    throw new Error(`${context} returned an invalid URL`);
-  }
-  if (parsed.protocol !== "https:") throw new Error(`${context} did not return HTTPS`);
+  try { parsed = new URL(value); }
+  catch { throw new Error(context + " returned an invalid URL"); }
+  if (parsed.protocol !== "https:") throw new Error(context + " did not return HTTPS");
+  if (parsed.username || parsed.password) throw new Error(context + " returned a URL containing credentials");
+  if (parsed.port && parsed.port !== "443") throw new Error(context + " returned a non-standard port");
   const host = parsed.hostname.toLowerCase();
-  if (
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal") ||
-    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) ||
-    host.includes(":")
-  ) {
-    throw new Error(`${context} returned a non-public host`);
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host.endsWith(".internal") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":")) {
+    throw new Error(context + " returned a non-public host");
   }
   return parsed.toString();
 }
 
 function hostAllowed(value: string, allowed: string[]): boolean {
   const host = new URL(value).hostname.toLowerCase();
-  return allowed.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
+  return allowed.some((suffix) => host === suffix || host.endsWith("." + suffix));
+}
+
+/** Validate each provider redirect before making the next request. */
+async function fetchWithAllowlistedRedirects(url: string, allowedHosts: string[], fetcher: typeof fetch, init: RequestInit): Promise<Response> {
+  let currentUrl = assertHttpsUrl(url, "Provider");
+  for (let hop = 0; hop <= 5; hop += 1) {
+    if (!hostAllowed(currentUrl, allowedHosts)) {
+      throw new Error("Provider URL host is not allowlisted: " + new URL(currentUrl).hostname);
+    }
+    const response = await fetcher(currentUrl, { ...init, redirect: "manual" });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error("Provider redirect did not include a Location header");
+      if (hop === 5) throw new Error("Provider exceeded the maximum of five redirects");
+      const nextUrl = assertHttpsUrl(new URL(location, currentUrl).toString(), "Provider redirect");
+      if (!hostAllowed(nextUrl, allowedHosts)) {
+        throw new Error("Provider redirected to an unapproved host: " + new URL(nextUrl).hostname);
+      }
+      currentUrl = nextUrl;
+      continue;
+    }
+    if (response.url) {
+      const finalUrl = assertHttpsUrl(response.url, "Provider response");
+      if (!hostAllowed(finalUrl, allowedHosts)) {
+        throw new Error("Provider returned an unapproved response host: " + new URL(finalUrl).hostname);
+      }
+    }
+    return response;
+  }
+  throw new Error("Provider exceeded the maximum of five redirects");
 }
 
 async function providerResponse(
-  url: string,
-  allowedHosts: string[],
-  fetcher: typeof fetch,
+  url: string, allowedHosts: string[], fetcher: typeof fetch,
   requestHeaders: Record<string, string> = {},
 ): Promise<Response> {
   const safeUrl = assertHttpsUrl(url, "Provider");
   if (!hostAllowed(safeUrl, allowedHosts)) throw new Error("Provider URL host is not allowlisted");
-  const response = await fetcher(safeUrl, {
+  const response = await fetchWithAllowlistedRedirects(safeUrl, allowedHosts, fetcher, {
     method: "GET",
-    redirect: "follow",
-    headers: {
-      "User-Agent": USER_AGENT,
-      Accept: "application/json,text/html,*/*",
-      ...requestHeaders,
-    },
+    headers: { "User-Agent": USER_AGENT, Accept: "application/json,text/html,*/*", ...requestHeaders },
     signal: AbortSignal.timeout(12_000),
   });
-  if (response.url) {
-    const finalUrl = assertHttpsUrl(response.url, "Provider redirect");
-    if (!hostAllowed(finalUrl, allowedHosts)) {
-      throw new Error(`Provider redirected to an unapproved host: ${new URL(finalUrl).hostname}`);
-    }
-  }
-  if (!response.ok) throw new Error(`Provider returned HTTP ${response.status}`);
+  if (!response.ok) throw new Error("Provider returned HTTP " + response.status);
   return response;
 }
 
@@ -125,33 +135,29 @@ async function providerJson<T>(
 }
 
 async function providerJsonPost<T>(
-  url: string,
-  hosts: string[],
-  fetcher: typeof fetch,
-  body: URLSearchParams,
+  url: string, hosts: string[], fetcher: typeof fetch, body: URLSearchParams,
   requestHeaders: Record<string, string> = {},
 ): Promise<T> {
   const safeUrl = assertHttpsUrl(url, "Provider");
   if (!hostAllowed(safeUrl, hosts)) throw new Error("Provider URL host is not allowlisted");
   const response = await fetcher(safeUrl, {
-    method: "POST",
-    redirect: "follow",
+    method: "POST", redirect: "manual",
     headers: {
-      "User-Agent": USER_AGENT,
-      Accept: "application/json",
-      "Content-Type": "application/x-www-form-urlencoded",
-      ...requestHeaders,
+      "User-Agent": USER_AGENT, Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded", ...requestHeaders,
     },
-    body: body.toString(),
-    signal: AbortSignal.timeout(12_000),
+    body: body.toString(), signal: AbortSignal.timeout(12_000),
   });
+  if (response.status >= 300 && response.status < 400) {
+    throw new Error("Provider attempted to redirect a POST request; refusing to follow it");
+  }
   if (response.url) {
-    const finalUrl = assertHttpsUrl(response.url, "Provider redirect");
+    const finalUrl = assertHttpsUrl(response.url, "Provider response");
     if (!hostAllowed(finalUrl, hosts)) {
-      throw new Error(`Provider redirected to an unapproved host: ${new URL(finalUrl).hostname}`);
+      throw new Error("Provider returned an unapproved response host: " + new URL(finalUrl).hostname);
     }
   }
-  if (!response.ok) throw new Error(`Provider returned HTTP ${response.status}`);
+  if (!response.ok) throw new Error("Provider returned HTTP " + response.status);
   return response.json() as Promise<T>;
 }
 
@@ -1147,6 +1153,22 @@ const definitions: Record<string, AdapterDefinition> = {
     },
   },
 
+  "/resources/lib/channels/tr/trt:get_live_url": {
+    provider: "TRT",
+    async resolve(channel) {
+      const id = channel.id.trim().toLowerCase();
+      if (!/^(trt1|trt2|trtavaz|trtbelgesel|trtcocuk|trthaber)$/.test(id)) throw new Error("TRT channel ID is not in the approved public TV list");
+      return { provider: "TRT", url: requireStreamUrl("https://tv-" + id + ".medya.trt.com.tr/master.m3u8", "TRT") };
+    },
+  },
+  "/resources/lib/channels/es/rtve:get_live_url": {
+    provider: "RTVE",
+    async resolve(channel) {
+      const id = channel.id.trim().toLowerCase();
+      if (!/^(la1|la2|tdp|24h)$/.test(id)) throw new Error("RTVE channel ID is not in the approved public TV list");
+      return { provider: "RTVE", url: requireStreamUrl("https://rtvelivestream-lvlt.rtve.es/" + id + "/" + id + "_main.m3u8", "RTVE") };
+    },
+  },
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {
