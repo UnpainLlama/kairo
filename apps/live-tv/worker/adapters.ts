@@ -1611,6 +1611,31 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "QVC Japan", url: requireStreamUrl(config.QVC?.url, "QVC Japan") };
     },
   },
+  "/resources/lib/channels/cn/cctv:get_live_url": {
+    provider: "CCTV",
+    async resolve(channel, fetcher) {
+      if (!["cctv1", "cctv13"].includes(channel.id)) {
+        throw new Error("CCTV channel is not in the verified public route set");
+      }
+      const endpoint = new URL("https://vdn.live.cntv.cn/api2/liveHtml5.do");
+      endpoint.searchParams.set("channel", "pa://cctv_p2p_hd" + channel.id);
+      endpoint.searchParams.set("client", "html5");
+      endpoint.searchParams.set("ip", "127.0.0.1");
+      const response = await providerText(endpoint.toString(), ["vdn.live.cntv.cn"], fetcher);
+      const payload = JSON.parse(extractJsonObjectAfter(response, "var ")) as { hls_url?: { hls2?: unknown } };
+      return { provider: "CCTV", url: requireStreamUrl(payload.hls_url?.hls2, "CCTV") };
+    },
+  },
+  "/resources/lib/channels/wo/qvc:get_live_url": {
+    provider: "QVC",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.qvc.com/content/shop-live-tv.html", ["qvc.com"], fetcher);
+      const encoded = page.match(/oLiveStreams\s*=\s*(.*?)\s*,\s*liveDefaultChannel/i)?.[1];
+      if (!encoded) throw new Error("QVC live page did not expose its stream configuration");
+      const config = JSON.parse(decodeHtmlText(encoded)) as { QVC?: { url?: unknown } };
+      return { provider: "QVC", url: requireStreamUrl(config.QVC?.url, "QVC") };
+    },
+  },
   "/resources/lib/channels/tr/beyaz:get_live_url": {
     provider: "Beyaz TV",
     async resolve(_channel, fetcher) {
