@@ -23,7 +23,7 @@
     "diagnosticVideoPass": 69,
     "remainingToTarget": 131,
     "playerVerified": 0,
-    "portQueue": 25,
+    "portQueue": 26,
     "reservedVideoHttp200": 1,
     "unknownMediaCandidate": 1,
     "lastFullScan": "2026-12-04T13:18:41.405Z",
@@ -1721,6 +1721,18 @@
       "resolver": "/resources/lib/channels/tr/haberglobal:get_live_url",
       "officialSource": "https://haberglobal.com/canli-yayin",
       "note": "Current official page did not expose the expected Dailymotion video ID. Inspect current official player data; do not guess IDs or use third-party mirrors."
+    },
+    {
+      "regionCode": "fr",
+      "channelId": "nickelodeon",
+      "name": "Nickelodeon (France)",
+      "primaryCategory": "Kids",
+      "provider": "Nickelodeon France",
+      "status": "PORT",
+      "priority": 1,
+      "resolver": "/resources/lib/channels/fr/nickelodeon:get_live_url",
+      "sourceReference": "https://github.com/UnpainLlama/iptv/blob/master/streams/fr.m3u",
+      "note": "Added from the public IPTV playlist entry Nickelodeon.fr@SD. CI must confirm that the HLS manifest and first media segment are reachable. It remains uncounted until a staging diagnostic and actual player verification; rights review is still outstanding."
     }
   ],
   "reserves": [
@@ -1837,7 +1849,7 @@
   ],
   "policy": "No radio stations or audio-only streams count toward the 200-channel target. PASS means a video-classified HTTP 200 diagnostic only. It is not player verification, licensing or permission to redistribute.",
   "resolverCoverage": {
-    "portedResolverCallbacks": 102,
-    "enabledChannelsWithPortedAdapters": 227
+    "portedResolverCallbacks": 104,
+    "enabledChannelsWithPortedAdapters": 232
   }
 }

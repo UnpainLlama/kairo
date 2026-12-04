@@ -4,7 +4,7 @@ This is a dedicated Cloudflare Worker inside the Kairo repository. Kairo's root 
 
 ## Route inventory
 
-The pinned route map contains 491 entries across 31 regions: 447 enabled and 44 disabled. Of the enabled entries, 441 are direct resolver callbacks and six are menu/category routes. The inventory preserves the original Kodi resolver callback identifier so unported routes remain visible and can be prioritised. The Worker currently implements 103 resolver callbacks covering 231 enabled catalogue entries. The latest completed 4 December 2026 staging scan (run 47341963577 at 13:18:41.405 UTC) checked all 447 enabled entries and returned 74 video-classified HTTP 200 results. Within the first 80 selected channels, 69 still return HTTP 200: 68 HLS and one DASH (TV7 Colmar). Eleven selected channels returned HTTP 403: LRT PLIUS and ten Rai services. RT remains an unassigned video reserve. The browser player supports HLS and MP4, not DASH; therefore only 68 of the first 80 are currently format-compatible at the diagnostic stage. Real-player verification is still zero. Radio/audio-only services are excluded; DRM-protected, account-gated and geographically restricted content is not bypassed.
+The pinned Catch-up TV & More route map contains 491 entries across 31 regions. Kairo adds one French-language Nickelodeon channel from the separate IPTV playlist source, bringing the live-TV inventory to 492 entries: 448 enabled and 44 disabled. Of the enabled entries, 442 are direct resolver callbacks and six are menu/category routes. The inventory preserves the original Kodi resolver callback identifier so unported routes remain visible and can be prioritised. The Worker currently implements 104 resolver callbacks covering 232 enabled catalogue entries. The latest completed 4 December 2026 staging scan (run 47341963577 at 13:18:41.405 UTC) checked all 447 entries from the pinned Catch-up TV & More catalogue and returned 74 video-classified HTTP 200 results. That scan predates the separate Nickelodeon France addition; its HLS manifest and first media segment are probed in pull-request CI. Within the first 80 selected channels, 69 still return HTTP 200: 68 HLS and one DASH (TV7 Colmar). Eleven selected channels returned HTTP 403: LRT PLIUS and ten Rai services. RT remains an unassigned video reserve. The browser player supports HLS and MP4, not DASH; therefore only 68 of the first 80 are currently format-compatible at the diagnostic stage. Real-player verification is still zero. Radio/audio-only services are excluded; DRM-protected, account-gated and geographically restricted content is not bypassed.
 
 The catalogue comes from Catch-up TV & More's public `dev` branch at commit `fb0aa6d933fc53ba62ffaf4d791b17113b1f2516`. See `THIRD_PARTY_NOTICES.md` and `LICENSE.txt`.
 
@@ -41,6 +41,8 @@ At PR head `440be1eb15f85f4391d1398ec31740d446a85659`, the staging workflow chec
 | Not ported direct routes | 303 |
 | Menu routes | 6 |
 | **Total checked** | **447** |
+
+The 447-entry scan predates Nickelodeon France, which is an additional source entry and is not yet counted as player-verified or rights-cleared.
 
 The earlier 14-entry provider-restriction inventory is superseded by the current classifier output: 24 resolver-stage HTTP 403s are explicitly labelled `provider_restricted` (BX1, 22 TVP services and ARTE). Manifest-stage 403s remain separately labelled `http_403`; they are not counted as extraction failures. The 10 Rai MP4 responses are successful HTTP 200 non-manifest responses and are deliberately not counted as HLS/DASH manifests.
 
