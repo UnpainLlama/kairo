@@ -105,10 +105,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(74);
+    expect(listSupportedResolvers()).toHaveLength(80);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 74, enabledChannelsWithPortedAdapters: 184 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 80, enabledChannelsWithPortedAdapters: 195 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
