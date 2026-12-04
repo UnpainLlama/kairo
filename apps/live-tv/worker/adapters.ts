@@ -1644,6 +1644,23 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "Beyaz TV", url: requireStreamUrl(decodeHtmlText(url ?? ""), "Beyaz TV") };
     },
   },
+  "/resources/lib/channels/uk/sky:get_live_url": {
+    provider: "Sky News",
+    async resolve(_channel, fetcher) {
+      const referer = "https://news.sky.com/watch-live";
+      const page = await providerText(referer, ["news.sky.com"], fetcher);
+      const player = page.match(/<div\b(?=[^>]*class=["']ui-video-player["'])[^>]*>/i)?.[0];
+      if (!player) throw new Error("Sky News live page did not expose its public Brightcove player");
+      const accountId = player.match(/\bdata-account-id=["']([^"']+)["']/i)?.[1];
+      const playerId = player.match(/\bdata-player-id=["']([^"']+)["']/i)?.[1];
+      const rawVideoId = player.match(/\bdata-video-id=["']([^"']+)["']/i)?.[1];
+      if (!accountId || !playerId || !rawVideoId) {
+        throw new Error("Sky News live page did not expose complete Brightcove player metadata");
+      }
+      const videoId = rawVideoId.startsWith("ref:") ? rawVideoId : "ref:" + rawVideoId;
+      return resolveBrightcove("Sky News", accountId, playerId, videoId, referer, fetcher);
+    },
+  },
   "/resources/lib/channels/tr/24tv:get_live_url": {
     provider: "24 TV",
     async resolve(_channel, fetcher) {
