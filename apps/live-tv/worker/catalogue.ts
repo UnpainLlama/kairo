@@ -2247,6 +2247,17 @@ export const channels: LiveChannel[] = [
       "8"
     ]
   },
+  // Additional Kids source: UnpainLlama/iptv streams/fr.m3u (Nickelodeon.fr@SD).
+  {
+    "id": "nickelodeon",
+    "name": "Nickelodeon (France)",
+    "regionCode": "fr",
+    "region": "France",
+    "enabled": true,
+    "resolver": "/resources/lib/channels/fr/nickelodeon:get_live_url",
+    "group": "Kids",
+    "xmltvId": "Nickelodeon.fr@SD"
+  },
   {
     "id": "ept1",
     "name": "EPT1",
