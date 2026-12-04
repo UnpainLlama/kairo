@@ -277,6 +277,112 @@ async function resolveTvpProduct(liveId: number, fetcher: typeof fetch): Promise
 }
 
 const definitions: Record<string, AdapterDefinition> = {
+  "/resources/lib/channels/be/notele:get_live_url": {
+    provider: "notélé",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.notele.be/it105-md5-direct.html", ["notele.be"], fetcher);
+      const video = page.match(/<video\b(?=[^>]*\bid=["']live["'])[^>]*>([\s\S]*?)<\/video>/i)?.[1] ?? "";
+      const source = video.match(/<source\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+      return { provider: "notélé", url: requireStreamUrl(decodeHtmlText(source ?? ""), "notélé") };
+    },
+  },
+  "/resources/lib/channels/be/tvcom:get_live_url": {
+    provider: "TV Com",
+    async resolve(_channel, fetcher) {
+      const pageUrl = "https://www.tvcom.be/direct";
+      const page = await providerText(pageUrl, ["tvcom.be"], fetcher);
+      const token = page.match(/"live_token"\s*:\s*"([^"]+)"/i)?.[1];
+      if (!token) throw new Error("TV Com official page did not expose its public Freecaster live token");
+      const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
+        "https://tvlocales-player.freecaster.com/embed/" + encodeURIComponent(token) + ".json",
+        ["tvlocales-player.freecaster.com"], fetcher, { Referer: pageUrl },
+      );
+      const stream = data.video?.src?.find((source) => typeof source.src === "string")?.src;
+      return { provider: "TV Com", url: requireStreamUrl(stream, "TV Com"), headers: { Referer: pageUrl } };
+    },
+  },
+  "/resources/lib/channels/be/bouke:get_live_url": {
+    provider: "Boukè",
+    async resolve(_channel, fetcher) {
+      const pageUrl = "https://www.bouke.media/direct";
+      const page = await providerText(pageUrl, ["bouke.media"], fetcher);
+      const token = page.match(/live_token\\?"\s*:\s*\\?"([^"\\]+)\\?"/i)?.[1]
+        ?? page.match(/live_token["']?\s*:\s*["']([^"']+)["']/i)?.[1];
+      if (!token) throw new Error("Boukè official page did not expose its public Freecaster live token");
+      const data = await providerJson<{ video?: { src?: Array<{ src?: unknown }> } }>(
+        "https://tvlocales-player.freecaster.com/embed/" + encodeURIComponent(token) + ".json",
+        ["tvlocales-player.freecaster.com"], fetcher, { Referer: pageUrl },
+      );
+      const stream = data.video?.src?.find((source) => typeof source.src === "string")?.src;
+      return { provider: "Boukè", url: requireStreamUrl(stream, "Boukè"), headers: { Referer: pageUrl } };
+    },
+  },
+  "/resources/lib/channels/bo/atb:get_live_url": {
+    provider: "ATB Bolivia",
+    async resolve(_channel, fetcher) {
+      const pageUrl = "https://www.atb.com.bo/atb-en-vivo/";
+      const page = await providerText(pageUrl, ["atb.com.bo"], fetcher);
+      const videoId = extractDailymotionId(page);
+      if (!videoId) throw new Error("ATB official live page did not expose its Dailymotion player");
+      return resolveDailymotion("ATB Bolivia", videoId, "www.atb.com.bo", fetcher);
+    },
+  },
+  "/resources/lib/channels/bo/reduno:get_live_url": {
+    provider: "Red Uno",
+    async resolve(_channel, fetcher) {
+      const pageUrl = "https://www.reduno.com.bo/senal-en-vivo";
+      const page = await providerText(pageUrl, ["reduno.com.bo"], fetcher);
+      const videoId = extractDailymotionId(page);
+      if (!videoId) throw new Error("Red Uno official live page did not expose its Dailymotion player");
+      return resolveDailymotion("Red Uno", videoId, "www.reduno.com.bo", fetcher);
+    },
+  },
+  "/resources/lib/channels/es/realmadridtv:get_live_url": {
+    provider: "Real Madrid TV",
+    async resolve(_channel, fetcher) {
+      const data = await providerJson<{ vurl?: Record<string, unknown> }>(
+        "https://www.realmadrid.com/sv-st-rmtv?cp=300", ["realmadrid.com"], fetcher,
+        { Referer: "https://www.realmadrid.com/real-madrid-tv" },
+      );
+      const stream = data.vurl?.en ?? data.vurl?.es;
+      return { provider: "Real Madrid TV", url: requireStreamUrl(stream, "Real Madrid TV") };
+    },
+  },
+  "/resources/lib/channels/es/trece:get_live_url": {
+    provider: "Trece",
+    async resolve(_channel, fetcher) {
+      const data = await providerJson<{ medias?: Array<{ url?: unknown }> }>(
+        "https://www.cope.es/api/es/appbeta/streaming/trece", ["cope.es"], fetcher,
+      );
+      return { provider: "Trece", url: requireStreamUrl(data.medias?.[0]?.url, "Trece") };
+    },
+  },
+  "/resources/lib/channels/pe/panamericana:get_live_url": {
+    provider: "Panamericana TV",
+    async resolve(_channel, fetcher) {
+      const pageUrl = "https://panamericana.pe/tvenvivo";
+      const page = await providerText(pageUrl, ["panamericana.pe"], fetcher);
+      const iframeTag = page.match(/<iframe\b(?=[^>]*allowfullscreen)[^>]*>/i)?.[0]
+        ?? page.match(/<iframe\b[^>]*>/i)?.[0];
+      const iframeSrc = iframeTag?.match(/\bsrc=["']([^"']+)["']/i)?.[1];
+      if (!iframeSrc) throw new Error("Panamericana official page did not expose its live player iframe");
+      const iframeUrl = assertHttpsUrl(new URL(iframeSrc, pageUrl).toString(), "Panamericana player");
+      if (!hostAllowed(iframeUrl, ["iblups.com"])) throw new Error("Panamericana official page returned an unapproved player host");
+      const player = await providerText(iframeUrl, ["iblups.com"], fetcher, { Referer: pageUrl });
+      const encoded = player.replaceAll("\\\\", "");
+      const stream = encoded.match(/"streamUrl"\s*:\s*"([^"]+)"/i)?.[1]
+        ?? encoded.match(/streamUrl\s*:\s*["']([^"']+)["']/i)?.[1];
+      return { provider: "Panamericana TV", url: requireStreamUrl(decodeHtmlText(stream ?? ""), "Panamericana TV"), headers: { Referer: iframeUrl } };
+    },
+  },
+  "/resources/lib/channels/ro/regional:get_live_url": {
+    provider: "Banat TV",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.btv.ro/live", ["btv.ro"], fetcher);
+      const stream = page.match(/source\s*:\s*["']([^"']+\.m3u8(?:\?[^"']*)?)["']/i)?.[1];
+      return { provider: "Banat TV", url: requireStreamUrl(decodeHtmlText(stream ?? ""), "Banat TV") };
+    },
+  },
   "/resources/lib/channels/tr/turkuvaz:get_live_url": {
     provider: "Turkuvaz Media Group",
     async resolve(channel, fetcher) {
