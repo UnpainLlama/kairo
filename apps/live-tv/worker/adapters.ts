@@ -294,11 +294,11 @@ const definitions: Record<string, AdapterDefinition> = {
       const pageConfig = pages[channel.id];
       if (!pageConfig) throw new Error("Turkuvaz channel is not in the public TV allowlist");
       const page = await providerText(pageConfig.url, [pageConfig.host], fetcher);
-      const playerTag = [...page.matchAll(/<div\\b[^>]*>/gi)].map((match) => match[0])
-        .find((tag) => /\\bdata-videoid=/i.test(tag) && /\\bdata-websiteid=/i.test(tag));
+      const playerTag = [...page.matchAll(/<div\b[^>]*>/gi)].map((match) => match[0])
+        .find((tag) => /\bdata-videoid=/i.test(tag) && /\bdata-websiteid=/i.test(tag));
       if (!playerTag) throw new Error("Turkuvaz official page did not expose its public video player metadata");
-      const videoId = playerTag.match(/\\bdata-videoid=["']([^"']+)["']/i)?.[1];
-      const websiteId = playerTag.match(/\\bdata-websiteid=["']([^"']+)["']/i)?.[1];
+      const videoId = playerTag.match(/\bdata-videoid=["']([^"']+)["']/i)?.[1];
+      const websiteId = playerTag.match(/\bdata-websiteid=["']([^"']+)["']/i)?.[1];
       if (!videoId || !websiteId) throw new Error("Turkuvaz public player metadata is incomplete");
       const video = await providerJson<{
         success?: boolean;
@@ -332,9 +332,9 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "KTO",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.ktotv.com/", ["ktotv.com"], fetcher);
-      const declared = [...page.matchAll(/window\\.direct_video\\.src\\s*=\\s*["']([^"']+)["']/gi)]
+      const declared = [...page.matchAll(/window\.direct_video\.src\s*=\s*["']([^"']+)["']/gi)]
         .map((match) => decodeHtmlText(match[1]));
-      const stream = declared.find((value) => /\\.m3u8(?:$|[?#])/i.test(value))
+      const stream = declared.find((value) => /\.m3u8(?:$|[?#])/i.test(value))
         ?? extractHlsCandidate(page);
       return { provider: "KTO", url: requireStreamUrl(stream, "KTO") };
     },
