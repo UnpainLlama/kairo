@@ -1638,6 +1638,33 @@ const definitions: Record<string, AdapterDefinition> = {
     },
   },
 
+  "/resources/lib/channels/ma/telemaroc:get_live_url": {
+    provider: "Télé Maroc",
+    async resolve(_channel, fetcher) {
+      const pageUrl = "https://www.telemaroc.tv/liveTV";
+      const page = await providerText(pageUrl, ["telemaroc.tv"], fetcher);
+      const iframe = page.match(/<iframe\\b[^>]*\\bsrc=["'](https:\\/\\/player\\.restream\\.io\\/\\?token=[^"']+)["'][^>]*>/i)?.[1]
+        ?? page.match(/<iframe\\b[^>]*\\bsrc=["'](https:\\/\\/player\\.restream\\.io\\/\\?token=[^"']+)["']/i)?.[1];
+      if (!iframe) throw new Error("Télé Maroc official live page did not expose its public Restream player");
+      const playerUrl = new URL(decodeHtmlText(iframe).replaceAll("\\\\/", "/"));
+      if (playerUrl.protocol !== "https:" || playerUrl.hostname !== "player.restream.io") {
+        throw new Error("Télé Maroc returned an unapproved player host");
+      }
+      const token = playerUrl.searchParams.get("token");
+      if (!token || !/^[a-zA-Z0-9_-]{8,256}$/.test(token)) {
+        throw new Error("Télé Maroc Restream player token is missing or invalid");
+      }
+      const data = await providerJson<{ videoUrl?: unknown }>(
+        "https://player-backend.restream.io/public/videos/" + encodeURIComponent(token),
+        ["player-backend.restream.io"], fetcher, { Referer: playerUrl.toString() },
+      );
+      return {
+        provider: "Télé Maroc",
+        url: requireStreamUrl(data.videoUrl, "Télé Maroc"),
+        headers: { Referer: playerUrl.toString() },
+      };
+    },
+  },
   "/resources/lib/channels/ma/medi1:get_live_url": {
     provider: "Medi1",
     async resolve(channel, fetcher) {
