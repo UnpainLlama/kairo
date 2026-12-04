@@ -1682,10 +1682,10 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/tr/haberglobal:get_live_url": {
     provider: "Haber Global",
     async resolve(_channel, fetcher) {
-      const page = await providerText("https://haberglobal.com.tr/canli-yayin", ["haberglobal.com.tr"], fetcher);
+      const page = await providerText("https://haberglobal.com/canli-yayin", ["haberglobal.com"], fetcher);
       const videoId = page.match(/data-video=["']([^"']+)["']/i)?.[1];
       if (!videoId) throw new Error("Haber Global official page did not expose its Dailymotion live video ID");
-      return resolveDailymotion("Haber Global", decodeHtmlText(videoId), "haberglobal.com.tr", fetcher);
+      return resolveDailymotion("Haber Global", decodeHtmlText(videoId), "haberglobal.com", fetcher);
     },
   },
   "/resources/lib/channels/tr/tv8:get_live_url": {
