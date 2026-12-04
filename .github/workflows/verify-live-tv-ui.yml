@@ -1,0 +1,81 @@
+name: Verify Kairo Live TV UI
+
+on:
+  push:
+    branches: [main, feature/live-tv-ui]
+    paths:
+      - 'src/**'
+      - 'worker/**'
+      - 'apps/anime/src/**'
+      - 'apps/anime/package.json'
+      - 'apps/live-tv/worker/**'
+      - 'apps/live-tv/lineup-200.json'
+      - 'apps/live-tv/package.json'
+      - '.github/workflows/deploy-live-tv.yml'
+      - 'wrangler.jsonc'
+      - 'apps/live-tv/wrangler.jsonc'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig*.json'
+      - 'vite.config.ts'
+      - '.github/workflows/verify-live-tv-ui.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'worker/**'
+      - 'apps/anime/src/**'
+      - 'apps/anime/package.json'
+      - 'apps/live-tv/worker/**'
+      - 'apps/live-tv/lineup-200.json'
+      - 'apps/live-tv/package.json'
+      - '.github/workflows/deploy-live-tv.yml'
+      - 'wrangler.jsonc'
+      - 'apps/live-tv/wrangler.jsonc'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig*.json'
+      - 'vite.config.ts'
+      - '.github/workflows/verify-live-tv-ui.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kairo-live-tv-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, test and build Live TV UI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+
+      - name: Verify Anime switcher and application
+        working-directory: apps/anime
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
+
+      - name: Verify Live TV Worker API and visitor redirect
+        working-directory: apps/live-tv
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm test
