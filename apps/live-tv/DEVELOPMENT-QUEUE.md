@@ -14,7 +14,7 @@ Do not use MNM, Contact, City-Music, France Inter, Europe 1, Fun Radio, RTL/RTL 
 
 ## Priority 2 — Religion
 
-KTO passed the latest official-player staging diagnostic and is counted under Religion. Next investigate DieuTV, Glory of GOD TV, Holy Spirit TV, Enlace and Vav TV. Assadissa remains blocked after HTTP 403. Daystar, EWTN and Hope Channel Africa are external public-viewing candidates; verify direct public access, actual playback and usage terms before implementation.
+KTO passed an earlier scan but did not pass the latest staging scan and is now PORT. DieuTV passed the latest scan and is counted under Religion. Next investigate Glory of GOD TV, Holy Spirit TV, Enlace and Vav TV. Assadissa remains blocked after HTTP 403. Daystar, EWTN and Hope Channel Africa are external public-viewing candidates; verify direct public access, actual playback and usage terms before implementation.
 
 ## Priority 3 — Lifestyle & factual
 
@@ -26,7 +26,7 @@ RTVE Teledeporte is in the RTVE resolver family. A Spor passed the latest stagin
 
 ## Priority 5 — Kids
 
-TRT Çocuk has passed the latest staging diagnostic and is counted under Kids. Investigate Ketnet, Gulli, Cúla4, RTÉjr, Minika Go and Minika Çocuk next; Minika streams remain to be validated separately. NPO Zapp's provider path is DRM/region constrained. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
+TRT Çocuk passed an earlier scan but did not pass the latest staging scan and is now PORT. Investigate Ketnet, Gulli, Cúla4 and RTÉjr next; Minika streams remain to be validated separately. NPO Zapp's provider path is DRM/region constrained. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
 
 ## Priority 6 — Public affairs
 
@@ -55,6 +55,20 @@ The nine new resolver callbacks pass the unit test suite. Their live results, re
 ## New adapter batch — 2026-12-04 staging results
 
 The nine new adapters have been exercised in the 11:17:20 UTC full-catalogue scan. Only **notélé** returned a video-classified HTTP 200 and is now counted under Local & regional. TV Com and Boukè returned HTTP 403 and remain provider-blocked. ATB, Real Madrid TV and Trece returned HTTP 404. Red Uno, Panamericana TV and Banat TV need their official player extraction reviewed. None of these results is counted until a fresh video HTTP 200 pass is recorded.
+
+## Latest confirmed staging passes
+
+- **LRT TELEVIZIJA** (`lt:LTV1`) — PASS, General entertainment.
+- **DieuTV** (`ch:dieutv`) — PASS, Religion.
+- **Banat TV** (`ro:banat-tv`) — PASS, Local & regional.
+
+These channels have current video-classified HTTP 200 results and are counted in `lineup-200.json`. KTO and TRT Çocuk lost their prior PASS in the latest scan and have been returned to PORT.
+
+## Next resolver candidates
+
+- **Alpen-Welle** (`ch:alpenwelle`) — original pinned resolver uses a public Infomaniak HLS feed.
+- **Die Neue Zeit TV** (`ch:dieneuezeit`) — broadcaster maintains a public Web-TV player; pinned upstream resolver includes its HLS feed.
+- **DritaTV** (`ch:dritatv`) — investigate the current official live-player source before adding an adapter.
 
 ## Engineering gates
 
