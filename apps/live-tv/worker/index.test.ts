@@ -329,10 +329,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(102);
+    expect(listSupportedResolvers()).toHaveLength(103);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 102, enabledChannelsWithPortedAdapters: 227 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 103, enabledChannelsWithPortedAdapters: 230 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -1381,6 +1381,29 @@ describe("Resolver adapter contracts", () => {
     expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
       provider: "Haber Global", url: "https://cdn.example.net/haberglobal/live.m3u8",
     });
+  });
+
+  it("resolves the three BFM television services from their official live pages", async () => {
+    const expected = new Map([
+      ["BFM TV", "https://www.bfmtv.com/en-direct/"],
+      ["BFM Business", "https://www.bfmtv.com/economie/en-direct/"],
+      ["BFM2", "https://www.bfmtv.com/en-direct/bfm2"],
+    ]);
+    for (const [channelId, pageUrl] of expected) {
+      const channel = channels.find((entry) => entry.regionCode === "fr" && entry.id === channelId);
+      expect(channel).toBeDefined();
+      const streamUrl = "https://cdn.example.net/bfm/" + encodeURIComponent(channelId) + "/live.m3u8";
+      const fetchMock: typeof fetch = async (input) => {
+        expect(String(input)).toBe(pageUrl);
+        return new Response(
+          '<div class="bitmovin-player-container" data-video-url="' + streamUrl + '"></div>',
+          { status: 200 },
+        );
+      };
+      expect(await resolveChannel(channel!, fetchMock)).toEqual({
+        provider: channelId, url: streamUrl, headers: { Referer: pageUrl },
+      });
+    }
   });
 
   it("resolves Sky News using its official public Brightcove live player", async () => {
