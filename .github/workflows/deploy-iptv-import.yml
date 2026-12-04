@@ -1,0 +1,81 @@
+name: Deploy rebuilt IPTV importer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-iptv-import.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build, test and deploy Kairo staging
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check Cloudflare credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Cloudflare staging credentials are required."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run typecheck, tests and build
+        run: |
+          npm run typecheck
+          npm test
+          CLOUDFLARE_ENV=staging npm run build
+
+      - name: Deploy Kairo staging
+        run: CLOUDFLARE_ENV=staging npx wrangler deploy
+
+      - name: Verify IPTV importer page and playlist API
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://kairo.unpainllama.workers.dev"
+
+          page_code=$(curl --silent --show-error --max-time 30 -o iptv.html -w '%{http_code}' "$URL/iptv" || true)
+          if [ "$page_code" != "200" ] || ! grep -q 'id="root"' iptv.html; then
+            echo "::error::The IPTV importer page did not load (HTTP $page_code)."
+            cat iptv.html || true
+            exit 1
+          fi
+
+          script_path=$(grep -oE 'src="[^"]+\.js"' iptv.html | cut -d '"' -f2 | grep -vE '^https?://' | head -1 || true)
+          if [ -z "$script_path" ]; then
+            echo "::error::The IPTV importer page did not reference its JavaScript bundle."
+            exit 1
+          fi
+          asset_url="${URL%/}/${script_path#/}"
+          script_code=$(curl --silent --show-error --max-time 30 -o iptv-app.js -w '%{http_code}' "$asset_url" || true)
+          if [ "$script_code" != "200" ] || ! grep -qi 'IPTV playlist importer' iptv-app.js; then
+            echo "::error::The IPTV importer bundle did not load (HTTP $script_code)."
+            exit 1
+          fi
+
+          playlist_code=$(curl --silent --show-error --max-time 45 -X POST "$URL/api/v1/iptv/playlist" -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"url":"https://iptv-org.github.io/iptv/categories/kids.m3u"}' -o iptv-playlist.json -w '%{http_code}' || true)
+          if [ "$playlist_code" != "200" ] || ! jq -e '.success == true and (.data.playlist | startswith("#EXTM3U"))' iptv-playlist.json >/dev/null; then
+            echo "::error::The IPTV import endpoint failed (HTTP $playlist_code)."
+            cat iptv-playlist.json || true
+            exit 1
+          fi
+          echo "Kairo staging is running the rebuilt IPTV importer."
