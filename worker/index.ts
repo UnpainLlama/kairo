@@ -116,19 +116,19 @@ app.all('/anime/*', (c) => proxyAnimeRequest(c, true));
 app.all('/api/anime', (c) => proxyAnimeRequest(c));
 app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
 
-/** Forward Live TV UI/API requests to the independent Live TV Worker. */
-async function proxyLiveTvRequest(c: AppContext, stripUiPrefix = false): Promise<Response> {
+/** The public Live TV experience is hosted by Kairo's SPA at /tv. */
+app.all('/live-tv', (c) => c.redirect('/tv', 301));
+app.all('/live-tv/*', (c) => c.redirect('/tv', 301));
+
+/** The dedicated Worker remains a private API service behind this same-origin proxy. */
+async function proxyLiveTvApiRequest(c: AppContext): Promise<Response> {
   const service = c.env.LIVE_TV_SERVICE;
   if (!service) return fail(c, 503, 'LIVE_TV_UNAVAILABLE', 'Live TV is temporarily unavailable.');
-  const target = new URL(c.req.url);
-  if (stripUiPrefix) target.pathname = target.pathname.startsWith('/live-tv') ? target.pathname.slice('/live-tv'.length) || '/' : target.pathname;
-  return service.fetch(new Request(target.toString(), c.req.raw));
+  return service.fetch(new Request(c.req.url, c.req.raw));
 }
 
-app.all('/live-tv', (c) => proxyLiveTvRequest(c, true));
-app.all('/live-tv/*', (c) => proxyLiveTvRequest(c, true));
-app.all('/api/live-tv', (c) => proxyLiveTvRequest(c));
-app.all('/api/live-tv/*', (c) => proxyLiveTvRequest(c));
+app.all('/api/live-tv', (c) => proxyLiveTvApiRequest(c));
+app.all('/api/live-tv/*', (c) => proxyLiveTvApiRequest(c));
 
 
 registerAuthRoutes(app);
