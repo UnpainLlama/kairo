@@ -26,6 +26,8 @@ RTVE Teledeporte is in the RTVE resolver family. A Spor passed the latest stagin
 
 ## Priority 5 — Kids
 
+Nickelodeon France is now added as an enabled French Kids channel from the IPTV fork's `streams/fr.m3u` entry. Its PR CI check must fetch the HLS manifest and a media segment; keep it outside verified Kids totals until the staging diagnostic and actual player check pass. Rights review remains outstanding.
+
 TRT Çocuk has recovered to a current video-classified HTTP 200 diagnostic PASS. Investigate Ketnet, Gulli and RTÉjr next; Cúla4's official live page currently reports that the channel is unavailable in the current region, so do not bypass that restriction. Minika streams remain to be validated separately. NPO Zapp's provider path is DRM/region constrained. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
 
 ## Priority 6 — Public affairs
