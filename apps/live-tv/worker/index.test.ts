@@ -30,7 +30,7 @@ describe("Live TV Worker API", () => {
       total: 492,
       enabled: 448,
       disabled: 44,
-      directResolvers: 441,
+      directResolvers: 442,
       menuRoutes: 6,
       regions: 31,
     });
@@ -375,10 +375,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(103);
+    expect(listSupportedResolvers()).toHaveLength(104);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 103, enabledChannelsWithPortedAdapters: 231 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 104, enabledChannelsWithPortedAdapters: 232 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
