@@ -398,7 +398,7 @@ const definitions: Record<string, AdapterDefinition> = {
       const normalized = player.replaceAll("\\/", "/").replaceAll("\\u0026", "&");
       const stream = normalized.match(/["']file["']\s*:\s*["']([^"']+\.m3u8(?:\?[^"']*)?)["']/i)?.[1]
         ?? extractHlsCandidate(normalized);
-      const normalizedStream = typeof stream === "string" ? (() => { const parsed = new URL(stream); parsed.pathname = parsed.pathname.replace(/\\/{2,}/g, "/"); return parsed.toString(); })() : stream;
+      const normalizedStream = typeof stream === "string" ? (() => { const parsed = new URL(stream); parsed.pathname = parsed.pathname.replace(/\/{2,}/g, "/"); return parsed.toString(); })() : stream;
       return { provider: "Enlace", url: requireStreamUrl(decodeHtmlText(normalizedStream ?? ""), "Enlace"), headers: { Referer: iframeUrl } };
     },
   },
