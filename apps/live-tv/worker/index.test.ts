@@ -1367,13 +1367,13 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input) => {
       const url = new URL(String(input));
-      if (url.origin === "https://haberglobal.com.tr") {
+      if (url.origin === "https://haberglobal.com") {
         expect(url.pathname).toBe("/canli-yayin");
         return new Response('<div data-video="x9haber01"></div>', { status: 200 });
       }
       expect(url.origin).toBe("https://www.dailymotion.com");
       expect(url.pathname).toBe("/player/metadata/video/x9haber01");
-      expect(url.searchParams.get("embedder")).toBe("haberglobal.com.tr");
+      expect(url.searchParams.get("embedder")).toBe("haberglobal.com");
       return Response.json({
         qualities: { auto: [{ url: "https://cdn.example.net/haberglobal/live.m3u8" }] },
       }, { status: 200 });
