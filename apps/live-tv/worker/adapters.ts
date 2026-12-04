@@ -398,7 +398,8 @@ const definitions: Record<string, AdapterDefinition> = {
       const normalized = player.replaceAll("\\/", "/").replaceAll("\\u0026", "&");
       const stream = normalized.match(/["']file["']\s*:\s*["']([^"']+\.m3u8(?:\?[^"']*)?)["']/i)?.[1]
         ?? extractHlsCandidate(normalized);
-      return { provider: "Enlace", url: requireStreamUrl(decodeHtmlText(stream ?? ""), "Enlace"), headers: { Referer: iframeUrl } };
+      const normalizedStream = typeof stream === "string" ? stream.replace(/([^:]\\/)\\/{2,}/g, "$1/") : stream;
+      return { provider: "Enlace", url: requireStreamUrl(decodeHtmlText(normalizedStream ?? ""), "Enlace"), headers: { Referer: iframeUrl } };
     },
   },
   "/resources/lib/channels/ch/dieutv:get_live_url": {
