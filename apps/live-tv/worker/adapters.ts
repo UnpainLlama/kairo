@@ -1621,10 +1621,9 @@ const definitions: Record<string, AdapterDefinition> = {
       endpoint.searchParams.set("channel", "pa://cctv_p2p_hd" + channel.id);
       endpoint.searchParams.set("client", "html5");
       endpoint.searchParams.set("ip", "127.0.0.1");
-      const data = await providerJson<{ hls_url?: { hls2?: unknown } }>(
-        endpoint.toString(), ["vdn.live.cntv.cn"], fetcher,
-      );
-      return { provider: "CCTV", url: requireStreamUrl(data.hls_url?.hls2, "CCTV") };
+      const response = await providerText(endpoint.toString(), ["vdn.live.cntv.cn"], fetcher);
+      const payload = JSON.parse(extractJsonObjectAfter(response, "var ")) as { hls_url?: { hls2?: unknown } };
+      return { provider: "CCTV", url: requireStreamUrl(payload.hls_url?.hls2, "CCTV") };
     },
   },
   "/resources/lib/channels/wo/qvc:get_live_url": {
