@@ -1611,6 +1611,22 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "QVC Japan", url: requireStreamUrl(config.QVC?.url, "QVC Japan") };
     },
   },
+  "/resources/lib/channels/cn/cctv:get_live_url": {
+    provider: "CCTV",
+    async resolve(channel, fetcher) {
+      if (!["cctv1", "cctv13"].includes(channel.id)) {
+        throw new Error("CCTV channel is not in the verified public route set");
+      }
+      const endpoint = new URL("https://vdn.live.cntv.cn/api2/liveHtml5.do");
+      endpoint.searchParams.set("channel", "pa://cctv_p2p_hd" + channel.id);
+      endpoint.searchParams.set("client", "html5");
+      endpoint.searchParams.set("ip", "127.0.0.1");
+      const data = await providerJson<{ hls_url?: { hls2?: unknown } }>(
+        endpoint.toString(), ["vdn.live.cntv.cn"], fetcher,
+      );
+      return { provider: "CCTV", url: requireStreamUrl(data.hls_url?.hls2, "CCTV") };
+    },
+  },
   "/resources/lib/channels/wo/qvc:get_live_url": {
     provider: "QVC",
     async resolve(_channel, fetcher) {
