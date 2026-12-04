@@ -52,6 +52,10 @@ The following official-player adapters and fixture tests are now implemented. Th
 - Banat TV (`ro:banat-tv`)
 
 The nine new resolver callbacks pass the unit test suite. Their live results, region/access policy and actual playback still require staging validation.
+## New adapter batch — 2026-12-04 staging results
+
+The nine new adapters have been exercised in the 11:17:20 UTC full-catalogue scan. Only **notélé** returned a video-classified HTTP 200 and is now counted under Local & regional. TV Com and Boukè returned HTTP 403 and remain provider-blocked. ATB, Real Madrid TV and Trece returned HTTP 404. Red Uno, Panamericana TV and Banat TV need their official player extraction reviewed. None of these results is counted until a fresh video HTTP 200 pass is recorded.
+
 ## Engineering gates
 
 1. Provider redirects are manual; each destination is validated against HTTPS and the provider allowlist before it is contacted. Redirects are capped at five.
