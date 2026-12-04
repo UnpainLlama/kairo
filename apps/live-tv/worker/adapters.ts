@@ -367,7 +367,14 @@ const definitions: Record<string, AdapterDefinition> = {
       const iframeSrc = iframeTag?.match(/\bsrc=["']([^"']+)["']/i)?.[1];
       if (!iframeSrc) throw new Error("Panamericana official page did not expose its live player iframe");
       const iframeUrl = assertHttpsUrl(new URL(iframeSrc, pageUrl).toString(), "Panamericana player");
-      if (!hostAllowed(iframeUrl, ["iblups.com"])) throw new Error("Panamericana official page returned an unapproved player host");
+      if (hostAllowed(iframeUrl, ["geo.dailymotion.com"])) {
+        const videoId = new URL(iframeUrl).searchParams.get("video");
+        if (!videoId) throw new Error("Panamericana official Dailymotion player did not include its video ID");
+        return resolveDailymotion("Panamericana TV", videoId, "www.panamericana.pe", fetcher);
+      }
+      if (!hostAllowed(iframeUrl, ["iblups.com"])) {
+        throw new Error("Panamericana official page returned an unapproved player host");
+      }
       const player = await providerText(iframeUrl, ["iblups.com"], fetcher, { Referer: pageUrl });
       const encoded = player.replaceAll("\\\\", "");
       const stream = encoded.match(/"streamUrl"\s*:\s*"([^"]+)"/i)?.[1]
@@ -375,12 +382,41 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "Panamericana TV", url: requireStreamUrl(decodeHtmlText(stream ?? ""), "Panamericana TV"), headers: { Referer: iframeUrl } };
     },
   },
+  "/resources/lib/channels/pe/enlace:get_live_url": {
+    provider: "Enlace",
+    async resolve(_channel, fetcher) {
+      const pageUrl = "https://www.enlace.org/envivo/";
+      const page = await providerText(pageUrl, ["enlace.org"], fetcher);
+      const iframeTag = page.match(/<iframe\b(?=[^>]*class=["'][^"']*livevideo[^"']*["'])[^>]*>/i)?.[0];
+      const iframeSrc = iframeTag?.match(/\bsrc=["']([^"']+)["']/i)?.[1];
+      if (!iframeSrc) throw new Error("Enlace official live page did not expose its live player frame");
+      const iframeUrl = assertHttpsUrl(new URL(iframeSrc, pageUrl).toString(), "Enlace player");
+      if (!hostAllowed(iframeUrl, ["componentes.enlace.org"])) {
+        throw new Error("Enlace official page returned an unapproved player host");
+      }
+      const player = await providerText(iframeUrl, ["componentes.enlace.org"], fetcher, { Referer: pageUrl });
+      const normalized = player.replaceAll("\\/", "/").replaceAll("\\u0026", "&");
+      const stream = normalized.match(/["']file["']\s*:\s*["']([^"']+\.m3u8(?:\?[^"']*)?)["']/i)?.[1]
+        ?? extractHlsCandidate(normalized);
+      return { provider: "Enlace", url: requireStreamUrl(decodeHtmlText(stream ?? ""), "Enlace"), headers: { Referer: iframeUrl } };
+    },
+  },
+  "/resources/lib/channels/ch/dieutv:get_live_url": {
+    provider: "DieuTV",
+    async resolve() {
+      return {
+        provider: "DieuTV",
+        url: "https://cdn.katapy.io/cache/stream/katapytv/dieu/playlist.m3u8",
+      };
+    },
+  },
   "/resources/lib/channels/ro/regional:get_live_url": {
     provider: "Banat TV",
-    async resolve(_channel, fetcher) {
-      const page = await providerText("https://www.btv.ro/live", ["btv.ro"], fetcher);
-      const stream = page.match(/source\s*:\s*["']([^"']+\.m3u8(?:\?[^"']*)?)["']/i)?.[1];
-      return { provider: "Banat TV", url: requireStreamUrl(decodeHtmlText(stream ?? ""), "Banat TV") };
+    async resolve() {
+      return {
+        provider: "Banat TV",
+        url: "https://www.btv.ro/hls/banat-tv.m3u8",
+      };
     },
   },
   "/resources/lib/channels/tr/turkuvaz:get_live_url": {
