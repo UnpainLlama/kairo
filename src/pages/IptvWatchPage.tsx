@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type Hls from "hls.js";
-import { ArrowLeft, Radio, Tv } from "lucide-react";
+import { ArrowLeft, Play, Radio, Tv } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { IptvEmptyState } from "../components/IptvChannelUi";
 import { useIptvChannels } from "../hooks/useIptvChannels";
@@ -14,6 +14,7 @@ export default function IptvWatchPage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [playbackAttempt, setPlaybackAttempt] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   let protocol = "";
   try { if (channel) protocol = new URL(channel.url).protocol; } catch { protocol = ""; }
@@ -39,6 +40,7 @@ export default function IptvWatchPage() {
     };
 
     setPlaybackError(null);
+    setIsPlaying(false);
 
     if (!isHlsStreamUrl(channel.url)) {
       useNativePlayback();
@@ -130,6 +132,8 @@ export default function IptvWatchPage() {
                   ref={videoRef}
                   controls
                   playsInline
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
                   preload="none"
                   poster={channel.logo}
                   onError={() => setPlaybackError("The stream may be offline, blocked by its provider, or encoded with a format this browser cannot play.")}
@@ -137,6 +141,26 @@ export default function IptvWatchPage() {
                 >
                   Your browser does not support HTML video.
                 </video>
+                {!isPlaying && !playbackError && (
+                  <button
+                    className="iptv-tv-player-play"
+                    type="button"
+                    aria-label={"Play " + channel.name}
+                    onClick={async () => {
+                      const video = videoRef.current;
+                      if (!video) return;
+                      try {
+                        await video.play();
+                        setPlaybackError(null);
+                      } catch {
+                        setPlaybackError("Playback was blocked or could not start. Check the stream and try again.");
+                      }
+                    }}
+                  >
+                    <Play size={27} fill="currentColor" aria-hidden="true" />
+                    <span>Play</span>
+                  </button>
+                )}
                 {playbackError && (
                   <div className="iptv-tv-player-state" style={{ position: "absolute", inset: 0, zIndex: 2, background: "#000" }}>
                     <Radio size={34} />
