@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - 'apps/live-tv/**'
+      - 'src/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
       - 'worker/index.ts'
       - 'wrangler.jsonc'
       - '.github/workflows/deploy-live-tv.yml'
@@ -12,6 +17,11 @@ on:
     branches: [main, feature/live-tv-worker]
     paths:
       - 'apps/live-tv/**'
+      - 'src/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
       - 'worker/index.ts'
       - 'wrangler.jsonc'
       - '.github/workflows/deploy-live-tv.yml'
@@ -146,12 +156,63 @@ jobs:
           fi
           echo "Dedicated Live TV Worker visitor route redirects to $base/tv."
 
+          tv_code=$(curl --silent --show-error --max-time 30 -o tv-page.html -w '%{http_code}' "$base/tv" || true)
+          if [ "$tv_code" != "200" ] || ! grep -q 'id="root"' tv-page.html; then
+            echo "::error::The Live TV app did not load at $base/tv (HTTP $tv_code)."
+            cat tv-page.html || true
+            exit 1
+          fi
+
+          tv_script=$(grep -oE 'src="[^"]+\.js"' tv-page.html | head -1 | cut -d '"' -f2 || true)
+          if [ -z "$tv_script" ]; then
+            echo "::error::The Live TV app HTML did not reference a JavaScript bundle."
+            cat tv-page.html || true
+            exit 1
+          fi
+          tv_script_code=$(curl --silent --show-error --max-time 30 -o tv-app.js -w '%{http_code}' "$base$tv_script" || true)
+          if [ "$tv_script_code" != "200" ] || ! grep -qi 'KAIRO' tv-app.js; then
+            echo "::error::The Live TV app JavaScript bundle did not load (HTTP $tv_script_code)."
+            exit 1
+          fi
+
           proxy_code=$(curl --silent --show-error --max-time 30 -o live-tv-proxy-health.json -w '%{http_code}' "$base/api/live-tv/health" || true)
-          if [ "$proxy_code" != "200" ] || ! jq -e '.success == true' live-tv-proxy-health.json >/dev/null; then
-            echo "::warning::Kairo Live TV Service Binding proxy did not pass its health check (HTTP $proxy_code). Direct Live TV diagnostics will still run."
+          if [ "$proxy_code" != "200" ] || ! jq -e '.success == true and .data.service == "kairo-live-tv"' live-tv-proxy-health.json >/dev/null; then
+            echo "::error::Kairo Live TV Service Binding proxy failed its health check (HTTP $proxy_code)."
             cat live-tv-proxy-health.json || true
+            exit 1
+          fi
+
+          catalogue_code=$(curl --silent --show-error --max-time 30 -o live-tv-proxy-channels.json -w '%{http_code}' "$base/api/live-tv/channels?enabled=true&limit=1&offset=0" || true)
+          if [ "$catalogue_code" != "200" ] || ! jq -e '.success == true and (.data | type == "array" and length == 1)' live-tv-proxy-channels.json >/dev/null; then
+            echo "::error::Kairo Live TV channel catalogue proxy failed (HTTP $catalogue_code)."
+            cat live-tv-proxy-channels.json || true
+            exit 1
+          fi
+
+          echo "Kairo Live TV SPA, JavaScript bundle, channel API, and service binding are healthy."
+          {
+            echo "### Live TV app"
+            echo "$base/tv"
+            echo "### Live TV proxy health"
+            cat live-tv-proxy-health.json
+            echo "### Live TV channel API"
+            cat live-tv-proxy-channels.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          playback_code=$(curl --silent --show-error --max-time 45 -X POST "$base/api/live-tv/playback/session" -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"regionCode":"wo","channelId":"arirang"}' -o live-tv-playback-session.json -w '%{http_code}' || true)
+          if [ "$playback_code" = "200" ] && jq -e '.success == true and (.data.url | startswith("/api/live-tv/playback/resource/"))' live-tv-playback-session.json >/dev/null; then
+            resource_path=$(jq -r '.data.url' live-tv-playback-session.json)
+            resource_code=$(curl --silent --show-error --max-time 45 -o live-tv-playback-resource.txt -w '%{http_code}' "$base$resource_path" || true)
+            if [ "$resource_code" = "200" ] && grep -q '^#EXTM3U' live-tv-playback-resource.txt; then
+              echo "Arirang live HLS playback session and rewritten manifest passed."
+              echo "Arirang live HLS playback passed through the same-origin proxy." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::Arirang playback session was created, but the proxied HLS manifest did not load (HTTP $resource_code)."
+              cat live-tv-playback-session.json || true
+            fi
           else
-            echo "Kairo Live TV Service Binding proxy is healthy."
+            echo "::warning::Arirang playback smoke test did not start (HTTP $playback_code)."
+            cat live-tv-playback-session.json || true
           fi
 
           echo "Kairo root and dedicated Live TV Worker health checks passed."
