@@ -1619,6 +1619,33 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "Beyaz TV", url: requireStreamUrl(decodeHtmlText(url ?? ""), "Beyaz TV") };
     },
   },
+  "/resources/lib/channels/tr/24tv:get_live_url": {
+    provider: "24 TV",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.yirmidort.tv/canli-yayin/", ["yirmidort.tv"], fetcher);
+      const url = page.match(/<source\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+      return { provider: "24 TV", url: requireStreamUrl(decodeHtmlText(url ?? ""), "24 TV") };
+    },
+  },
+  "/resources/lib/channels/tr/360tv:get_live_url": {
+    provider: "360 TV",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.tv360.com.tr/canli-yayin", ["tv360.com.tr"], fetcher);
+      const url = page.match(/<source\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1];
+      return { provider: "360 TV", url: requireStreamUrl(decodeHtmlText(url ?? ""), "360 TV") };
+    },
+  },
+  "/resources/lib/channels/tr/tv8:get_live_url": {
+    provider: "TV8",
+    async resolve(channel, fetcher) {
+      if (channel.id !== "tv8") {
+        throw new Error("TV8 International does not have a separately verified public player source");
+      }
+      const page = await providerText("https://www.tv8.com.tr/canli-yayin", ["tv8.com.tr"], fetcher);
+      const url = page.match(/var\s+videoUrl\s*=\s*["']([^"']+\.m3u8[^"']*)["']/i)?.[1];
+      return { provider: "TV8", url: requireStreamUrl(decodeHtmlText(url ?? ""), "TV8") };
+    },
+  },
   "/resources/lib/channels/tr/tvnet:get_live_url": {
     provider: "TVNET",
     async resolve(_channel, fetcher) {
