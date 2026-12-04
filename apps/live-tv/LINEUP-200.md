@@ -6,16 +6,16 @@ Repository: [UnpainLlama/kairo](https://github.com/UnpainLlama/kairo) · branch 
 
 ## Progress
 
-- **46 / 200** category-assigned, video-classified HTTP 200 diagnostic passes.
-- **154** remain to the target.
-- **0** of these 46 are marked real-player verified in the project evidence.
-- **10** shared resolver ports for TRT and RTVE have been implemented and unit-tested; they remain PORT until current staging and player checks.
+- **64 / 200** category-assigned, video-classified HTTP 200 diagnostic passes.
+- **136** remain to the target.
+- **0** of these 64 are marked real-player verified in the project evidence.
+- **77** resolver callbacks now have adapters covering **192** enabled catalogue entries; this is adapter coverage, not proof of playback.
 - TVM3 and LFM TV are first-priority Music candidates.
 - Five HTTP 200 TV entries (CARAC1–4 and RT) remain unassigned reserves.
 - Figaro TV remains PORT because its last response used an ambiguous `audio/x-mpegurl` content type.
 - **16** radio records are excluded from TV browsing and target counts while the pinned source catalogue remains intact.
 
-Baseline: [4 December 2026 staging diagnostic](https://github.com/UnpainLlama/kairo/actions/runs/47300223185), 08:47:39 UTC, all 447 enabled source entries checked.
+Latest staging snapshot: [4 December 2026 run](https://github.com/UnpainLlama/kairo/actions/runs/47319426752), 10:51:37 UTC, all 447 enabled source entries checked.
 
 ## Category allocation
 
@@ -23,20 +23,20 @@ The 13 categories replace the former radio category. Targets add to exactly 200.
 
 | Category | Target | Current PASS | Remaining |
 |---|---:|---:|---:|
-| News | 16 | 14 | 2 |
+| News | 18 | 18 | 0 |
 | Sports | 16 | 2 | 14 |
-| General entertainment | 16 | 4 | 12 |
-| Movies | 16 | 1 | 15 |
-| Series | 16 | 2 | 14 |
+| General entertainment | 16 | 8 | 8 |
+| Movies | 15 | 1 | 14 |
+| Series | 15 | 2 | 13 |
 | Kids | 16 | 4 | 12 |
 | Documentaries | 16 | 2 | 14 |
-| Culture & education | 16 | 3 | 13 |
-| Music | 12 | 0 | 12 |
-| Local & regional | 20 | 13 | 7 |
-| Public affairs | 12 | 1 | 11 |
+| Culture & education | 16 | 8 | 8 |
+| Music | 12 | 1 | 11 |
+| Local & regional | 20 | 15 | 5 |
+| Public affairs | 12 | 3 | 9 |
 | Religion | 12 | 0 | 12 |
 | Lifestyle & factual | 16 | 0 | 16 |
-| **Total** | **200** | **46** | **154** |
+| **Total** | **200** | **64** | **136** |
 
 ## Definitions
 
@@ -49,9 +49,9 @@ A diagnostic PASS is not real-player verification or rights clearance. The final
 
 ## Current category inventory
 
-### News — 14/16 diagnostic PASS
+### News — 18/18 diagnostic PASS
 
-Remaining: **2**
+Remaining: **0**
 
 - **Al Jazeera** — PASS · `wo:aljazeera` · `http_200_manifest`
 - **France 24** — PASS · `wo:france24` · `http_200_manifest`
@@ -67,6 +67,10 @@ Remaining: **2**
 - **Rai News 24** — PASS · `it:rainews24` · `http_200_manifest`
 - **EPT News** — PASS · `gr:eptnews` · `http_200_manifest`
 - **NTV News24** — PASS · `jp:ntvnews24` · `http_200_manifest`
+- **ATV+** — PASS · `pe:atvmas` · `http_200_manifest`
+- **Haber Türk** — PASS · `tr:haberturk` · `http_200_manifest`
+- **TRT Haber** — PASS · `tr:trthaber` · `http_200_manifest`
+- **TVNET** — PASS · `tr:tvnet` · `http_200_manifest`
 - **Canal 24 horas** — PORT · `es:24h`
 - **TRT Haber** — PORT · `tr:trthaber`
 
@@ -78,7 +82,7 @@ Remaining: **14**
 - **EPT Sport 2** — PASS · `gr:eptsport2` · `http_200_manifest`
 - **Teledeporte** — PORT · `es:tdp`
 
-### General entertainment — 4/16 diagnostic PASS
+### General entertainment — 8/16 diagnostic PASS
 
 Remaining: **12**
 
@@ -86,16 +90,20 @@ Remaining: **12**
 - **MRT1 SAT** — PASS · `mk:МРТ 1 САТ` · `http_200_manifest`
 - **MRT2 SAT** — PASS · `mk:МРТ 2 САТ` · `http_200_manifest`
 - **EPT World** — PASS · `wo:eptw` · `http_200_manifest`
+- **Rai 2** — PASS · `it:rai2` · `http_200_non_manifest`
+- **ATV** — PASS · `pe:atv` · `http_200_manifest`
+- **TV SLO 1** — PASS · `si:slo1` · `http_200_manifest`
+- **TRT 1** — PASS · `tr:trt1` · `http_200_manifest`
 - **La 1** — PORT · `es:la1`
 - **TRT 1** — PORT · `tr:trt1`
 
-### Movies — 1/16 diagnostic PASS
+### Movies — 1/15 diagnostic PASS
 
 Remaining: **15**
 
 - **Rai Movie** — PASS · `it:raimovie` · `http_200_non_manifest`
 
-### Series — 2/16 diagnostic PASS
+### Series — 2/15 diagnostic PASS
 
 Remaining: **14**
 
@@ -120,25 +128,31 @@ Remaining: **14**
 - **Rai Storia** — PASS · `it:raistoria` · `http_200_non_manifest`
 - **TRT Belgesel** — PORT · `tr:trtbelgesel`
 
-### Culture & education — 3/16 diagnostic PASS
+### Culture & education — 8/16 diagnostic PASS
 
 Remaining: **13**
 
 - **Arirang** — PASS · `wo:arirang` · `http_200_manifest`
 - **Rai 3** — PASS · `it:rai3` · `http_200_non_manifest`
 - **Rai 5** — PASS · `it:rai5` · `http_200_non_manifest`
+- **LRT Lituanica** — PASS · `lt:WORLD` · `http_200_manifest`
+- **Atomic Academy TV** — PASS · `ro:atomicacademytv` · `http_200_manifest`
+- **TV SLO 2** — PASS · `si:slo2` · `http_200_manifest`
+- **TRT 2** — PASS · `tr:trt2` · `http_200_manifest`
+- **TRT Avaz** — PASS · `tr:trtavaz` · `http_200_manifest`
 - **La 2** — PORT · `es:la2`
 - **TRT 2** — PORT · `tr:trt2`
 - **TRT Avaz** — PORT · `tr:trtavaz`
 
-### Music — 0/12 diagnostic PASS
+### Music — 1/12 diagnostic PASS
 
 Remaining: **12**
 
 - **TVM3** — PORT · `ch:tvm3`
+- **Atomic TV** — PASS · `ro:atomictv` · `http_200_manifest`
 - **LFM TV** — PORT · `ch:lfmtv`
 
-### Local & regional — 13/20 diagnostic PASS
+### Local & regional — 15/20 diagnostic PASS
 
 Remaining: **7**
 
@@ -155,13 +169,17 @@ Remaining: **7**
 - **20 Minutes Île-de-France** — PASS · `fr:20minutes` · `http_200_manifest`
 - **TV7 Colmar** — PASS · `fr:tv7colmar` · `http_200_manifest`
 - **TvMonaco** — PASS · `fr:tvmonaco` · `http_200_manifest`
+- **Koper** — PASS · `si:kp1` · `http_200_manifest`
+- **Maribor** — PASS · `si:mb1` · `http_200_manifest`
 - **Figaro TV Île-de-France** — PORT · `fr:figarotv`
 
-### Public affairs — 1/12 diagnostic PASS
+### Public affairs — 3/12 diagnostic PASS
 
 Remaining: **11**
 
 - **Sobraniski Kanal** — PASS · `mk:СОБРАНИСКИ КАНАЛ` · `http_200_manifest`
+- **TV SLO 3** — PASS · `si:slo3` · `http_200_manifest`
+- **MMC** — PASS · `si:mmctv` · `http_200_manifest`
 
 ### Religion — 0/12 diagnostic PASS
 
