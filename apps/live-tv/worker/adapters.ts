@@ -1005,7 +1005,7 @@ const definitions: Record<string, AdapterDefinition> = {
       const anchors = [...page.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
       const normalizeLabel = (value: string) => value.toLowerCase()
         .replace(/м/g, "m").replace(/р/g, "p").replace(/т/g, "t")
-        .replace(/[^a-z0-9]/g, "");
+        .replace(/[^\p{L}\p{N}]/gu, "");
       const channelNumber = channel.id.match(/^MPT\s*(\d+)$/i)?.[1];
       const aliases = channelNumber ? ["MRT " + channelNumber, "MRT" + channelNumber] : [];
       const wanted = new Set([channel.id, channel.name, ...aliases].map(normalizeLabel));
