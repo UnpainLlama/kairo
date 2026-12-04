@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Bookmark, ChevronRight, Clapperboard, Compass, Flame,
-  LogIn, LogOut, Search, Settings, Tv, UserRound,
+  LogIn, LogOut, RadioTower, Search, Settings, Tv, UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
@@ -15,6 +15,7 @@ import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
 import { AboutPage, AccountPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
+import LiveTvPage from './pages/LiveTvPage';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
 
@@ -24,6 +25,10 @@ const moviesNavItems: NavItem[] = [
   { to: '/movies/browse/popular', label: 'Discover', icon: Compass },
   { to: '/movies/search', label: 'Search', icon: Search },
   { to: '/movies/library', label: 'My list', icon: Bookmark },
+];
+
+const liveTvNavItems: NavItem[] = [
+  { to: '/tv', label: 'Live TV', icon: RadioTower, end: true },
 ];
 
 function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
@@ -55,9 +60,10 @@ function LegacyAnimeWatchRedirect() {
 export default function App() {
   const { pathname, search } = useLocation();
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
-  const activeNavItems = moviesNavItems;
+  const isLiveTvMode = pathname.startsWith('/tv');
+  const activeNavItems = isLiveTvMode ? liveTvNavItems : moviesNavItems;
   const activeMobileItems = [
-    ...moviesNavItems,
+    ...(isLiveTvMode ? liveTvNavItems : moviesNavItems),
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -151,14 +157,14 @@ export default function App() {
             >
               <div className="kc-orb-heading">
                 <small>SWITCH YOUR SPACE</small>
-                <strong>One Kairo. Two worlds.</strong>
+                <strong>One Kairo. Three worlds.</strong>
               </div>
               <div className="kc-orb-options">
                 <Link
                   ref={(element) => { orbLinksRef.current[0] = element; }}
                   to="/"
-                  className="kc-orb-option active"
-                  aria-current="page"
+                  className={`kc-orb-option${!isLiveTvMode ? ' active' : ''}`}
+                  aria-current={!isLiveTvMode ? 'page' : undefined}
                   onClick={closeMenu}
                 >
                   <span className="kc-orb-number">01</span>
@@ -177,6 +183,18 @@ export default function App() {
                   <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                 </a>
+                <Link
+                  ref={(element) => { orbLinksRef.current[2] = element; }}
+                  to="/tv"
+                  className={`kc-orb-option${isLiveTvMode ? ' active' : ''}`}
+                  aria-current={isLiveTvMode ? 'page' : undefined}
+                  onClick={closeMenu}
+                >
+                  <span className="kc-orb-number">03</span>
+                  <span className="kc-orb-icon"><RadioTower size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                  <span className="kc-orb-copy"><b>Live TV</b><small>Live channels worldwide</small></span>
+                  <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
+                </Link>
               </div>
               <div className="kc-orb-footer">
                 <Link to={currentUser ? '/profile' : '/login'} onClick={closeMenu}>
@@ -202,6 +220,7 @@ export default function App() {
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route path="/verify-email" element={<AuthPage mode="register" />} />
           <Route path="/" element={<MoviesHomePage />} />
+          <Route path="/tv/*" element={<LiveTvPage />} />
           <Route path="/youtube" element={<Navigate to="/" replace />} />
           <Route path="/youtube/*" element={<Navigate to="/" replace />} />
           <Route path="/movies" element={<Navigate to="/" replace />} />
