@@ -161,6 +161,56 @@ async function providerJsonPost<T>(
   return response.json() as Promise<T>;
 }
 
+async function resolveInfomaniakLive(
+  provider: string,
+  playerPageUrl: string,
+  pageHosts: string[],
+  streamName: string,
+  playerMode: string,
+  fallbackPlayerId: string | null,
+  fetcher: typeof fetch,
+): Promise<ResolvedStream> {
+  const page = await providerText(playerPageUrl, pageHosts, fetcher);
+  const pagePlayerId = page.match(/[?&;]player=(\d+)(?:[&'";\s]|$)/i)?.[1]
+    ?? page.match(/data-player=["'](\d+)["']/i)?.[1];
+  const playerId = pagePlayerId ?? fallbackPlayerId;
+  if (!playerId) throw new Error(provider + " official live page did not expose its Infomaniak player ID");
+
+  const iframe = new URL("https://livevideo.infomaniak.com/iframe.php");
+  iframe.searchParams.set("stream", streamName);
+  iframe.searchParams.set("name", playerMode);
+  iframe.searchParams.set("player", playerId);
+  const redirect = await fetcher(iframe.toString(), {
+    method: "GET",
+    redirect: "manual",
+    headers: { "User-Agent": USER_AGENT, Accept: "text/html,*/*" },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (redirect.status < 300 || redirect.status >= 400) {
+    throw new Error(provider + " Infomaniak player did not return its configuration redirect");
+  }
+  const location = redirect.headers.get("location");
+  if (!location) throw new Error(provider + " Infomaniak player redirect did not include a Location header");
+  const target = assertHttpsUrl(new URL(location, iframe).toString(), provider + " Infomaniak redirect");
+  if (!hostAllowed(target, ["infomaniak.com"])) {
+    throw new Error(provider + " Infomaniak player redirected to an unapproved host");
+  }
+  const configUrl = new URL(target);
+  configUrl.pathname = "/playerConfig.php";
+  const config = await providerJson<{
+    data?: { integrations?: Array<{ type?: unknown; url?: unknown }> };
+  }>(configUrl.toString(), ["infomaniak.com"], fetcher);
+  const integration = config.data?.integrations?.find((entry) =>
+    typeof entry.type === "string"
+      && entry.type.toLowerCase().includes("hls")
+      && typeof entry.url === "string",
+  );
+  return {
+    provider,
+    url: requireStreamUrl(integration?.url, provider),
+  };
+}
+
 function requireStreamUrl(value: unknown, provider: string): string {
   if (typeof value !== "string" || !value.trim()) throw new Error(`${provider} did not return a stream URL`);
   return assertHttpsUrl(value.trim(), provider);
@@ -1679,6 +1729,28 @@ const definitions: Record<string, AdapterDefinition> = {
       }
       const videoId = rawVideoId.startsWith("ref:") ? rawVideoId : "ref:" + rawVideoId;
       return resolveBrightcove("Sky News", accountId, playerId, videoId, referer, fetcher);
+    },
+  },
+  "/resources/lib/channels/ch/tvm3:get_live_url": {
+    provider: "TVM3",
+    async resolve(_channel, fetcher) {
+      return resolveInfomaniakLive(
+        "TVM3", "https://www.tvm3.ch/", ["tvm3.ch"], "tvm3", "html5", null, fetcher,
+      );
+    },
+  },
+  "/resources/lib/channels/ch/lfmtv:get_live_url": {
+    provider: "LFM TV",
+    async resolve(_channel, fetcher) {
+      return resolveInfomaniakLive(
+        "LFM TV",
+        "https://player.infomaniak.com/?channel=5240&player=3391",
+        ["player.infomaniak.com"],
+        "lfmmd",
+        "test",
+        "3391",
+        fetcher,
+      );
     },
   },
   "/resources/lib/channels/tr/24tv:get_live_url": {
