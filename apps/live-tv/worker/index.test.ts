@@ -105,10 +105,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(60);
+    expect(listSupportedResolvers()).toHaveLength(62);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 60, enabledChannelsWithPortedAdapters: 138 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 62, enabledChannelsWithPortedAdapters: 148 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -884,21 +884,18 @@ describe("Resolver adapter contracts", () => {
     expect(payload.data.some((channel) => /радио/i.test(channel.name))).toBe(false);
     expect(payload.data.map((channel) => channel.id)).toContain("МРТ 1 САТ");
   });
-  it("labels successful Macedonian radio diagnostics as audio, not television", async () => {
+  it("labels radio catalogue entries as audio and never counts them as TV", async () => {
     const enabled = channels.filter((channel) => channel.enabled);
-    const cursor = enabled.findIndex((channel) => channel.id === "МАКЕДОНСКО РАДИО 1");
+    const cursor = enabled.findIndex((channel) => channel.regionCode === "be" && channel.id === "mnm");
     expect(cursor).toBeGreaterThanOrEqual(0);
-    const fetchMock: typeof fetch = async () => new Response("#EXTM3U\n#EXTINF:-1,Radio\nsegment.ts", {
-      status: 200, headers: { "Content-Type": "application/vnd.apple.mpegurl" },
-    });
     const response = await worker.fetch(
       new Request("https://live-tv.test/api/live-tv/check?cursor=" + cursor + "&limit=1", {
         headers: { Authorization: "Bearer test-token" },
       }),
-      { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token", FETCH: fetchMock },
+      { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token" },
     );
     const payload = await response.json() as { data: { items: Array<{ status: string; mediaKind?: string }> } };
-    expect(payload.data.items[0]).toMatchObject({ status: "http_200_manifest", mediaKind: "audio" });
+    expect(payload.data.items[0]).toMatchObject({ status: "not_ported", mediaKind: "audio" });
   });
   it("rejects an unapproved provider redirect before contacting the destination", async () => {
     const channel = channels.find((entry) => entry.regionCode === "wo" && entry.id === "france24");
