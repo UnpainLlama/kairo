@@ -1302,6 +1302,44 @@ describe("Resolver adapter contracts", () => {
     });
   });
 
+  it("resolves 24 TV from its official live HLS player", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "24tv");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://www.yirmidort.tv/canli-yayin/");
+      return new Response('<video><source src="https://cdn.example.net/24tv/live.m3u8"></video>', { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "24 TV", url: "https://cdn.example.net/24tv/live.m3u8",
+    });
+  });
+
+  it("resolves 360 TV from its official live HLS player", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "360tv");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://www.tv360.com.tr/canli-yayin");
+      return new Response('<video><source src="https://cdn.example.net/360tv/live.m3u8"></video>', { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "360 TV", url: "https://cdn.example.net/360tv/live.m3u8",
+    });
+  });
+
+  it("resolves TV8 from its official live HLS player and rejects the unverified international variant", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "tr" && entry.id === "tv8");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://www.tv8.com.tr/canli-yayin");
+      return new Response('var videoUrl = "https://tv8-live.daioncdn.net/tv8/tv8.m3u8?app=tv8_web";', { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "TV8", url: "https://tv8-live.daioncdn.net/tv8/tv8.m3u8?app=tv8_web",
+    });
+    const international = channels.find((entry) => entry.regionCode === "tr" && entry.id === "tv8int");
+    await expect(resolveChannel(international!, fetchMock)).rejects.toThrow(/separately verified public player source/i);
+  });
+
   it("resolves LRT's official live API for the three Lithuanian TV services", async () => {
     const channel = channels.find((entry) => entry.regionCode === "lt" && entry.id === "LTV1");
     expect(channel).toBeDefined();
