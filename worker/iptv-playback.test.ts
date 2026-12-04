@@ -91,7 +91,7 @@ describe("secure IPTV playback", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   it("accepts HTTP streams on provider-specific ports", async () => {
-    const fetchMock = vi.fn(async () => new Response("#EXTM3U\n#EXTINF:6,\nsegment.ts", {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL) => new Response("#EXTM3U\n#EXTINF:6,\nsegment.ts", {
       status: 200,
       headers: { "Content-Type": "application/vnd.apple.mpegurl" },
     }));
