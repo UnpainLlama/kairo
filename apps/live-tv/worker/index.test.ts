@@ -329,10 +329,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(97);
+    expect(listSupportedResolvers()).toHaveLength(98);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 97, enabledChannelsWithPortedAdapters: 221 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 98, enabledChannelsWithPortedAdapters: 223 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -1265,6 +1265,21 @@ describe("Resolver adapter contracts", () => {
     );
     expect(await resolveChannel(channel!, fetchMock)).toEqual({
       provider: "Kanal 7", url: "https://cdn.example.net/kanal7/europe.m3u8",
+    });
+  });
+
+  it("resolves CCTV-13 through the official CCTV live API", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "cn" && entry.id === "cctv13");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      expect(url.origin + url.pathname).toBe("https://vdn.live.cntv.cn/api2/liveHtml5.do");
+      expect(url.searchParams.get("channel")).toBe("pa://cctv_p2p_hdcctv13");
+      expect(url.searchParams.get("client")).toBe("html5");
+      return Response.json({ hls_url: { hls2: "https://cdn.example.net/cctv13/live.m3u8" } }, { status: 200 });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "CCTV", url: "https://cdn.example.net/cctv13/live.m3u8",
     });
   });
 
