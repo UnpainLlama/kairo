@@ -1464,7 +1464,7 @@ const definitions: Record<string, AdapterDefinition> = {
     async resolve(channel, fetcher) {
       if (!["eurod", "kanald"].includes(channel.id)) throw new Error("Unsupported Doğan TV channel ID");
       const page = await providerText("https://www.kanald.com.tr/canli-yayin", ["kanald.com.tr"], fetcher);
-      const suffix = page.match(/"contentUrl"\s*:\s*"https:\\/\\/media\.duhnet\.tv([^"]+)"/i)?.[1];
+      const suffix = page.match(/"contentUrl"\s*:\s*"https:[^"]*media\.duhnet\.tv([^"]+)"/i)?.[1];
       if (!suffix) throw new Error("Kanal D official live page did not expose its stream");
       let stream = "https://media.duhnet.tv" + suffix.replaceAll("\\/", "/");
       if (channel.id === "eurod") stream = stream.replace("kanalddainp", "eurodnp");
