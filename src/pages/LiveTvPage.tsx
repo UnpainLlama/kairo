@@ -540,7 +540,9 @@ export default function LiveTvPage() {
     if (!data) return [];
     const items = [
       ...data.lineup.verifiedDiagnosticPass,
-      ...(settings.showDevelopment ? data.lineup.portQueue ?? [] : []),
+      ...(settings.showDevelopment
+        ? data.lineup.portQueue ?? []
+        : (data.lineup.portQueue ?? []).filter((item) => item.regionCode === "fr" && item.channelId === "nickelodeon")),
       ...(settings.showReserves ? data.lineup.reserves ?? [] : []),
     ];
     const seen = new Set<string>();
