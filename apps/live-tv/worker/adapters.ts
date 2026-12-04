@@ -150,6 +150,32 @@ async function resolveDailymotion(
   };
 }
 
+function extractJsonObjectAfter(source: string, marker: string): string {
+  const markerIndex = source.indexOf(marker);
+  if (markerIndex < 0) throw new Error(`Provider response did not include ${marker}`);
+  const start = source.indexOf("{", markerIndex + marker.length);
+  if (start < 0) throw new Error("Provider response did not include a JSON object");
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < source.length; index += 1) {
+    const char = source[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, index + 1);
+    }
+  }
+  throw new Error("Provider response contained an incomplete JSON object");
+}
+
 async function resolveBrightcove(
   provider: string,
   accountId: string,
@@ -833,6 +859,72 @@ const definitions: Record<string, AdapterDefinition> = {
         provider: "TéléPaese",
         url: "https://srv.webtvmanager.fr:3970/live/viatelepaeselive.m3u8",
       };
+    },
+  },
+  "/resources/lib/channels/be/matele:get_live_url": {
+    provider: "MATELE",
+    async resolve() {
+      return {
+        provider: "MATELE",
+        url: "https://live.matele.be/hls/live.m3u8",
+      };
+    },
+  },
+  "/resources/lib/channels/be/canalzoom:get_live_url": {
+    provider: "Canal Zoom",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.canalzoom.be/direct", ["canalzoom.be"], fetcher);
+      const token = page.match(/"live_token"\s*:\s*"([a-f0-9-]{16,64})"/i)?.[1];
+      if (!token) throw new Error("Canal Zoom did not expose its public Freecaster live token");
+      return {
+        provider: "Canal Zoom",
+        url: `https://tvlocales-live.freecaster.com/${token}/${token}.isml/master.m3u8`,
+      };
+    },
+  },
+  "/resources/lib/channels/fr/20minutes:get_live_url": {
+    provider: "20 Minutes",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.20minutes.fr/tv/direct", ["20minutes.fr"], fetcher);
+      const iframe = page.match(/<iframe\b[^>]*allowfullscreen[^>]*>/i)?.[0]
+        ?? page.match(/<iframe\b[^>]*>/i)?.[0]
+        ?? "";
+      const source = iframe.match(/\bsrc=["']([^"']+)["']/i)?.[1];
+      if (!source) throw new Error("20 Minutes did not expose its live player iframe");
+      const playerUrl = assertHttpsUrl(new URL(source, "https://www.20minutes.fr").toString(), "20 Minutes player");
+      if (!hostAllowed(playerUrl, ["20minutes.fr"])) throw new Error("20 Minutes player is hosted outside its public domain");
+      const player = await providerText(playerUrl, ["20minutes.fr"], fetcher, { Referer: "https://www.20minutes.fr/tv/direct" });
+      const raw = extractJsonObjectAfter(player, "DtkPlayer.init(");
+      const data = JSON.parse(raw) as {
+        video?: { media_sources?: { live?: { src?: unknown } } };
+      };
+      return {
+        provider: "20 Minutes",
+        url: requireStreamUrl(data.video?.media_sources?.live?.src, "20 Minutes"),
+        headers: { Referer: playerUrl },
+      };
+    },
+  },
+  "/resources/lib/channels/ie/tg4:get_live_url": {
+    provider: "TG4",
+    async resolve(_channel, fetcher) {
+      const page = await providerText(
+        "https://www.tg4.ie/en/player/watch-live/home",
+        ["tg4.ie"],
+        fetcher,
+      );
+      const videoId = page.match(/VideoID\s*=\s*['"]?([^;'"]+)['"]?/i)?.[1]?.trim();
+      const accountId = page.match(/data-account['"]?\s*,\s*['"]?(\d+)['"]?/i)?.[1];
+      const playerId = page.match(/data-player['"]?\s*,\s*['"]([^'"]+)['"]/i)?.[1];
+      if (!videoId || !accountId || !playerId) throw new Error("TG4 did not expose its Brightcove player details");
+      return resolveBrightcove(
+        "TG4",
+        accountId,
+        playerId,
+        videoId,
+        "https://www.tg4.ie/en/player/watch-live/home",
+        fetcher,
+      );
     },
   },
   "/resources/lib/channels/be/ln24:get_live_url": {
