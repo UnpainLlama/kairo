@@ -1595,4 +1595,95 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     expect(await resolveChannel(channel!)).toBeNull();
   });
+
+describe("Live TV public playback sessions", () => {
+  it("requires the encrypted playback secret before preparing streams", async () => {
+    const response = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "wo", channelId: "arirang" }),
+    }), {});
+    expect(response.status).toBe(503);
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("PLAYBACK_NOT_CONFIGURED");
+  });
+
+  it("creates an encrypted HLS session and rewrites segment and key references", async () => {
+    const manifest = [
+      "#EXTM3U",
+      "#EXT-X-VERSION:3",
+      '#EXT-X-KEY:METHOD=AES-128,URI="live-key.bin"',
+      "#EXTINF:6.0,",
+      "segment-001.ts",
+      "#EXT-X-ENDLIST",
+    ].join("\n");
+    const fetchMock: typeof fetch = async () => new Response(manifest, {
+      status: 200,
+      headers: { "Content-Type": "application/vnd.apple.mpegurl" },
+    });
+    const env = { LIVE_TV_PLAYBACK_SECRET: "test-playback-secret", FETCH: fetchMock };
+    const sessionResponse = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "wo", channelId: "arirang" }),
+    }), env);
+    expect(sessionResponse.status).toBe(200);
+    const payload = await sessionResponse.json() as {
+      success: boolean;
+      data?: { url: string; format: string; expiresAt: number };
+    };
+    expect(payload.success).toBe(true);
+    expect(payload.data?.format).toBe("hls");
+    expect(payload.data?.url.startsWith("/api/live-tv/playback/resource/")).toBe(true);
+    expect(JSON.stringify(payload.data)).not.toContain("akamaized");
+
+    const resourceUrl = new URL(payload.data!.url, "https://live-tv.test");
+    const resourceResponse = await worker.fetch(new Request(resourceUrl), env);
+    expect(resourceResponse.status).toBe(200);
+    expect(resourceResponse.headers.get("content-type")).toContain("application/vnd.apple.mpegurl");
+    const rewritten = await resourceResponse.text();
+    expect(rewritten).toContain("#EXTM3U");
+    expect(rewritten).toContain("/api/live-tv/playback/resource/");
+    expect(rewritten).not.toContain("segment-001.ts");
+    expect(rewritten).not.toContain("live-key.bin");
+    expect(rewritten).not.toContain("akamaized");
+  });
+
+  it("keeps provider-restricted streams blocked instead of bypassing the response", async () => {
+    const fetchMock: typeof fetch = async () => new Response("restricted", { status: 403 });
+    const response = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "wo", channelId: "arirang" }),
+    }), { LIVE_TV_PLAYBACK_SECRET: "test-playback-secret", FETCH: fetchMock });
+    expect(response.status).toBe(403);
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("PLAYBACK_PROVIDER_RESTRICTED");
+  });
+
+  it("does not create playback sessions for radio entries", async () => {
+    const response = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "be", channelId: "mnm" }),
+    }), { LIVE_TV_PLAYBACK_SECRET: "test-playback-secret" });
+    expect(response.status).toBe(404);
+  });
+  it("rejects audio-only HLS playlists as television playback", async () => {
+    const fetchMock: typeof fetch = async () => new Response("#EXTM3U\n#EXTINF:5,\naudio.aac\n", {
+      status: 200,
+      headers: { "Content-Type": "audio/x-mpegurl" },
+    });
+    const response = await worker.fetch(new Request("https://live-tv.test/api/live-tv/playback/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regionCode: "fr", channelId: "figarotv" }),
+    }), { LIVE_TV_PLAYBACK_SECRET: "test-playback-secret", FETCH: fetchMock });
+    expect(response.status).toBe(415);
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("PLAYBACK_AUDIO_NOT_SUPPORTED");
+  });
+
+});
+
 });

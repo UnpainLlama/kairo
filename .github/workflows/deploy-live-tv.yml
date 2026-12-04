@@ -83,6 +83,14 @@ jobs:
         working-directory: apps/live-tv
         run: npm run deploy:staging
 
+      - name: Configure encrypted playback sessions
+        working-directory: apps/live-tv
+        shell: bash
+        run: |
+          set -euo pipefail
+          playback_secret="$(openssl rand -hex 32)"
+          printf '%s' "$playback_secret" | npx wrangler secret put LIVE_TV_PLAYBACK_SECRET --config wrangler.jsonc
+
       - name: Create temporary full-catalogue diagnostics token
         working-directory: apps/live-tv
         shell: bash
@@ -127,6 +135,14 @@ jobs:
             echo "::error::Dedicated Live TV health check failed (HTTP $code)."
             exit 1
           fi
+
+          redirect_code=$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' "$tv/" || true)
+          redirect_to=$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{redirect_url}' "$tv/" || true)
+          if [ "$redirect_code" != "302" ] || [ "$redirect_to" != "$base/tv" ]; then
+            echo "::error::Dedicated Live TV Worker must redirect visitors to $base/tv (HTTP $redirect_code, destination $redirect_to)."
+            exit 1
+          fi
+          echo "Dedicated Live TV Worker visitor route redirects to $base/tv."
 
           proxy_code=$(curl --silent --show-error --max-time 30 -o live-tv-proxy-health.json -w '%{http_code}' "$base/api/live-tv/health" || true)
           if [ "$proxy_code" != "200" ] || ! jq -e '.success == true' live-tv-proxy-health.json >/dev/null; then
