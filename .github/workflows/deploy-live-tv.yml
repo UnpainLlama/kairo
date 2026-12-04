@@ -1,0 +1,174 @@
+name: Deploy KAIRO Live TV Worker
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/live-tv/**'
+      - 'worker/index.ts'
+      - 'wrangler.jsonc'
+      - '.github/workflows/deploy-live-tv.yml'
+  push:
+    branches: [main, feature/live-tv-worker]
+    paths:
+      - 'apps/live-tv/**'
+      - 'worker/index.ts'
+      - 'wrangler.jsonc'
+      - '.github/workflows/deploy-live-tv.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kairo-live-tv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck and test Live TV Worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install Live TV dependencies
+        working-directory: apps/live-tv
+        run: npm install --no-audit --no-fund
+      - name: Typecheck
+        working-directory: apps/live-tv
+        run: npm run typecheck
+      - name: Test route inventory and Worker adapters
+        working-directory: apps/live-tv
+        run: npm test
+      - name: Check diagnostic script syntax
+        run: node --check apps/live-tv/scripts/check-catalogue.mjs
+
+  deploy:
+    name: Deploy Live TV and Kairo service binding
+    needs: verify
+    if: >-
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/live-tv-worker')) ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Guard - Cloudflare credentials
+        shell: bash
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required in the staging GitHub environment."
+            exit 1
+          fi
+
+      - name: Checkout Kairo
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install Live TV dependencies
+        working-directory: apps/live-tv
+        run: npm install --no-audit --no-fund
+
+      - name: Deploy dedicated Live TV Worker
+        working-directory: apps/live-tv
+        run: npm run deploy:staging
+
+      - name: Create temporary full-catalogue diagnostics token
+        working-directory: apps/live-tv
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(openssl rand -hex 32)"
+          printf '%s' "$token" | npx wrangler secret put LIVE_TV_DIAGNOSTICS_TOKEN --config wrangler.jsonc
+          echo "LIVE_TV_DIAGNOSTICS_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Install Kairo dependencies
+        run: npm ci
+
+      - name: Verify Kairo root Worker
+        run: |
+          npm run typecheck
+          npm test
+          CLOUDFLARE_ENV=staging npm run build
+
+      - name: Apply additive Kairo staging migrations
+        run: npx wrangler d1 migrations apply DB --remote --env staging
+
+      - name: Deploy Kairo root Worker with Live TV Service Binding
+        run: CLOUDFLARE_ENV=staging npx wrangler deploy
+
+      - name: Verify Kairo root and dedicated Live TV health
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://kairo.unpainllama.workers.dev"
+          tv="https://live-tv.unpainllama.workers.dev"
+
+          code=$(curl --silent --show-error --max-time 30 -o root-health.json -w '%{http_code}' "$base/api/health" || true)
+          if [ "$code" != "200" ] || ! jq -e '.success == true' root-health.json >/dev/null; then
+            cat root-health.json || true
+            echo "::error::Kairo root health check failed (HTTP $code)."
+            exit 1
+          fi
+
+          code=$(curl --silent --show-error --max-time 30 -o live-tv-health.json -w '%{http_code}' "$tv/api/live-tv/health" || true)
+          if [ "$code" != "200" ] || ! jq -e '.success == true and .data.total == 491 and .data.enabled == 447 and .data.disabled == 44 and .data.directResolvers == 441 and .data.menuRoutes == 6 and .data.regions == 31' live-tv-health.json >/dev/null; then
+            cat live-tv-health.json || true
+            echo "::error::Dedicated Live TV health check failed (HTTP $code)."
+            exit 1
+          fi
+
+          proxy_code=$(curl --silent --show-error --max-time 30 -o live-tv-proxy-health.json -w '%{http_code}' "$base/api/live-tv/health" || true)
+          if [ "$proxy_code" != "200" ] || ! jq -e '.success == true' live-tv-proxy-health.json >/dev/null; then
+            echo "::warning::Kairo Live TV Service Binding proxy did not pass its health check (HTTP $proxy_code). Direct Live TV diagnostics will still run."
+            cat live-tv-proxy-health.json || true
+          else
+            echo "Kairo Live TV Service Binding proxy is healthy."
+          fi
+
+          echo "Kairo root and dedicated Live TV Worker health checks passed."
+          {
+            echo "### Kairo root"
+            echo "$base"
+            cat root-health.json
+            echo
+            echo "### Dedicated Live TV Worker"
+            echo "$tv"
+            cat live-tv-health.json
+            echo
+            echo "### Kairo Live TV proxy"
+            echo "HTTP $proxy_code"
+            cat live-tv-proxy-health.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run bounded HTTP checks across all 447 enabled entries
+        working-directory: apps/live-tv
+        env:
+          LIVE_TV_WORKER_URL: https://live-tv.unpainllama.workers.dev
+        run: node scripts/check-catalogue.mjs
+
+      - name: Publish full-catalogue diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kairo-live-tv-catalogue-check
+          path: |
+            apps/live-tv/reports/live-tv-check.json
+            apps/live-tv/reports/live-tv-check.csv
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Remove temporary diagnostics credential
+        if: always()
+        working-directory: apps/live-tv
+        run: npx wrangler secret delete LIVE_TV_DIAGNOSTICS_TOKEN --config wrangler.jsonc || true
