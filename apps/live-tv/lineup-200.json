@@ -5,7 +5,7 @@
   "medium": "television-only",
   "radioIncluded": false,
   "categories": {
-    "News": 18,
+    "News": 19,
     "Sports": 16,
     "General entertainment": 16,
     "Movies": 15,
@@ -17,49 +17,49 @@
     "Local & regional": 20,
     "Public affairs": 12,
     "Religion": 12,
-    "Lifestyle & factual": 16
+    "Lifestyle & factual": 15
   },
   "progress": {
-    "diagnosticVideoPass": 64,
-    "remainingToTarget": 136,
+    "diagnosticVideoPass": 69,
+    "remainingToTarget": 131,
     "playerVerified": 0,
-    "portQueue": 9,
+    "portQueue": 8,
     "reservedVideoHttp200": 5,
     "unknownMediaCandidate": 1,
-    "lastFullScan": "2026-12-04T10:51:37.522Z",
-    "workflowRun": 47319426752,
+    "lastFullScan": "2026-12-04T11:07:33.475Z",
+    "workflowRun": 47321915536,
     "checkedEnabledCatalogueEntries": 447,
-    "videoHttp200IncludingReserves": 69
+    "videoHttp200IncludingReserves": 74
   },
   "categoryCounts": {
-    "News": 18,
-    "Sports": 2,
+    "News": 19,
+    "Sports": 3,
     "General entertainment": 8,
     "Movies": 1,
     "Series": 2,
-    "Kids": 4,
+    "Kids": 5,
     "Documentaries": 2,
-    "Culture & education": 8,
+    "Culture & education": 9,
     "Music": 1,
     "Local & regional": 15,
     "Public affairs": 3,
-    "Religion": 0,
+    "Religion": 1,
     "Lifestyle & factual": 0
   },
   "categoryRemaining": {
     "News": 0,
-    "Sports": 14,
+    "Sports": 13,
     "General entertainment": 8,
     "Movies": 14,
     "Series": 13,
-    "Kids": 12,
+    "Kids": 11,
     "Documentaries": 14,
-    "Culture & education": 8,
+    "Culture & education": 7,
     "Music": 11,
     "Local & regional": 5,
     "Public affairs": 9,
-    "Religion": 12,
-    "Lifestyle & factual": 16
+    "Religion": 11,
+    "Lifestyle & factual": 15
   },
   "verifiedDiagnosticPass": [
     {
@@ -893,6 +893,71 @@
       "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47319426752",
       "playerVerified": false,
       "rightsReviewed": false
+    },
+    {
+      "regionCode": "fr",
+      "channelId": "kto",
+      "name": "KTO",
+      "primaryCategory": "Religion",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:07:33.475Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47321915536",
+      "playerVerified": false,
+      "rightsReviewed": false
+    },
+    {
+      "regionCode": "lt",
+      "channelId": "LTV2",
+      "name": "LRT PLIUS",
+      "primaryCategory": "Culture & education",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:07:33.475Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47321915536",
+      "playerVerified": false,
+      "rightsReviewed": false
+    },
+    {
+      "regionCode": "tr",
+      "channelId": "ahaberhd",
+      "name": "A Haber",
+      "primaryCategory": "News",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:07:33.475Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47321915536",
+      "playerVerified": false,
+      "rightsReviewed": false
+    },
+    {
+      "regionCode": "tr",
+      "channelId": "asporhd",
+      "name": "A Spor",
+      "primaryCategory": "Sports",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:07:33.475Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47321915536",
+      "playerVerified": false,
+      "rightsReviewed": false
+    },
+    {
+      "regionCode": "tr",
+      "channelId": "trtcocuk",
+      "name": "TRT Çocuk",
+      "primaryCategory": "Kids",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:07:33.475Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47321915536",
+      "playerVerified": false,
+      "rightsReviewed": false
     }
   ],
   "portQueue": [
@@ -954,19 +1019,7 @@
       "priority": 1,
       "resolver": "/resources/lib/channels/tr/trt:get_live_url",
       "officialSource": "https://www.trt.net.tr/English/turkey",
-      "note": "Shared TRT adapter is implemented; current staging still does not return a qualifying public video stream. Keep blocked/PORT until a fresh provider-side public stream and player verification are available."
-    },
-    {
-      "regionCode": "tr",
-      "channelId": "trtcocuk",
-      "name": "TRT Çocuk",
-      "primaryCategory": "Kids",
-      "provider": "TRT",
-      "status": "PORT",
-      "priority": 1,
-      "resolver": "/resources/lib/channels/tr/trt:get_live_url",
-      "officialSource": "https://www.trt.net.tr/English/turkey",
-      "note": "Shared TRT adapter is implemented; current staging still does not return a qualifying public video stream. Keep blocked/PORT until a fresh provider-side public stream and player verification are available."
+      "note": "Shared TRT adapter is implemented; latest staging still does not return a qualifying public video stream. Keep PORT until a new public feed responds with video."
     },
     {
       "regionCode": "ch",
