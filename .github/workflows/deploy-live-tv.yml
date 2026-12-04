@@ -21,8 +21,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: kairo-live-tv-${{ github.ref }}
-  cancel-in-progress: true
+  # All branches deploy to the same shared staging Worker and rotate one temporary
+  # diagnostics secret, so staging deployments must never run concurrently.
+  group: kairo-live-tv-staging
+  cancel-in-progress: false
 
 jobs:
   verify:
