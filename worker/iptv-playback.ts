@@ -13,6 +13,7 @@ class PlaybackFault extends Error {
     message: string,
     readonly status: number,
     readonly code: string,
+    readonly details?: Record<string, string>,
   ) {
     super(message);
     this.name = "PlaybackFault";
@@ -42,8 +43,17 @@ function responseJson(
   });
 }
 
-function failure(requestId: string, status: number, code: string, message: string): Response {
-  return responseJson(requestId, status, { success: false, error: { code, message } });
+function failure(
+  requestId: string,
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, string>,
+): Response {
+  return responseJson(requestId, status, {
+    success: false,
+    error: { code, message, ...(details ? { details } : {}) },
+  });
 }
 
 function isPrivateOrReservedIpv4(host: string): boolean {
@@ -202,6 +212,45 @@ async function fetchUpstream(
   throw new PlaybackFault("The stream redirected too many times.", 502, "IPTV_STREAM_REDIRECT_LIMIT");
 }
 
+
+function providerRejectionDetails(response: Response, url: string, attempt: string): Record<string, string> {
+  const details: Record<string, string> = {
+    upstreamStatus: String(response.status),
+    upstreamHost: new URL(url).host,
+    attempt,
+  };
+  const safeHeaders: Array<[string, string]> = [
+    ["content-type", "upstreamContentType"],
+    ["server", "upstreamServer"],
+    ["cf-ray", "upstreamCfRay"],
+    ["www-authenticate", "upstreamAuthChallenge"],
+    ["retry-after", "upstreamRetryAfter"],
+    ["via", "upstreamVia"],
+    ["x-request-id", "upstreamRequestId"],
+    ["x-correlation-id", "upstreamCorrelationId"],
+  ];
+  for (const [header, key] of safeHeaders) {
+    const value = response.headers.get(header);
+    if (value) details[key] = value.slice(0, 200);
+  }
+  return details;
+}
+
+function providerRejected(
+  response: Response,
+  url: string,
+  attempt: string,
+): PlaybackFault {
+  return new PlaybackFault(
+    attempt === "normal_get_after_range_403"
+      ? "The broadcaster returned HTTP 403 to both the ranged probe and a normal GET. It may require provider-specific access headers or block requests from Cloudflare."
+      : "The broadcaster blocked this media request (HTTP 403). Check the upstream diagnostic details.",
+    403,
+    "IPTV_PROVIDER_RESTRICTED",
+    providerRejectionDetails(response, url, attempt),
+  );
+}
+
 async function readPrefix(response: Response, maxBytes: number): Promise<string> {
   if (!response.body) return "";
   const reader = response.body.getReader();
@@ -289,13 +338,18 @@ function streamFormat(url: string, response: Response, prefix: string): Playback
 
 async function prepareStream(url: string): Promise<{ url: string; format: PlaybackFormat }> {
   let probe = await fetchUpstream(url, "GET", PLAYBACK_PROBE_BYTES);
-  if (probe.response.status === 405 || probe.response.status === 416) {
+  if (probe.response.status === 405 || probe.response.status === 416 || probe.response.status === 403) {
+    const retryAfterRangeRejection = probe.response.status === 403;
+    await probe.response.body?.cancel().catch(() => undefined);
     probe = await fetchUpstream(url, "GET");
+    if (retryAfterRangeRejection && probe.response.status === 403) {
+      throw providerRejected(probe.response, probe.finalUrl, "normal_get_after_range_403");
+    }
   }
   const { response, finalUrl } = probe;
 
   if (response.status === 401) throw new PlaybackFault("The broadcaster requires authentication.", 403, "IPTV_AUTH_REQUIRED");
-  if (response.status === 403) throw new PlaybackFault("The broadcaster blocked this stream request.", 403, "IPTV_PROVIDER_RESTRICTED");
+  if (response.status === 403) throw providerRejected(response, finalUrl, "initial_probe");
   if (response.status !== 200 && response.status !== 206) {
     throw new PlaybackFault("The broadcaster returned HTTP " + response.status + ".", 502, "IPTV_UPSTREAM_HTTP_ERROR");
   }
@@ -337,8 +391,15 @@ async function rewriteManifest(
   return lines.join("\n");
 }
 
-function sessionError(error: unknown): { status: number; code: string; message: string } {
-  if (error instanceof PlaybackFault) return { status: error.status, code: error.code, message: error.message };
+function sessionError(error: unknown): { status: number; code: string; message: string; details?: Record<string, string> } {
+  if (error instanceof PlaybackFault) {
+    return {
+      status: error.status,
+      code: error.code,
+      message: error.message,
+      ...(error.details ? { details: error.details } : {}),
+    };
+  }
   return {
     status: 502,
     code: "IPTV_PLAYBACK_PREPARE_FAILED",
@@ -395,7 +456,7 @@ export async function handleIptvPlaybackRequest(
       });
     } catch (error) {
       const mapped = sessionError(error);
-      return failure(requestId, mapped.status, mapped.code, mapped.message);
+      return failure(requestId, mapped.status, mapped.code, mapped.message, mapped.details);
     }
   }
 
@@ -424,7 +485,10 @@ export async function handleIptvPlaybackRequest(
     const upstream = await fetchUpstream(ticket.url, request.method as "GET" | "HEAD", requestedRange ?? undefined);
     const { response, finalUrl } = upstream;
     if (response.status === 401) return failure(requestId, 403, "IPTV_AUTH_REQUIRED", "The broadcaster requires authentication.");
-    if (response.status === 403) return failure(requestId, 403, "IPTV_PROVIDER_RESTRICTED", "The broadcaster blocked this stream request.");
+    if (response.status === 403) {
+      const fault = providerRejected(response, finalUrl, "playback_resource");
+      return failure(requestId, fault.status, fault.code, fault.message, fault.details);
+    }
     if (response.status !== 200 && response.status !== 206) {
       return failure(requestId, 502, "IPTV_UPSTREAM_HTTP_ERROR", "The broadcaster did not return playable media.");
     }
