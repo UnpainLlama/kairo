@@ -143,15 +143,16 @@ jobs:
             exit 1
           fi
 
-          script_path=$(grep -oE 'src="[^"]+\.js"' tv.html | head -1 | cut -d '"' -f2 || true)
+          script_path=$(grep -oE 'src="[^"]+\.js"' tv.html | cut -d '"' -f2 | grep -vE '^https?://' | head -1 || true)
           if [ -z "$script_path" ]; then
-            echo "::error::The Live TV SPA HTML did not reference a JavaScript bundle."
+            echo "::error::The Live TV SPA HTML did not reference a local JavaScript bundle."
             cat tv.html
             exit 1
           fi
-          script_code=$(curl --silent --show-error --max-time 30 -o tv-app.js -w '%{http_code}' "$URL$script_path" || true)
+          asset_url="${URL%/}/${script_path#/}"
+          script_code=$(curl --silent --show-error --max-time 30 -o tv-app.js -w '%{http_code}' "$asset_url" || true)
           if [ "$script_code" != "200" ] || ! grep -qi 'KAIRO' tv-app.js; then
-            echo "::error::The Live TV JavaScript bundle did not load at $URL$script_path (HTTP $script_code)."
+            echo "::error::The Live TV JavaScript bundle did not load at $asset_url (HTTP $script_code)."
             exit 1
           fi
 
