@@ -10,11 +10,11 @@
 4. **NRJ Hits TV** (`be:nrjhitstvbe`) — do not assume the historic catalogue entry represents a current linear feed; verify status before porting.
 5. **CCTV-15** (`cn:cctv15`) — BLOCKED while the source catalogue entry is disabled.
 
-Do not use MNM, Contact, City-Music, France Inter, Europe 1, Fun Radio, RTL/RTL 2, Sud Radio, RTL Radio Lëtzebuerg, RTL Today Radio or Macedonsko Radio. These are radio services, not TV candidates.
+Do not use MNM, Contact, City-Music, France Inter, Europe 1, Fun Radio, RTL/RTL 2, Sud Radio, RTL Radio Lëtzebuerg, RTL Today Radio, Macedonsko Radio or RTS Couleur 3. These are radio/audio services, not TV candidates.
 
 ## Priority 2 — Religion
 
-KTO has passed again in the latest staging scan and is counted under Religion. DieuTV remains a current PASS. Die Neue Zeit TV is also a current Religion PASS. Next investigate Glory of GOD TV, Holy Spirit TV and Vav TV. Assadissa remains blocked after HTTP 403. Daystar, EWTN and Hope Channel Africa are external public-viewing candidates; verify direct public access, actual playback and usage terms before implementation.
+KTO is currently PORT after HTTP 503 in the 12:00:51 UTC scan. DieuTV and Die Neue Zeit TV remain current Religion diagnostic PASSes. Next investigate Glory of GOD TV, Holy Spirit TV and Vav TV. Assadissa remains blocked after HTTP 403. Daystar, EWTN and Hope Channel Africa are external public-viewing candidates; verify direct public access, actual playback and usage terms before implementation.
 
 ## Priority 3 — Lifestyle & factual
 
@@ -26,7 +26,7 @@ RTVE Teledeporte is in the RTVE resolver family. A Spor passed the latest stagin
 
 ## Priority 5 — Kids
 
-TRT Çocuk passed an earlier scan but did not pass the latest staging scan and is now PORT. Investigate Ketnet, Gulli, Cúla4 and RTÉjr next; Minika streams remain to be validated separately. NPO Zapp's provider path is DRM/region constrained. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
+TRT Çocuk returned HTTP 403 in the latest staging scan and is now BLOCKED; do not bypass the provider restriction. Investigate Ketnet, Gulli, Cúla4 and RTÉjr next; Minika streams remain to be validated separately. NPO Zapp's provider path is DRM/region constrained. The NPO upstream resolver uses Widevine and documents a geographic restriction; do not implement DRM or geo bypasses.
 
 ## Priority 6 — Public affairs
 
@@ -34,14 +34,14 @@ Investigate LCP and NPO Politiek through official player pages, then UK Parliame
 
 ## Priority 7 — Shared resolver families implemented
 
-- **TRT:** TRT 1, TRT 2, TRT Avaz, TRT Belgesel, TRT Çocuk and TRT Haber share one resolver family.
+- **TRT:** TRT 1, TRT 2, TRT Avaz, TRT Belgesel, TRT Çocuk and TRT Haber share one resolver family. Current scan: TRT 1, TRT Avaz and TRT Haber pass; TRT 2 and TRT Çocuk returned HTTP 403; TRT Belgesel is not a qualifying pass.
 - **RTVE:** La 1, La 2, Teledeporte and Canal 24 horas share one resolver family.
 
 These are unit-tested implementations based on the pinned GPL-2.0 upstream resolver patterns. They still require current staging diagnostics and actual player verification. Do not bypass access restrictions or DRM.
 
 ## Latest resolver batch — awaiting staging validation
 
-The following official-player adapters and fixture tests are now implemented. They are **not counted toward the 200-TV target** until the next full staging diagnostic returns HTTP 200 with video classification:
+The following official-player adapters and fixture tests were implemented in earlier batches. Their current status is recorded in the latest staging snapshot below; resolver unit tests alone do not count toward the 200-TV target:
 
 - notélé (`be:notele`)
 - TV Com (`be:tvcom`) and Boukè (`be:bouke`) via the public Freecaster player
@@ -51,18 +51,18 @@ The following official-player adapters and fixture tests are now implemented. Th
 - Panamericana TV (`pe:panamericana`) via its official live player
 - Banat TV (`ro:banat-tv`)
 
-The new resolver callbacks pass the unit test suite. Latest staging confirms KTO and Die Neue Zeit as public HLS video passes. TV7 Colmar and LRT PLIUS have regressed to provider errors; do not count them.
+The resolver callbacks passed the unit test suite. The subsequent full scan changed several statuses; see the 12:00:51 UTC snapshot below for current results.
 ## New adapter batch — 2026-12-04 staging results
 
 The nine new adapters have been exercised in the 11:17:20 UTC full-catalogue scan. Only **notélé** returned a video-classified HTTP 200 and is now counted under Local & regional. TV Com and Boukè returned HTTP 403 and remain provider-blocked. ATB, Real Madrid TV and Trece returned HTTP 404. Red Uno, Panamericana TV and Banat TV need their official player extraction reviewed. None of these results is counted until a fresh video HTTP 200 pass is recorded.
 
 ## Latest confirmed staging passes
 
-- **LRT TELEVIZIJA** (`lt:LTV1`) — PASS, General entertainment.
-- **DieuTV** (`ch:dieutv`) — PASS, Religion.
-- **Banat TV** (`ro:banat-tv`) — PASS, Local & regional.
+- **DieuTV** (`ch:dieutv`) — current PASS, Religion.
+- **Banat TV** (`ro:banat-tv`) — current PASS, Local & regional.
+- **Die Neue Zeit TV** (`ch:dieneuezeit`) — current PASS, Religion.
 
-These channels have current video-classified HTTP 200 results and are counted in `lineup-200.json`. KTO and TRT Çocuk lost their prior PASS in the latest scan and have been returned to PORT.
+LRT TELEVIZIJA is now BLOCKED after HTTP 403; KTO is PORT after HTTP 503; TRT Çocuk is BLOCKED after HTTP 403. See the latest snapshot below.
 
 ## Next resolver candidates
 
@@ -84,3 +84,18 @@ These channels have current video-classified HTTP 200 results and are counted in
 4. Add fixture tests and targeted staging diagnostics for each new resolver family.
 5. Treat stream response, actual player playback and rights/access review as separate acceptance gates.
 6. Keep PR #125 open and unmerged until the 200-channel acceptance target is met.
+
+
+## Latest staging snapshot — 2026-12-04 12:00:51 UTC
+
+Workflow: [Deploy KAIRO Live TV Worker run 47329855744](https://github.com/UnpainLlama/kairo/actions/runs/47329855744). The scan checked **447 / 447 enabled entries** and completed successfully after deploying both Workers and passing both health checks.
+
+- **78** video-classified HTTP 200 results: 68 HLS/DASH manifests and 10 Rai MP4 responses.
+- **77 / 200** category-assigned diagnostic passes; **123** remain. One video result, RT, stays in the unassigned reserve. Figaro TV is excluded because its audio/x-mpegurl classification is ambiguous.
+- New/confirmed passes include 24 TV, 360 TV, TV 8, TV7 Colmar, CARAC1–4 and LRT PLIUS.
+- KTO returned HTTP 503 and remains PORT. LRT TELEVIZIJA, TRT 2 and TRT Çocuk returned HTTP 403 and are BLOCKED; do not bypass provider restrictions.
+- TV8 International remains PORT because no separate official public feed has been verified; do not reuse the domestic TV 8 stream.
+- Resolver coverage is **96 callbacks / 220 enabled catalogue entries**. This is not a channel pass count.
+- Real-player verified channels remain **0**. A diagnostic HTTP 200 does not prove playback or redistribution rights.
+
+Prioritize categories with remaining quota (Sports, Movies, Series, Kids, Documentaries, Culture & education, Music, Public affairs, Religion, Lifestyle & factual). Local & regional and News have reached their present category allocations. Continue with official public TV sources only; exclude radio/audio and any DRM, authentication or geographic restrictions.
