@@ -14,7 +14,7 @@ Do not use MNM, Contact, City-Music, France Inter, Europe 1, Fun Radio, RTL/RTL 
 
 ## Priority 2 — Religion
 
-KTO passed an earlier scan but did not pass the latest staging scan and is now PORT. DieuTV passed the latest scan and is counted under Religion. Next investigate Glory of GOD TV, Holy Spirit TV, Enlace and Vav TV. Assadissa remains blocked after HTTP 403. Daystar, EWTN and Hope Channel Africa are external public-viewing candidates; verify direct public access, actual playback and usage terms before implementation.
+KTO has passed again in the latest staging scan and is counted under Religion. DieuTV remains a current PASS. Die Neue Zeit TV is also a current Religion PASS. Next investigate Glory of GOD TV, Holy Spirit TV and Vav TV. Assadissa remains blocked after HTTP 403. Daystar, EWTN and Hope Channel Africa are external public-viewing candidates; verify direct public access, actual playback and usage terms before implementation.
 
 ## Priority 3 — Lifestyle & factual
 
@@ -51,7 +51,7 @@ The following official-player adapters and fixture tests are now implemented. Th
 - Panamericana TV (`pe:panamericana`) via its official live player
 - Banat TV (`ro:banat-tv`)
 
-The nine new resolver callbacks pass the unit test suite. Their live results, region/access policy and actual playback still require staging validation.
+The new resolver callbacks pass the unit test suite. Latest staging confirms KTO and Die Neue Zeit as public HLS video passes. TV7 Colmar and LRT PLIUS have regressed to provider errors; do not count them.
 ## New adapter batch — 2026-12-04 staging results
 
 The nine new adapters have been exercised in the 11:17:20 UTC full-catalogue scan. Only **notélé** returned a video-classified HTTP 200 and is now counted under Local & regional. TV Com and Boukè returned HTTP 403 and remain provider-blocked. ATB, Real Madrid TV and Trece returned HTTP 404. Red Uno, Panamericana TV and Banat TV need their official player extraction reviewed. None of these results is counted until a fresh video HTTP 200 pass is recorded.
@@ -69,6 +69,12 @@ These channels have current video-classified HTTP 200 results and are counted in
 - **Alpen-Welle** (`ch:alpenwelle`) — original pinned resolver uses a public Infomaniak HLS feed.
 - **Die Neue Zeit TV** (`ch:dieneuezeit`) — broadcaster maintains a public Web-TV player; pinned upstream resolver includes its HLS feed.
 - **DritaTV** (`ch:dritatv`) — investigate the current official live-player source before adding an adapter.
+
+## Latest Swiss TV adapter scan
+
+- **Die Neue Zeit TV** (`ch:dieneuezeit`) — PASS, current HLS video HTTP 200.
+- **Alpen-Welle** (`ch:alpenwelle`) — HTTP 404 in the latest full scan; not counted. Recheck only after the official feed changes.
+- **DritaTV** (`ch:dritatv`) — not ported yet; inspect its current official source.
 
 ## Engineering gates
 
