@@ -304,12 +304,19 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input) => {
       const url = String(input);
-      if (url.includes("publicsenat.fr/direct")) {
-        return new Response('<iframe src="https://www.dailymotion.com/embed/video/x8abc12"></iframe>', {
+      if (url === "https://www.publicsenat.fr/direct") {
+        return new Response("<main>Le direct</main>", {
           status: 200, headers: { "Content-Type": "text/html" },
         });
       }
-      expect(url).toContain("/player/metadata/video/x8abc12");
+      if (url === "https://www.dailymotion.com/user/publicsenat/live") {
+        const response = new Response("<main>Public Sénat en direct</main>", {
+          status: 200, headers: { "Content-Type": "text/html" },
+        });
+        Object.defineProperty(response, "url", { value: "https://www.dailymotion.com/video/xkxbzc" });
+        return response;
+      }
+      expect(url).toContain("/player/metadata/video/xkxbzc");
       return new Response(JSON.stringify({
         qualities: { auto: [{ url: "https://cdn.example.net/public-senat/live.m3u8" }] },
       }), { status: 200, headers: { "Content-Type": "application/json" } });
