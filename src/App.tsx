@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Bookmark, ChevronRight, Clapperboard, Compass, Flame,
-  LogIn, LogOut, Search, Settings, Tv, UserRound,
+  LogIn, LogOut, RadioTower, Search, Settings, Tv, UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
@@ -28,7 +28,7 @@ const moviesNavItems: NavItem[] = [
 ];
 
 const liveTvNavItems: NavItem[] = [
-  { to: '/tv', label: 'Live TV', icon: Tv, end: true },
+  { to: '/tv', label: 'Live TV', icon: RadioTower, end: true },
 ];
 
 function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
@@ -191,7 +191,7 @@ export default function App() {
                   onClick={closeMenu}
                 >
                   <span className="kc-orb-number">03</span>
-                  <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                  <span className="kc-orb-icon"><RadioTower size={20} strokeWidth={1.8} aria-hidden="true" /></span>
                   <span className="kc-orb-copy"><b>Live TV</b><small>Live channels worldwide</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                 </Link>
