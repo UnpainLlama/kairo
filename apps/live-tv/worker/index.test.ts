@@ -648,7 +648,7 @@ describe("Resolver adapter contracts", () => {
     expect(channel).toBeDefined();
     const fetchMock: typeof fetch = async (input) => {
       const url = String(input);
-      if (url === "https://www.tg4.ie/en/player/live/TG4") {
+      if (url === "https://www.tg4.ie/en/player/watch-live/home/") {
         return new Response(
           "VideoID = 6381234567891; initialize('data-account', 1234567890123); initialize('data-player', 'tg4-public');",
           { status: 200, headers: { "Content-Type": "text/html" } },
