@@ -15,6 +15,9 @@ type CheckStatus =
   | "http_200_non_manifest"
   | "http_403"
   | "http_error"
+  | "auth_required"
+  | "provider_restricted"
+  | "region_restricted"
   | "network_error";
 
 interface CheckResult {
@@ -148,9 +151,22 @@ async function checkChannel(channel: (typeof channels)[number], fetcher: typeof 
     if (!resolved) throw new Error("Resolver did not return a stream");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown resolver failure";
+    const providerHttpStatus = message.match(/Provider returned HTTP (\d{3})/i)?.[1];
+    const httpStatus = providerHttpStatus ? Number(providerHttpStatus) : undefined;
+    const status: CheckStatus = httpStatus === 403
+      ? "http_403"
+      : httpStatus !== undefined
+        ? "http_error"
+        : /region-restricted|not available in your region|not available in your area|pas disponible dans votre région/i.test(message)
+          ? "region_restricted"
+          : /(?:\/authorize\b|silent-auth|authentication required|login required|unauthorized)/i.test(message)
+            ? "auth_required"
+            : /(?:\bDRM\b|Widevine|protected stream|provider-restricted)/i.test(message)
+              ? "provider_restricted"
+              : "resolve_error";
     return {
       id: channel.id, name: channel.name, regionCode: channel.regionCode, region: channel.region,
-      resolver: channel.resolver ?? null, adapter: adapter.provider, status: "resolve_error",
+      resolver: channel.resolver ?? null, adapter: adapter.provider, status, httpStatus,
       error: message.slice(0, 240),
     };
   }
