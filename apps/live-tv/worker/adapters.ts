@@ -661,14 +661,13 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/wo/rt:get_live_url": {
     provider: "RT",
     async resolve(_channel, fetcher) {
-      const page = await providerText("https://arabic.rt.com/live/", ["arabic.rt.com"], fetcher);
-      const player = page.match(/<div\b[^>]*class=["'][^"']*live-player__main-video[^"']*["'][^>]*>/i)?.[0] ?? "";
-      const stream = player.match(/data-src=["']([^"']+)["']/i)?.[1]
-        ?? page.match(/data-src=["']([^"']+\.m3u8[^"']*)["']/i)?.[1];
-      return {
-        provider: "RT",
-        url: requireStreamUrl(stream, "RT"),
-      };
+      const referer = "https://rtarabic.org/live/";
+      const page = await providerText(referer, ["rtarabic.org", "rtarabic.net", "rtarabic.com"], fetcher);
+      const player = page.match(/<(?:div|video|iframe)\b[^>]*(?:live-player__main-video|video-js|player)[^>]*>/i)?.[0] ?? "";
+      const stream = player.match(/(?:data-src|src)=["']([^"']+)["']/i)?.[1]
+        ?? page.match(/(?:data-src|file|sourceUrl)["'\s:=]+["']([^"']+\.m3u8[^"']*)["']/i)?.[1]
+        ?? extractHlsCandidate(page);
+      return { provider: "RT", url: requireStreamUrl(stream, "RT"), headers: { Referer: referer } };
     },
   },
   "/resources/lib/channels/fr/franceinter:get_live_url": {
@@ -685,10 +684,11 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/fr/publicsenat:get_live_url": {
     provider: "Public Sénat",
     async resolve(_channel, fetcher) {
-      const page = await providerText("https://www.publicsenat.fr/direct", ["publicsenat.fr"], fetcher);
-      const videoId = page.match(/dailymotion[.]com[/]embed[/]video[/]([a-z0-9]+)/i)?.[1];
-      if (!videoId) throw new Error("Public Sénat did not expose its Dailymotion live video ID");
-      return resolveDailymotion("Public Sénat", videoId, "https://www.publicsenat.fr/direct", fetcher);
+      const referer = "https://www.publicsenat.fr/live-player";
+      const page = await providerText(referer, ["publicsenat.fr"], fetcher);
+      const videoId = extractDailymotionId(page);
+      if (!videoId) throw new Error("Public Sénat's current live-player page did not expose a Dailymotion video ID");
+      return resolveDailymotion("Public Sénat", videoId, referer, fetcher);
     },
   },
   "/resources/lib/channels/fr/sportenfrance:get_live_url": {
@@ -759,7 +759,7 @@ const definitions: Record<string, AdapterDefinition> = {
         CARAC1: "https://event.vedge.infomaniak.com/livecast/ik:event/manifest.m3u8",
         CARAC2: "https://onefmmd.vedge.infomaniak.com/livecast/ik:onefmmd/manifest.m3u8",
         CARAC3: "https://lfmmd.vedge.infomaniak.com/livecast/ik:lfmmd/manifest.m3u8",
-        CARAC4: "https://compack_media_1.vedge.infomaniak.com/livecast/ik:compack_media_1/manifest.m3u8",
+        CARAC4: "https://edge17.vedge.infomaniak.com/livecast/ik:compack_media_1/playlist.m3u8",
       };
       const url = feeds[channel.id];
       if (!url) throw new Error("CARAC channel ID is not mapped");
@@ -780,12 +780,11 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/ch/teleticino:get_live_url": {
     provider: "Teleticino",
     async resolve(_channel, fetcher) {
-      const page = await providerText("https://teleticino.ch/diretta", ["teleticino.ch"], fetcher);
-      const normalised = page.replaceAll("\\/", "/");
-      const urls = [...normalised.matchAll(/file["']?\s*:\s*["']([^"']+\.m3u8[^"']*)["']/gi)]
-        .map((match) => match[1]);
-      const url = urls.find((value) => value.includes(".m3u8"));
-      return { provider: "Teleticino", url: requireStreamUrl(url, "Teleticino") };
+      const referer = "https://www.teleticino.ch/diretta";
+      const page = await providerText(referer, ["teleticino.ch"], fetcher);
+      const url = extractHlsCandidate(page);
+      if (!url) throw new Error("Teleticino's current official direct page did not expose a public HLS source");
+      return { provider: "Teleticino", url: requireStreamUrl(url, "Teleticino"), headers: { Referer: referer } };
     },
   },
   "/resources/lib/channels/fr/tv7colmar:get_live_url": {
@@ -813,10 +812,22 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/fr/tl7:get_live_url": {
     provider: "TL7",
     async resolve(_channel, fetcher) {
-      const page = await providerText("https://www.tl7.fr/direct.html", ["tl7.fr"], fetcher);
-      const videoId = page.match(/dailymotion\.com\/embed\/video\/([a-z0-9]+)/i)?.[1];
-      if (!videoId) throw new Error("TL7 did not expose its Dailymotion live video ID");
-      return resolveDailymotion("TL7", videoId, "https://www.tl7.fr/direct.html", fetcher);
+      const referer = "https://www.tl7.fr/direct.html";
+      const page = await providerText(referer, ["tl7.fr"], fetcher);
+      const iframe = page.match(/<iframe\b[^>]*src=["']([^"']*player\.twitch\.tv[^"']*)["'][^>]*>/i)?.[1];
+      const twitchSource = iframe ?? page;
+      const channelName = twitchSource.match(/[?&]channel=([a-z0-9_]+)/i)?.[1];
+      if (!channelName) {
+        const videoId = extractDailymotionId(page);
+        if (videoId) return resolveDailymotion("TL7", videoId, referer, fetcher);
+        throw new Error("TL7's current live page did not expose a supported public player channel");
+      }
+      const url = new URL("https://usher.ttvnw.net/api/channel/hls/" + encodeURIComponent(channelName) + ".m3u8");
+      url.searchParams.set("allow_source", "true");
+      url.searchParams.set("allow_audio_only", "true");
+      url.searchParams.set("player", "twitchweb");
+      url.searchParams.set("segment_preference", "4");
+      return { provider: "TL7", url: requireStreamUrl(url.toString(), "TL7"), headers: { Referer: referer } };
     },
   },
   "/resources/lib/channels/fr/sudradio:get_live_url": {
@@ -941,23 +952,16 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/ie/tg4:get_live_url": {
     provider: "TG4",
     async resolve(_channel, fetcher) {
-      const page = await providerText(
-        "https://www.tg4.ie/en/player/watch-live/home",
-        ["tg4.ie"],
-        fetcher,
-      );
-      const videoId = page.match(/VideoID\s*=\s*['"]?([^;'"]+)['"]?/i)?.[1]?.trim();
-      const accountId = page.match(/data-account['"]?\s*,\s*['"]?(\d+)['"]?/i)?.[1];
-      const playerId = page.match(/data-player['"]?\s*,\s*['"]([^'"]+)['"]/i)?.[1];
-      if (!videoId || !accountId || !playerId) throw new Error("TG4 did not expose its Brightcove player details");
-      return resolveBrightcove(
-        "TG4",
-        accountId,
-        playerId,
-        videoId,
-        "https://www.tg4.ie/en/player/watch-live/home",
-        fetcher,
-      );
+      const referer = "https://www.tg4.ie/en/player/live/TG4";
+      const page = await providerText(referer, ["tg4.ie"], fetcher);
+      const videoId = page.match(/(?:VideoID|videoId|video_id|data-video-id)["'\s:=]+["']?([a-z0-9_-]+)/i)?.[1]
+        ?? page.match(/[?&]videoId=([a-z0-9_-]+)/i)?.[1];
+      const accountId = page.match(/(?:data-account|accountId|account_id)["'\s:=,]+["']?(\d{8,})/i)?.[1];
+      const playerId = page.match(/(?:data-player|playerId|player_id)["'\s:=,]+["']?([a-z0-9_-]+)/i)?.[1];
+      if (!accountId || !playerId || !videoId) {
+        throw new Error("TG4's current live-player page did not expose complete public Brightcove player metadata");
+      }
+      return resolveBrightcove("TG4", accountId, playerId, videoId, referer, fetcher);
     },
   },
   "/resources/lib/channels/be/ln24:get_live_url": {
