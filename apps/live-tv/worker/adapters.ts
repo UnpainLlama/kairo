@@ -277,6 +277,57 @@ async function resolveTvpProduct(liveId: number, fetcher: typeof fetch): Promise
 }
 
 const definitions: Record<string, AdapterDefinition> = {
+  "/resources/lib/channels/tr/turkuvaz:get_live_url": {
+    provider: "Turkuvaz Media Group",
+    async resolve(channel, fetcher) {
+      const pages: Record<string, { url: string; host: string }> = {
+        a2tv: { url: "https://www.a2tv.com.tr/webtv/canli-yayin", host: "a2tv.com.tr" },
+        ahaberhd: { url: "https://www.ahaber.com.tr/webtv/canli-yayin", host: "ahaber.com.tr" },
+        aparahd: { url: "https://www.apara.com.tr/webtv/canli-yayin", host: "apara.com.tr" },
+        asporhd: { url: "https://www.aspor.com.tr/webtv/canli-yayin", host: "aspor.com.tr" },
+        atvhd: { url: "https://www.atv.com.tr/webtv/canli-yayin", host: "atv.com.tr" },
+        atvavrupa: { url: "https://www.atvavrupa.tv/webtv/canli-yayin", host: "atvavrupa.tv" },
+        minikagococuk: { url: "https://www.minikacocuk.com.tr/webtv/canli-yayin", host: "minikacocuk.com.tr" },
+        minikago: { url: "https://www.minikago.com.tr/webtv/canli-yayin", host: "minikago.com.tr" },
+        vavtv: { url: "https://www.vavtv.com.tr/webtv/canli-yayin", host: "vavtv.com.tr" },
+      };
+      const pageConfig = pages[channel.id];
+      if (!pageConfig) throw new Error("Turkuvaz channel is not in the public TV allowlist");
+      const page = await providerText(pageConfig.url, [pageConfig.host], fetcher);
+      const playerTag = [...page.matchAll(/<div\\b[^>]*>/gi)].map((match) => match[0])
+        .find((tag) => /\\bdata-videoid=/i.test(tag) && /\\bdata-websiteid=/i.test(tag));
+      if (!playerTag) throw new Error("Turkuvaz official page did not expose its public video player metadata");
+      const videoId = playerTag.match(/\\bdata-videoid=["']([^"']+)["']/i)?.[1];
+      const websiteId = playerTag.match(/\\bdata-websiteid=["']([^"']+)["']/i)?.[1];
+      if (!videoId || !websiteId) throw new Error("Turkuvaz public player metadata is incomplete");
+      const video = await providerJson<{
+        success?: boolean;
+        video?: { VideoId?: string; Title?: string; VideoSmilUrl?: unknown };
+      }>(
+        "https://videojs.tmgrup.com.tr/getvideo/" + encodeURIComponent(websiteId) + "/" + encodeURIComponent(videoId),
+        ["tmgrup.com.tr"],
+        fetcher,
+      );
+      if (video.success !== true || !video.video) throw new Error("Turkuvaz public player API did not return the requested video");
+      const staticLiveFeeds: Record<string, string> = {
+        "9BBE055A-4CF6-4BC3-A675-D40E89B55B91": "https://trkvz.daioncdn.net/aspor/aspor.m3u8?ce=3&app=45f847c4-04e8-419a-a561-2ebf87084765",
+        "0C1BC8FF-C3B1-45BE-A95B-F7BB9C8B03ED": "https://trkvz.daioncdn.net/a2tv/a2tv.m3u8?ce=3&app=59363a60-be96-4f73-9eff-355d0ff2c758",
+        "AAE2E325-4EAE-45B7-B017-26FD7DDB6CE4": "https://trkvz.daioncdn.net/minikago/minikago.m3u8?app=web&ce=3",
+        "01ED59F2-4067-4945-8204-45F6C6DB4045": "https://trkvz.daioncdn.net/minikago_cocuk/minikago_cocuk.m3u8?app=web&ce=3",
+      };
+      const direct = video.video.VideoId === "00000000-0000-0000-0000-000000000000"
+        ? staticLiveFeeds[websiteId.toUpperCase()]
+        : undefined;
+      const source = requireStreamUrl(direct ?? String(video.video.VideoSmilUrl ?? ""), "Turkuvaz");
+      const tokenEndpoint = new URL("https://securevideotoken.tmgrup.com.tr/webtv/secure");
+      tokenEndpoint.searchParams.set("url", source);
+      const token = await providerJson<{ Success?: boolean; Url?: unknown }>(
+        tokenEndpoint.toString(), ["tmgrup.com.tr"], fetcher, { Referer: pageConfig.url },
+      );
+      if (token.Success !== true) throw new Error("Turkuvaz public player did not issue a stream URL");
+      return { provider: "Turkuvaz Media Group", url: requireStreamUrl(token.Url, "Turkuvaz") };
+    },
+  },
   "/resources/lib/channels/fr/kto:get_live_url": {
     provider: "KTO",
     async resolve(_channel, fetcher) {
