@@ -153,7 +153,7 @@ export default function IptvPlaybackPlayer({ channel, onClose }: Props) {
             poster={channel.logo}
             aria-label={"Live stream: " + channel.name}
             onPlaying={() => { setStatus("Live"); setFailure(""); }}
-            onError={() => reportFailure("The broadcaster stream ended or could not be decoded in this browser.")}
+            onError={() => { setFailure("The broadcaster stream ended or could not be decoded in this browser."); setStatus("Playback unavailable"); }}
           />
           {!failure && status !== "Live" && (
             <div className="ltv-player-status" role="status"><span className="ltv-player-status__pulse" />{status}</div>
