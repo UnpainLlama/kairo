@@ -3,6 +3,7 @@ import { getAdapter, listSupportedResolvers, resolveChannel, safeStreamUrl } fro
 
 interface Env {
   APP_ENV?: string;
+  APP_BASE_URL?: string;
   LIVE_TV_DIAGNOSTICS_TOKEN?: string;
   LIVE_TV_PLAYBACK_SECRET?: string;
   FETCH?: typeof fetch;
@@ -532,7 +533,8 @@ export default {
     }
 
     if (url.pathname === "/" && request.method === "GET") {
-      return json({ success: true, data: { service: "kairo-live-tv", api: "/api/live-tv", health: "/api/health" } });
+      const appBaseUrl = (env.APP_BASE_URL ?? "https://kairo.unpainllama.workers.dev").replace(/\/+$/, "");
+      return Response.redirect(`${appBaseUrl}/tv`, 302);
     }
 
     if ((url.pathname === "/api/health" || url.pathname === "/api/live-tv/health") && request.method === "GET") {
