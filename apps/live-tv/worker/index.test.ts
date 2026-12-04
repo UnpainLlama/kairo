@@ -21,6 +21,12 @@ describe("Live TV route inventory", () => {
 });
 
 describe("Live TV Worker API", () => {
+  it("redirects visitors at the dedicated Worker root to Kairo TV", async () => {
+    const response = await worker.fetch(new Request("https://live-tv.test/"), {});
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("https://kairo.unpainllama.workers.dev/tv");
+  });
+
   it("reports health and inventory metrics", async () => {
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     expect(response.status).toBe(200);
