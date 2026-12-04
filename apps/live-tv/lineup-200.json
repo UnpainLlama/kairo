@@ -20,8 +20,8 @@
     "Lifestyle & factual": 15
   },
   "progress": {
-    "diagnosticVideoPass": 73,
-    "remainingToTarget": 127,
+    "diagnosticVideoPass": 71,
+    "remainingToTarget": 129,
     "playerVerified": 0,
     "portQueue": 20,
     "reservedVideoHttp200": 5,
@@ -895,19 +895,6 @@
       "rightsReviewed": false
     },
     {
-      "regionCode": "fr",
-      "channelId": "kto",
-      "name": "KTO",
-      "primaryCategory": "Religion",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_manifest",
-      "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T11:07:33.475Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47321915536",
-      "playerVerified": false,
-      "rightsReviewed": false
-    },
-    {
       "regionCode": "lt",
       "channelId": "LTV2",
       "name": "LRT PLIUS",
@@ -938,19 +925,6 @@
       "channelId": "asporhd",
       "name": "A Spor",
       "primaryCategory": "Sports",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_manifest",
-      "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T11:07:33.475Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47321915536",
-      "playerVerified": false,
-      "rightsReviewed": false
-    },
-    {
-      "regionCode": "tr",
-      "channelId": "trtcocuk",
-      "name": "TRT Çocuk",
-      "primaryCategory": "Kids",
       "classification": "PASS",
       "diagnosticStatus": "http_200_manifest",
       "mediaKind": "video",
