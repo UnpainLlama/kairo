@@ -20,28 +20,28 @@
     "Lifestyle & factual": 15
   },
   "progress": {
-    "diagnosticVideoPass": 70,
-    "remainingToTarget": 130,
+    "diagnosticVideoPass": 73,
+    "remainingToTarget": 127,
     "playerVerified": 0,
-    "portQueue": 16,
+    "portQueue": 20,
     "reservedVideoHttp200": 5,
     "unknownMediaCandidate": 1,
-    "lastFullScan": "2026-12-04T11:17:20.165Z",
-    "workflowRun": 47323394801,
+    "lastFullScan": "2026-12-04T11:27:59.291Z",
+    "workflowRun": 47325116921,
     "checkedEnabledCatalogueEntries": 447,
-    "videoHttp200IncludingReserves": 74
+    "videoHttp200IncludingReserves": 76
   },
   "categoryCounts": {
     "News": 19,
     "Sports": 3,
-    "General entertainment": 8,
+    "General entertainment": 9,
     "Movies": 1,
     "Series": 2,
-    "Kids": 5,
+    "Kids": 4,
     "Documentaries": 2,
     "Culture & education": 9,
     "Music": 1,
-    "Local & regional": 16,
+    "Local & regional": 17,
     "Public affairs": 3,
     "Religion": 1,
     "Lifestyle & factual": 0
@@ -49,14 +49,14 @@
   "categoryRemaining": {
     "News": 0,
     "Sports": 13,
-    "General entertainment": 8,
+    "General entertainment": 7,
     "Movies": 14,
     "Series": 13,
-    "Kids": 11,
+    "Kids": 12,
     "Documentaries": 14,
     "Culture & education": 7,
     "Music": 11,
-    "Local & regional": 4,
+    "Local & regional": 3,
     "Public affairs": 9,
     "Religion": 11,
     "Lifestyle & factual": 15
@@ -971,6 +971,45 @@
       "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47323394801",
       "playerVerified": false,
       "rightsReviewed": false
+    },
+    {
+      "regionCode": "ch",
+      "channelId": "dieutv",
+      "name": "DieuTV",
+      "primaryCategory": "Religion",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:27:59.291Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47325116921",
+      "playerVerified": false,
+      "rightsReviewed": false
+    },
+    {
+      "regionCode": "lt",
+      "channelId": "LTV1",
+      "name": "LRT TELEVIZIJA",
+      "primaryCategory": "General entertainment",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:27:59.291Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47325116921",
+      "playerVerified": false,
+      "rightsReviewed": false
+    },
+    {
+      "regionCode": "ro",
+      "channelId": "banat-tv",
+      "name": "Banat TV",
+      "primaryCategory": "Local & regional",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:27:59.291Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47325116921",
+      "playerVerified": false,
+      "rightsReviewed": false
     }
   ],
   "portQueue": [
@@ -1152,16 +1191,64 @@
       "note": "Official page no longer uses the expected Iblups-only iframe; search result indicates a current geo.dailymotion.com player. Confirm actual official iframe host and video ID before allowlisting."
     },
     {
-      "regionCode": "ro",
-      "channelId": "banat-tv",
-      "name": "Banat TV",
-      "primaryCategory": "Local & regional",
-      "provider": "Banat TV",
+      "regionCode": "fr",
+      "channelId": "kto",
+      "name": "KTO",
+      "primaryCategory": "Religion",
+      "provider": "KTO",
       "status": "PORT",
-      "priority": 4,
-      "resolver": "/resources/lib/channels/ro/regional:get_live_url",
-      "officialSource": "https://www.btv.ro/live",
-      "note": "Official live page no longer exposes the historical source property expected by the adapter; investigate the current player metadata."
+      "priority": 1,
+      "resolver": "/resources/lib/channels/fr/kto:get_live_url",
+      "officialSource": "https://www.ktotv.com/",
+      "note": "Latest scan no longer passes the official player stream; re-check only when the broadcaster exposes a current public video feed."
+    },
+    {
+      "regionCode": "tr",
+      "channelId": "trtcocuk",
+      "name": "TRT Çocuk",
+      "primaryCategory": "Kids",
+      "provider": "TRT",
+      "status": "PORT",
+      "priority": 1,
+      "resolver": "/resources/lib/channels/tr/trt:get_live_url",
+      "officialSource": "https://www.trt.net.tr/English/turkey",
+      "note": "Latest scan no longer returns a qualifying video-classified HTTP 200 response; keep PORT until a fresh public feed works."
+    },
+    {
+      "regionCode": "ch",
+      "channelId": "alpenwelle",
+      "name": "alpen-welle",
+      "primaryCategory": "Local & regional",
+      "provider": "Alpen-Welle",
+      "status": "PORT",
+      "priority": 2,
+      "resolver": "/resources/lib/channels/ch/alpenwelle:get_live_url",
+      "officialSource": "https://www.alpen-welle.ch",
+      "note": "Upstream pinned resolver has a public Infomaniak HLS endpoint; awaiting adapter and staging validation."
+    },
+    {
+      "regionCode": "ch",
+      "channelId": "dieneuezeit",
+      "name": "Die Neue Zeit",
+      "primaryCategory": "Religion",
+      "provider": "Die Neue Zeit TV",
+      "status": "PORT",
+      "priority": 2,
+      "resolver": "/resources/lib/channels/ch/dieneuezeit:get_live_url",
+      "officialSource": "https://www.die-neue-zeit.tv/web-tv-radio/",
+      "note": "Official broadcaster page exposes a Web-TV player; upstream resolver has a separate HLS source. Awaiting adapter and staging validation."
+    },
+    {
+      "regionCode": "ch",
+      "channelId": "dritatv",
+      "name": "DritaTV",
+      "primaryCategory": "Local & regional",
+      "provider": "Drita TV",
+      "status": "PORT",
+      "priority": 3,
+      "resolver": "/resources/lib/channels/ch/dritatv:get_live_url",
+      "officialSource": "https://drita.tv/live-tv/",
+      "note": "Upstream resolver pattern uses a provider JSON HLS source; current live page and non-DRM source need validation before adapter work."
     }
   ],
   "reserves": [
@@ -1296,7 +1383,7 @@
   ],
   "policy": "No radio stations or audio-only streams count toward the 200-channel target. PASS means a video-classified HTTP 200 diagnostic only. It is not player verification, licensing or permission to redistribute.",
   "resolverCoverage": {
-    "portedResolverCallbacks": 88,
-    "enabledChannelsWithPortedAdapters": 211
+    "portedResolverCallbacks": 90,
+    "enabledChannelsWithPortedAdapters": 213
   }
 }
