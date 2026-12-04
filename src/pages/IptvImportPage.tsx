@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { Download, FileUp, Import, Search, Trash2, Tv } from "lucide-react";
+import { ArrowLeft, Download, FileUp, Import, Search, Trash2, Tv } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
   parseM3uPlaylist,
   serializeM3uPlaylist,
   type ImportedIptvChannel,
   type IptvChannel,
 } from "../lib/iptvPlaylist";
+import { readIptvChannels, writeIptvChannels } from "../lib/iptvStorage";
 import "../styles-iptv-import.css";
 
-const STORAGE_KEY = "kairo.iptv.channels.v1";
 const SOURCES = [
   { id: "kids", label: "Kids", url: "https://iptv-org.github.io/iptv/categories/kids.m3u" },
   { id: "animation", label: "Animation", url: "https://iptv-org.github.io/iptv/categories/animation.m3u" },
@@ -26,17 +27,6 @@ type PlaylistResponse = {
   error?: { message?: string };
 };
 
-function readStoredChannels(): ImportedIptvChannel[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-    return Array.isArray(value) ? value.filter((item): item is ImportedIptvChannel =>
-      item && typeof item.id === "string" && typeof item.name === "string" &&
-      typeof item.url === "string" && typeof item.group === "string",
-    ) : [];
-  } catch {
-    return [];
-  }
-}
 
 export default function IptvImportPage() {
   const [preset, setPreset] = useState("kids");
@@ -52,7 +42,7 @@ export default function IptvImportPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  useEffect(() => { setImported(readStoredChannels()); }, []);
+  useEffect(() => { setImported(readIptvChannels()); }, []);
 
   const groups = useMemo(() => {
     const values = Array.from(new Set(channels.map((item) => item.group).filter(Boolean)));
@@ -161,31 +151,36 @@ export default function IptvImportPage() {
   function importSelected() {
     const toImport = channels.filter((item) => selected.has(item.id));
     if (!toImport.length) { setNotice("Select at least one channel to import."); return; }
-    const existing = readStoredChannels();
+    const existing = readIptvChannels();
     const existingUrls = new Set(existing.map((item) => item.url));
     const now = Date.now();
     const additions = toImport
       .filter((item) => !existingUrls.has(item.url))
       .map((item) => ({ ...item, source: sourceName, importedAt: now }));
     const updated = [...existing, ...additions];
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      setImported(updated);
-      setNotice(additions.length.toLocaleString() + " new channels imported. " +
-        (toImport.length - additions.length).toLocaleString() + " duplicates skipped.");
-    } catch {
+    if (!writeIptvChannels(updated)) {
       setError("The browser could not save this many channels. Try importing a smaller selection.");
+      return;
     }
+    setImported(updated);
+    setNotice(additions.length.toLocaleString() + " new channels imported. " +
+      (toImport.length - additions.length).toLocaleString() + " duplicates skipped.");
   }
 
   function removeImported(id: string) {
     const updated = imported.filter((item) => item.id !== id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    if (!writeIptvChannels(updated)) {
+      setError("The browser could not update your channel library.");
+      return;
+    }
     setImported(updated);
   }
 
   function clearImported() {
-    localStorage.removeItem(STORAGE_KEY);
+    if (!writeIptvChannels([])) {
+      setError("The browser could not clear your channel library.");
+      return;
+    }
     setImported([]);
     setNotice("Imported channels cleared from this browser.");
   }
@@ -203,11 +198,14 @@ export default function IptvImportPage() {
   }
 
   return (
-    <main className="iptv-import-page">
+    <div className="iptv-tv-page iptv-import-page">
+      <Link className="iptv-import-back" to="/iptv"><ArrowLeft size={14} /> Live TV home</Link>
       <header className="iptv-import-heading">
-        <span className="iptv-import-eyebrow">KAIRO · CHANNEL SOURCES</span>
-        <h1>IPTV playlist importer</h1>
-        <p>Choose a playlist, preview its channels, and add the ones you want to your library.</p>
+        <div>
+          <span className="iptv-import-eyebrow">LIVE TV · CHANNEL SOURCES</span>
+          <h1>Import channels</h1>
+          <p>Add playlists to your Live TV library, then browse channels in their own pages.</p>
+        </div>
       </header>
 
       <section className="iptv-source-panel" aria-labelledby="iptv-source-title">
@@ -298,7 +296,7 @@ export default function IptvImportPage() {
 
       <section className="iptv-imported-panel" aria-labelledby="iptv-imported-title">
         <div className="iptv-section-heading">
-          <div><span className="iptv-import-eyebrow">THIS BROWSER</span><h2 id="iptv-imported-title">Imported channels</h2>
+          <div><span className="iptv-import-eyebrow">THIS BROWSER</span><h2 id="iptv-imported-title">Your channel library</h2>
             <p>{imported.length.toLocaleString()} channels saved on this device</p></div>
           <div className="iptv-imported-actions">
             <button type="button" onClick={exportImported} disabled={!imported.length}><Download size={16} /> Export M3U</button>
@@ -317,6 +315,6 @@ export default function IptvImportPage() {
           </div>
         ) : <div className="iptv-empty-state">No channels imported yet. Load a playlist above and select channels to add them here.</div>}
       </section>
-    </main>
+    </div>
   );
 }

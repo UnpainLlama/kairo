@@ -1,121 +1,62 @@
-.iptv-import-page {
-  width: min(100% - 36px, 1120px);
-  margin: 0 auto;
-  padding: 42px 0 72px;
-  color: #edf3f8;
-}
-.iptv-import-heading { margin: 0 0 28px; }
-.iptv-import-eyebrow {
-  display: block; color: #82a9c7; font-size: .72rem; font-weight: 700;
-  letter-spacing: .15em; text-transform: uppercase;
-}
-.iptv-import-heading h1 {
-  margin: 10px 0 8px; font-size: clamp(2rem, 4vw, 3.1rem);
-  line-height: 1.08; letter-spacing: -.04em;
-}
-.iptv-import-heading p, .iptv-panel-heading p, .iptv-section-heading p {
-  margin: 0; color: #9eacba; line-height: 1.6;
-}
-.iptv-source-panel, .iptv-channel-panel, .iptv-imported-panel {
-  margin-top: 18px; padding: 24px; border: 1px solid rgba(174, 198, 219, .14);
-  border-radius: 18px; background: rgba(17, 25, 34, .82);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, .12);
-}
-.iptv-panel-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
-.iptv-panel-heading h2, .iptv-section-heading h2 { margin: 4px 0 5px; font-size: 1.32rem; letter-spacing: -.02em; }
-.iptv-panel-icon {
-  display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px;
-  border: 1px solid rgba(123, 174, 213, .3); border-radius: 12px;
-  color: #9ec8e8; background: rgba(74, 125, 165, .12);
-}
-.iptv-source-grid {
-  display: grid; grid-template-columns: minmax(180px, .8fr) minmax(260px, 1.5fr) auto auto;
-  align-items: end; gap: 12px;
-}
-.iptv-source-grid label { display: grid; gap: 8px; min-width: 0; }
-.iptv-source-grid label > span, .iptv-group-filter > span {
-  color: #aab8c6; font-size: .78rem; font-weight: 650;
-}
-.iptv-source-grid input, .iptv-source-grid select, .iptv-filter-row input, .iptv-filter-row select {
-  width: 100%; min-width: 0; height: 44px; padding: 0 12px;
-  border: 1px solid rgba(174, 198, 219, .2); border-radius: 10px;
-  outline: none; color: #edf3f8; background: #101923; font: inherit;
-}
-.iptv-source-grid input:focus, .iptv-source-grid select:focus, .iptv-filter-row input:focus, .iptv-filter-row select:focus {
-  border-color: #75a9d1; box-shadow: 0 0 0 3px rgba(117, 169, 209, .13);
-}
-.iptv-primary-button, .iptv-file-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px;
-  padding: 0 16px; border: 1px solid rgba(131, 181, 220, .38); border-radius: 10px;
-  color: #f4f8fb; background: #24577b; font: inherit; font-size: .88rem;
-  font-weight: 700; cursor: pointer; white-space: nowrap;
-}
-.iptv-primary-button:disabled, .iptv-imported-actions button:disabled { cursor: not-allowed; opacity: .42; }
-.iptv-file-button { color: #c9d7e3; background: rgba(255,255,255,.035); border-color: rgba(174,198,219,.2); }
-.iptv-file-button input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.iptv-source-help { margin: 14px 0 0; color: #8999a8; font-size: .78rem; line-height: 1.55; }
-.iptv-message { margin: 13px 0 0; color: #acd4ee; font-size: .86rem; }
-.iptv-message.is-error { color: #ffb2a9; }
-.iptv-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
-.iptv-section-heading > div { min-width: 0; }
-.iptv-filter-row { display: flex; align-items: end; gap: 12px; margin: 18px 0 12px; }
-.iptv-search-field { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; color: #91a6b8; }
-.iptv-search-field input { flex: 1; }
-.iptv-group-filter { display: grid; gap: 8px; width: min(260px, 40%); }
-.iptv-list-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; color: #94a6b6; font-size: .8rem; }
-.iptv-list-toolbar button, .iptv-expand-button {
-  border: 0; padding: 6px 0; color: #9ac9eb; background: transparent;
-  font: inherit; font-weight: 650; cursor: pointer;
-}
-.iptv-channel-list { max-height: 520px; overflow: auto; border-top: 1px solid rgba(174,198,219,.12); }
-.iptv-channel-row {
-  display: flex; align-items: center; gap: 13px; min-height: 62px; padding: 8px 6px;
-  border-bottom: 1px solid rgba(174,198,219,.09); cursor: pointer;
-}
-.iptv-channel-row:hover, .iptv-imported-row:hover { background: rgba(255,255,255,.025); }
-.iptv-channel-row > input { width: 17px; height: 17px; accent-color: #7bb8e3; flex: 0 0 auto; }
-.iptv-channel-logo {
-  display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px;
-  overflow: hidden; border: 1px solid rgba(174,198,219,.14); border-radius: 8px;
-  color: #829eb4; background: rgba(255,255,255,.035);
-}
-.iptv-channel-logo img { width: 100%; height: 100%; object-fit: contain; }
-.iptv-channel-copy, .iptv-imported-row > span { display: grid; min-width: 0; gap: 4px; }
-.iptv-channel-copy strong, .iptv-imported-row strong {
-  overflow: hidden; color: #e3edf5; font-size: .9rem; font-weight: 650;
-  text-overflow: ellipsis; white-space: nowrap;
-}
-.iptv-channel-copy small, .iptv-imported-row small {
-  overflow: hidden; color: #8495a5; font-size: .76rem; text-overflow: ellipsis; white-space: nowrap;
-}
-.iptv-channel-id { margin-left: auto; color: #64788a; font-size: .73rem; }
-.iptv-expand-button { display: block; margin: 14px auto 0; }
-.iptv-imported-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.iptv-imported-actions button, .iptv-imported-row button {
-  display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px;
-  border: 1px solid rgba(174,198,219,.16); border-radius: 9px;
-  color: #c8d6e1; background: rgba(255,255,255,.035); font: inherit; font-size: .8rem; cursor: pointer;
-}
-.iptv-imported-list { border-top: 1px solid rgba(174,198,219,.12); }
-.iptv-imported-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 58px;
-  padding: 8px 6px; border-bottom: 1px solid rgba(174,198,219,.09);
-}
-.iptv-imported-row button { padding: 8px; }
-.iptv-empty-state { padding: 28px 10px; color: #91a2b1; text-align: center; font-size: .88rem; }
-@media (max-width: 860px) {
-  .iptv-source-grid { grid-template-columns: 1fr 1fr; }
-  .iptv-source-grid .iptv-url-field { grid-column: 1 / -1; }
-}
-@media (max-width: 600px) {
-  .iptv-import-page { width: min(100% - 24px, 1120px); padding-top: 28px; }
-  .iptv-source-panel, .iptv-channel-panel, .iptv-imported-panel { padding: 16px; border-radius: 14px; }
-  .iptv-source-grid { grid-template-columns: 1fr; }
-  .iptv-source-grid .iptv-url-field { grid-column: auto; }
-  .iptv-source-grid .iptv-primary-button, .iptv-source-grid .iptv-file-button { width: 100%; }
-  .iptv-section-heading { align-items: flex-start; flex-direction: column; }
-  .iptv-section-heading > .iptv-primary-button { width: 100%; }
-  .iptv-filter-row { align-items: stretch; flex-direction: column; }
-  .iptv-group-filter { width: 100%; }
-  .iptv-channel-id { display: none; }
+.iptv-import-page { max-width:1500px; margin:0 auto; padding:14px 0 68px; color:#ededed; }
+.iptv-import-page .iptv-import-back { display:inline-flex; align-items:center; gap:7px; margin:4px 0 16px; color:#999; font-size:10px; font-weight:650; }
+.iptv-import-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin:0 0 21px; }
+.iptv-import-eyebrow { display:block; color:#999; font-size:10px; font-weight:750; letter-spacing:.17em; text-transform:uppercase; }
+.iptv-import-heading h1 { margin:5px 0 4px; color:#f0f0f0; font-size:clamp(23px,3vw,32px); font-weight:800; letter-spacing:-.045em; line-height:1.1; }
+.iptv-import-heading p,.iptv-panel-heading p,.iptv-section-heading p { margin:0; color:#929292; font-size:11px; line-height:1.55; }
+.iptv-source-panel,.iptv-channel-panel,.iptv-imported-panel { margin-top:13px; padding:18px; border:1px solid rgba(255,255,255,.09); border-radius:7px; background:#101010; box-shadow:none; }
+.iptv-panel-heading { display:flex; align-items:center; gap:11px; margin-bottom:17px; }
+.iptv-panel-heading h2,.iptv-section-heading h2 { margin:4px 0 5px; color:#e8e8e8; font-size:14px; font-weight:750; letter-spacing:-.02em; }
+.iptv-panel-icon { display:grid; width:36px; height:36px; flex:0 0 36px; place-items:center; border:1px solid rgba(182,167,255,.17); border-radius:7px; color:#b6a7ff; background:rgba(182,167,255,.08); }
+.iptv-source-grid { display:grid; grid-template-columns:minmax(160px,.8fr) minmax(230px,1.5fr) auto auto; align-items:end; gap:10px; }
+.iptv-source-grid label { display:grid; gap:7px; min-width:0; }
+.iptv-source-grid label>span,.iptv-group-filter>span { color:#aaa; font-size:10px; font-weight:650; }
+.iptv-source-grid input,.iptv-source-grid select,.iptv-filter-row input,.iptv-filter-row select { width:100%; min-width:0; height:37px; padding:0 10px; border:1px solid rgba(255,255,255,.13); border-radius:5px; outline:none; color:#e8e8e8; background:#0b0b0c; font:inherit; font-size:11px; }
+.iptv-source-grid input:focus,.iptv-source-grid select:focus,.iptv-filter-row input:focus,.iptv-filter-row select:focus { border-color:rgba(182,167,255,.55); box-shadow:0 0 0 2px rgba(182,167,255,.08); }
+.iptv-primary-button,.iptv-file-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:37px; padding:0 13px; border:1px solid rgba(255,255,255,.15); border-radius:5px; color:#e8e8e8; background:#1b1b1d; font:inherit; font-size:10px; font-weight:750; cursor:pointer; white-space:nowrap; }
+.iptv-primary-button { border-color:#eee; background:#eee; color:#111; }
+.iptv-primary-button:hover:not(:disabled) { background:#fff; }
+.iptv-file-button { color:#c6c0dd; border-color:rgba(182,167,255,.22); background:rgba(182,167,255,.07); }
+.iptv-primary-button:disabled,.iptv-imported-actions button:disabled { cursor:not-allowed; opacity:.42; }
+.iptv-file-button input { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.iptv-source-help { margin:11px 0 0; color:#777; font-size:9px; line-height:1.55; }
+.iptv-message { margin:11px 0 0; color:#c7c0e7; font-size:10px; }
+.iptv-message.is-error { color:#ff9f9f; }
+.iptv-section-heading { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:15px; }
+.iptv-section-heading>div { min-width:0; }
+.iptv-filter-row { display:flex; align-items:end; gap:10px; margin:15px 0 10px; }
+.iptv-search-field { display:flex; align-items:center; gap:9px; flex:1; min-width:0; color:#888; }
+.iptv-search-field input { flex:1; }
+.iptv-group-filter { display:grid; gap:7px; width:min(230px,40%); }
+.iptv-list-toolbar { display:flex; align-items:center; justify-content:space-between; padding:9px 2px; color:#818181; font-size:9px; }
+.iptv-list-toolbar button,.iptv-expand-button { border:0; padding:6px 0; color:#b6a7ff; background:transparent; font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
+.iptv-channel-list { max-height:500px; overflow:auto; border-top:1px solid rgba(255,255,255,.09); }
+.iptv-channel-row { display:flex; align-items:center; gap:11px; min-height:55px; padding:7px 5px; border-bottom:1px solid rgba(255,255,255,.065); cursor:pointer; }
+.iptv-channel-row:hover,.iptv-imported-row:hover { background:rgba(255,255,255,.025); }
+.iptv-channel-row>input { width:15px; height:15px; flex:0 0 auto; accent-color:#b6a7ff; }
+.iptv-channel-logo { display:grid; width:34px; height:34px; flex:0 0 34px; place-items:center; overflow:hidden; border:1px solid rgba(255,255,255,.09); border-radius:5px; color:#888; background:#171719; }
+.iptv-channel-logo img { width:100%; height:100%; object-fit:contain; }
+.iptv-channel-copy,.iptv-imported-row>span { display:grid; gap:3px; min-width:0; }
+.iptv-channel-copy strong,.iptv-imported-row strong { overflow:hidden; color:#e3e3e3; font-size:10px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+.iptv-channel-copy small,.iptv-imported-row small { overflow:hidden; color:#808080; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+.iptv-channel-id { margin-left:auto; color:#656565; font-size:9px; }
+.iptv-expand-button { display:block; margin:12px auto 0; }
+.iptv-imported-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.iptv-imported-actions button,.iptv-imported-row button { display:inline-flex; align-items:center; gap:6px; padding:7px 9px; border:1px solid rgba(255,255,255,.12); border-radius:5px; color:#bbb; background:#171719; font:inherit; font-size:9px; cursor:pointer; }
+.iptv-imported-list { border-top:1px solid rgba(255,255,255,.09); }
+.iptv-imported-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; padding:7px 5px; border-bottom:1px solid rgba(255,255,255,.065); }
+.iptv-imported-row button { padding:7px; }
+.iptv-empty-state { padding:25px 10px; color:#888; text-align:center; font-size:10px; }
+@media(max-width:860px) { .iptv-source-grid { grid-template-columns:1fr 1fr; } .iptv-source-grid .iptv-url-field { grid-column:1/-1; } }
+@media(max-width:600px) {
+  .iptv-import-page { padding:7px 0 78px; }
+  .iptv-source-panel,.iptv-channel-panel,.iptv-imported-panel { padding:13px; }
+  .iptv-source-grid { grid-template-columns:1fr; }
+  .iptv-source-grid .iptv-url-field { grid-column:auto; }
+  .iptv-source-grid .iptv-primary-button,.iptv-source-grid .iptv-file-button { width:100%; }
+  .iptv-section-heading { align-items:flex-start; flex-direction:column; }
+  .iptv-section-heading>.iptv-primary-button { width:100%; }
+  .iptv-filter-row { align-items:stretch; flex-direction:column; }
+  .iptv-group-filter { width:100%; }
+  .iptv-channel-id { display:none; }
 }
