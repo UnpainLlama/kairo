@@ -1,0 +1,98 @@
+# Live TV staging diagnostics — 2026-12-04
+
+## Acceptance snapshot
+
+- Catalogue: 491 entries across 31 regions; 447 enabled, 44 disabled
+- Checked: **447 / 447 enabled entries**
+- Staging check timestamp: 2026-12-04 08:32:49 UTC
+- PR head checked: `440be1eb15f85f4391d1398ec31740d446a85659`
+- Adapter coverage: 58 resolver implementations across 136 direct channels
+- Direct routes not yet ported: 305
+- Test/typecheck evidence: [Live TV Worker PR workflow](https://github.com/UnpainLlama/kairo/actions/runs/47298137459)
+- Deployment and full-catalogue evidence: [staging workflow](https://github.com/UnpainLlama/kairo/actions/runs/47298128643)
+- Full JSON and CSV route reports: [`kairo-live-tv-catalogue-check` artifact](https://github.com/UnpainLlama/kairo/actions/runs/47298128643/artifacts/15823436104)
+
+## Status totals
+
+| Status | Entries | Meaning |
+| --- | ---: | --- |
+| `http_200_manifest` | 47 | HLS or DASH manifest returned HTTP 200 |
+| `http_200_non_manifest` | 10 | Rai MP4 returned HTTP 200; not counted as HLS/DASH |
+| `resolve_error` | 2 | Resolver could not extract a playable public stream |
+| `http_403` | 34 | Manifest endpoint returned HTTP 403 |
+| `provider_restricted` | 24 | Resolver-stage HTTP 403; kept explicitly restricted |
+| `http_error` | 19 | Other upstream HTTP failures |
+| `region_restricted` | 1 | Explicit provider region restriction |
+| `auth_required` | 1 | Provider flow requires authentication |
+| `not_ported` | 303 | Direct resolver route not implemented |
+| `menu` | 6 | Menu/category route, not a direct stream |
+| **Total** | **447** | |
+
+## Resolver extraction failures (2)
+
+| Region | Route | Resolver |
+| --- | --- | --- |
+| France | Public Sénat | `/resources/lib/channels/fr/publicsenat:get_live_url` |
+| Ireland | TG4 | `/resources/lib/channels/ie/tg4:get_live_url` |
+
+20 Minutes now resolves through its official embedded player and is no longer in the extraction-error set.
+
+## Manifest HTTP 403 (34)
+
+These are manifest-stage responses and remain `http_403`, distinct from resolver-stage `provider_restricted`.
+
+| Region | Routes |
+| --- | --- |
+| Belgium | Télé MB; RTC Télé Liège; TV Lux; Antenne Centre TV; Télésambre; Canal Zoom |
+| Switzerland | Léman Bleu; Tele M1; CANAL9 |
+| France | Télévision Loire 7; France Inter; Sud Radio; Sport en France |
+| Greece | EPT1; EPT2 |
+| Morocco | Al Aoula (57); Al Aoula Laâyoune (58); Arryadia (59); Arryadia TNT (60); Arryadia HD1 (66); Athaqafia (61); Al Maghribia (62); Assadissa (63); Tamazight (64) |
+| North Macedonia | MPT1; MPT2; MPT3; MPT4; MPT5 |
+| Poland | TVP Info; TVP World; TVP Polonia |
+| International | TV5Monde Info; TV5Monde France Belgique Suisse |
+
+## Provider-restricted resolver responses (24)
+
+The latest classifier marks 24 resolver-stage HTTP 403s as `provider_restricted`. This is broader than the earlier 14-entry inventory; the full latest per-route JSON/CSV is the source of truth for this staging snapshot. These routes are not bypassed.
+
+| Region | Routes |
+| --- | --- |
+| Belgium | BX1 |
+| Poland | TVP 1; TVP 2; TVP 3; TVP Wilno; TVP Alfa; TVP ABC; TVP ABC 2; TVP Kryminały; TVP Miłość; TVP Muzyka i Koncerty; TVP Kultura; TVP Kobieta; TVP Sport; TVP Historia; TVP Dokument; TVP Nauka; TVP Rozrywka; TVP Historia 2; TVP Kultura 2; Belsat; TVP Parlament Sejm; TVP Parlament Senat |
+| International | ARTE |
+
+## Other upstream HTTP failures (19)
+
+| Region | Route(s) | Result |
+| --- | --- | --- |
+| Canada | Télé-Québec | HTTP 404 |
+| France | TéléPaese | HTTP 404 |
+| Greece | EPT3 | HTTP 401 |
+| Italy | Rai Sport; Rai Scuola | HTTP 404 |
+| Italy | Canale 5; Italia 1; Rete 4; 20; La 5; Italia 2; Cine34; Mediaset Extra; Focus; Top Crime; Iris; Boing Plus; Cartoonito; TGCom | HTTP 400 from the shared Mediaset station feed |
+
+## Authentication and region restrictions
+
+| Region | Route | Status |
+| --- | --- | --- |
+| Canada | TVA | `auth_required`; provider redirects into its QUB authentication flow |
+| Belgium | LN24 | `region_restricted`; official player reports that the content is unavailable in this region |
+
+## HTTP 200 non-manifest responses (10)
+
+The following Rai channels return MP4 with HTTP 200. They are listed separately because the checker’s manifest-pass status only represents HLS/DASH.
+
+Rai 1; Rai 2; Rai 3; Rai 4; Rai 5; Rai Movie; Rai Premium; Rai Yoyo; Rai Gulp; Rai Storia.
+
+## Not yet ported
+
+303 enabled direct channels remain `not_ported`. Their exact route IDs and catalogue metadata are in the full CSV/JSON artifact linked above. The six menu routes are classified separately as `menu`.
+
+## Interpretation
+
+- CI typecheck, adapter tests and diagnostic-script syntax check passed for the PR revision.
+- Staging deployment, root/service health verification and the bounded full-catalogue scan passed.
+- A successful deployment is not equivalent to all routes being playable.
+- HTTP 403, provider restrictions, regional blocks, authentication and DRM are not treated as resolver extraction bugs and are not circumvented.
+- The 24 resolver-stage restricted responses and 34 manifest-stage 403s are separate diagnostic classes.
