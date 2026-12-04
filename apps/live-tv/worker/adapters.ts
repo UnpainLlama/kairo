@@ -697,9 +697,14 @@ const definitions: Record<string, AdapterDefinition> = {
     async resolve(_channel, fetcher) {
       const referer = "https://www.publicsenat.fr/direct";
       const page = await providerText(referer, ["publicsenat.fr"], fetcher);
-      const videoId = extractDailymotionId(page);
-      if (!videoId) throw new Error("Public Sénat's current live-player page did not expose a Dailymotion video ID");
-      return resolveDailymotion("Public Sénat", videoId, referer, fetcher);
+      let videoId = extractDailymotionId(page);
+      const liveReferer = "https://www.dailymotion.com/user/publicsenat/live";
+      if (!videoId) {
+        const live = await providerResponse(liveReferer, ["dailymotion.com"], fetcher, { Referer: referer });
+        videoId = extractDailymotionId(live.url) ?? extractDailymotionId(await live.text());
+      }
+      if (!videoId) throw new Error("Public Sénat's current official live pages did not expose a Dailymotion video ID");
+      return resolveDailymotion("Public Sénat", videoId, liveReferer, fetcher);
     },
   },
   "/resources/lib/channels/fr/sportenfrance:get_live_url": {
@@ -998,7 +1003,9 @@ const definitions: Record<string, AdapterDefinition> = {
       const referer = "https://play.mrt.com.mk/live";
       const page = await providerText(referer, ["play.mrt.com.mk"], fetcher);
       const anchors = [...page.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
-      const normalizeLabel = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const normalizeLabel = (value: string) => value.toLowerCase()
+        .replace(/м/g, "m").replace(/р/g, "p").replace(/т/g, "t")
+        .replace(/[^a-z0-9]/g, "");
       const channelNumber = channel.id.match(/^MPT\s*(\d+)$/i)?.[1];
       const aliases = channelNumber ? ["MRT " + channelNumber, "MRT" + channelNumber] : [];
       const wanted = new Set([channel.id, channel.name, ...aliases].map(normalizeLabel));
@@ -1009,9 +1016,18 @@ const definitions: Record<string, AdapterDefinition> = {
       if (!hostAllowed(playerUrl, ["play.mrt.com.mk"])) throw new Error("MPT player URL is outside the official player host");
       const player = await providerText(playerUrl, ["play.mrt.com.mk"], fetcher, { Referer: referer });
       const playlist = player.match(/gxArCurrPlaylist\s*=\s*(\[\[[\s\S]*?\]\])/i)?.[1];
-      if (!playlist) throw new Error("MPT player page did not expose its current playlist data");
-      const data = JSON.parse(playlist) as Array<Array<{ src?: unknown }>>;
-      return { provider: "MPT", url: requireStreamUrl(data[0]?.[0]?.src, "MPT"), headers: { Referer: playerUrl } };
+      let stream: unknown;
+      if (playlist) {
+        try {
+          const data = JSON.parse(playlist) as Array<Array<{ src?: unknown }>>;
+          stream = data[0]?.[0]?.src;
+        } catch {
+          stream = undefined;
+        }
+      }
+      stream ??= extractHlsCandidate(player);
+      if (!stream) throw new Error("MPT player page did not expose a public HLS source");
+      return { provider: "MPT", url: requireStreamUrl(stream, "MPT"), headers: { Referer: playerUrl } };
     },
   },
 
@@ -1085,9 +1101,6 @@ const definitions: Record<string, AdapterDefinition> = {
   "/resources/lib/channels/it/mediaset:get_live_url": {
     provider: "Mediaset",
     async resolve(channel, fetcher) {
-      const endpoint = new URL("https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-stations");
-      endpoint.searchParams.set("bycallsign", "");
-      endpoint.searchParams.set("range", "1-1000");
       const data = await providerJson<{
         entries?: Array<{
           callSign?: string;
@@ -1097,7 +1110,7 @@ const definitions: Record<string, AdapterDefinition> = {
             publicUrls?: unknown[];
           }> };
         }>;
-      }>(endpoint.toString(), ["feed.entertainment.tv.theplatform.eu"], fetcher);
+      }>("https://feed.entertainment.tv.theplatform.eu/f/PR1GhC/mediaset-prod-all-stations", ["feed.entertainment.tv.theplatform.eu"], fetcher);
       const item = data.entries?.find((entry) => entry.callSign === channel.id);
       const sources = item?.tuningInstruction?.["urn:theplatform:tv:location:any"] ?? [];
       const source = sources.find((entry) => entry.format === "application/x-mpegURL" && entry.assetTypes?.includes("geoIT"));
