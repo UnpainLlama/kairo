@@ -288,6 +288,8 @@ function PlaybackPlayer({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [status, setStatus] = useState("Preparing a secure playback session…");
   const [failure, setFailure] = useState("");
+  const [streamReady, setStreamReady] = useState(false);
+  const [playRequested, setPlayRequested] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -295,6 +297,10 @@ function PlaybackPlayer({
     let hls: HlsInstance | null = null;
     let disposed = false;
     const video = videoRef.current;
+    setFailure("");
+    setStreamReady(false);
+    setPlayRequested(false);
+    setStatus("Preparing a secure playback session…");
 
     async function start() {
       try {
@@ -325,6 +331,7 @@ function PlaybackPlayer({
           const nativeHls = video.canPlayType("application/vnd.apple.mpegurl") || video.canPlayType("application/x-mpegURL");
           if (nativeHls) {
             video.src = payload.data.url;
+            video.load();
           } else {
             setStatus("Loading the live stream…");
             const Hls = await loadHlsJs();
@@ -333,6 +340,8 @@ function PlaybackPlayer({
             hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 30 });
             hls.on(Hls.Events.ERROR, (_event, data) => {
               if (data.fatal && !disposed) {
+                setStreamReady(false);
+                setPlayRequested(false);
                 setFailure("The live stream could not continue. The source may be offline or restricted.");
                 setStatus("Playback interrupted");
               }
@@ -342,12 +351,16 @@ function PlaybackPlayer({
           }
         } else if (payload.data.format === "mp4") {
           video.src = payload.data.url;
+          video.load();
         } else {
           throw new Error("This channel uses a media format the Kairo player does not support yet.");
         }
-        setStatus("Waiting for the broadcaster stream…");
+        setStreamReady(true);
+        setStatus("Stream ready. Select Play live to begin.");
       } catch (error) {
         if (disposed || (error instanceof DOMException && error.name === "AbortError")) return;
+        setStreamReady(false);
+        setPlayRequested(false);
         setFailure(error instanceof Error ? error.message : "Playback could not be started.");
         setStatus("Playback unavailable");
       }
@@ -366,6 +379,23 @@ function PlaybackPlayer({
     };
   }, [attempt, channel.channelId, channel.regionCode]);
 
+  const playStream = () => {
+    const video = videoRef.current;
+    if (!video || !streamReady || playRequested) return;
+
+    setPlayRequested(true);
+    setStatus("Starting live stream…");
+    void video.play().then(() => {
+      setPlayRequested(false);
+    }).catch((error: unknown) => {
+      setPlayRequested(false);
+      setFailure(error instanceof Error && error.name === "NotAllowedError"
+        ? "Your browser blocked playback. Select Play live again or use the video controls."
+        : error instanceof Error ? error.message : "The browser could not start this stream.");
+      setStatus("Playback unavailable");
+    });
+  };
+
   return (
     <div className="ltv-player-backdrop" role="presentation">
       <section className="ltv-player-window" role="dialog" aria-modal="true" aria-labelledby="ltv-player-title">
@@ -381,17 +411,26 @@ function PlaybackPlayer({
           <video
             ref={videoRef}
             controls
-            autoPlay
             playsInline
             preload="none"
             aria-label={"Live stream: " + title}
-            onPlaying={() => { setStatus("Live"); setFailure(""); }}
+            onPlaying={() => { setStatus("Live"); setFailure(""); setPlayRequested(false); }}
             onError={() => {
+              setStreamReady(false);
+              setPlayRequested(false);
               setFailure("The broadcaster stream ended or could not be decoded in this browser.");
               setStatus("Playback unavailable");
             }}
           />
-          {!failure && status !== "Live" && <div className="ltv-player-status" role="status"><span className="ltv-player-status__pulse" />{status}</div>}
+          {!failure && status !== "Live" && !streamReady && <div className="ltv-player-status" role="status"><span className="ltv-player-status__pulse" />{status}</div>}
+          {!failure && streamReady && status !== "Live" && (
+            <div className="ltv-player-ready" role="group" aria-label="Start live playback">
+              <button type="button" className="ltv-player-ready__button" onClick={playStream} disabled={playRequested}>
+                <Play size={17} fill="currentColor" /> {playRequested ? "Starting…" : "Play live"}
+              </button>
+              <span>{playRequested ? "Connecting to the broadcaster…" : "Select Play live to start this channel."}</span>
+            </div>
+          )}
           {failure && (
             <div className="ltv-player-error" role="alert">
               <Monitor size={25} />
@@ -676,7 +715,7 @@ export default function LiveTvPage() {
       {activeView === "channels" && (
         <section className="ltv-section ltv-page-section">
           <div className="ltv-section-heading">
-            <div><span className="ltv-eyebrow">THE KAIRO CHANNEL LIBRARY</span><h1>All channels</h1><p>Explore verified channel sources. Playback will be added separately.</p></div>
+            <div><span className="ltv-eyebrow">THE KAIRO CHANNEL LIBRARY</span><h1>All channels</h1><p>Open a channel to review its source and start live playback.</p></div>
             <span className="ltv-result-count">{filteredItems.length} channels</span>
           </div>
           <div className="ltv-toolbar">
@@ -816,7 +855,7 @@ export default function LiveTvPage() {
               <span className={"ltv-channel-state is-" + selectedStatus.toLowerCase()}>{statusLabel(selectedStatus)}</span>
               {selectedChannel.note && <p className="ltv-detail-note">{selectedChannel.note}</p>}
             </div>
-            <div className="ltv-player-placeholder"><Monitor size={29} /><strong>Watch live television</strong><p>Playback is available for channels with a current public-video diagnostic pass. Provider restrictions and unsupported formats remain blocked.</p></div>
+            <div className="ltv-player-placeholder"><Monitor size={29} /><strong>Watch live television</strong><p>Select Watch live to prepare the stream, then press Play live in the player. A source check does not guarantee that a broadcaster is currently online or player-compatible.</p></div>
             <div className="ltv-detail-actions">
               <button type="button" className="ltv-primary-button" disabled={selectedStatus !== "PASS" || selectedChannel.mediaKind !== "video"} onClick={() => { setPlaybackChannel(selectedChannel); setSelectedChannel(null); }}><Play size={16} fill="currentColor" /> Watch live</button>
               <button type="button" className="ltv-primary-button" onClick={() => toggleFavourite(selectedChannel)}><Star size={16} fill={favourites.includes(channelKey(selectedChannel.regionCode, selectedChannel.channelId)) ? "currentColor" : "none"} /> {favourites.includes(channelKey(selectedChannel.regionCode, selectedChannel.channelId)) ? "Remove favourite" : "Add to favourites"}</button>
