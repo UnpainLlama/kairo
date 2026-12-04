@@ -648,6 +648,26 @@ describe("Resolver adapter contracts", () => {
     });
   });
 
+  it("extracts a public HLS URL when the 20 Minutes embed no longer uses DtkPlayer.init", async () => {
+    const channel = channels.find((entry) => entry.id === "20minutes");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url === "https://www.20minutes.fr/tv/direct") {
+        return new Response('<iframe data-src="https://www.ultimedia.com/deliver/generic/iframe/mdtk/01521514/zone/1/showtitle/1/src/qvrlxxf/visible/no"></iframe>', {
+          status: 200, headers: { "Content-Type": "text/html" },
+        });
+      }
+      return new Response('window.liveSource = "https://cdn.example.net/20minutes/direct/live.m3u8";', {
+        status: 200, headers: { "Content-Type": "text/javascript" },
+      });
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toMatchObject({
+      provider: "20 Minutes",
+      url: "https://cdn.example.net/20minutes/direct/live.m3u8",
+    });
+  });
+
   it("resolves TG4 only through its public non-DRM Brightcove HLS source", async () => {
     const channel = channels.find((entry) => entry.id === "tg4");
     expect(channel).toBeDefined();
