@@ -627,8 +627,7 @@ const definitions: Record<string, AdapterDefinition> = {
     provider: "Public Sénat",
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.publicsenat.fr/direct", ["publicsenat.fr"], fetcher);
-      const videoId = page.match(/dailymotion\.com\/embed\/video\/([a-z0-9]+)/i)?.[1]
-        ?? page.match(/dailymotion\.com\/embed\/video\/([a-z0-9]+)/i)?.[1];
+      const videoId = page.match(/dailymotion[.]com[/]embed[/]video[/]([a-z0-9]+)/i)?.[1];
       if (!videoId) throw new Error("Public Sénat did not expose its Dailymotion live video ID");
       return resolveDailymotion("Public Sénat", videoId, "https://www.publicsenat.fr/direct", fetcher);
     },
@@ -678,7 +677,7 @@ const definitions: Record<string, AdapterDefinition> = {
     async resolve(_channel, fetcher) {
       const page = await providerText("https://www.channelnewsasia.com/watch", ["channelnewsasia.com"], fetcher);
       const videoTag = page.match(/<video-js\b[^>]*>/i)?.[0]
-        ?? page.match(/<video\\b[^>]*>/i)?.[0]
+        ?? page.match(/<video\b[^>]*>/i)?.[0]
         ?? "";
       const accountId = videoTag.match(/data-account=["']([0-9]+)["']/i)?.[1];
       const playerId = videoTag.match(/data-player=["']([a-z0-9_-]+)["']/i)?.[1];
