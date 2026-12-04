@@ -6,8 +6,8 @@ Repository: [UnpainLlama/kairo](https://github.com/UnpainLlama/kairo) · branch 
 
 ## Progress
 
-- **73 / 200** category-assigned TV diagnostic passes.
-- **127** remain to the 200-channel diagnostic target.
+- **71 / 200** category-assigned TV diagnostic passes.
+- **129** remain to the 200-channel diagnostic target.
 - **76** video-classified HTTP 200 results, including **5** unassigned reserves.
 - **1** ambiguous-media candidate excluded pending video confirmation.
 - **0** channels are marked real-player verified; diagnostics and actual playback are separate checks.
@@ -35,7 +35,7 @@ Targets add to exactly 200. “Current PASS” counts unique category-assigned v
 | Public affairs | 12 | 3 | 9 |
 | Religion | 12 | 1 | 11 |
 | Lifestyle & factual | 15 | 0 | 15 |
-| **Total** | **200** | **73** | **127** |
+| **Total** | **200** | **71** | **129** |
 
 ## Definitions
 
@@ -122,7 +122,6 @@ Remaining: **12**
 - **Rai Gulp** — PASS · `it:raigulp` · `http_200_non_manifest`
 - **Rai Yoyo** — PASS · `it:raiyoyo` · `http_200_non_manifest`
 - **PBS Kids** — PASS · `us:pbskids` · `http_200_manifest`
-- **TRT Çocuk** — PASS · `tr:trtcocuk` · `http_200_manifest`
 - **TRT Çocuk** — PORT · `tr:trtcocuk` · Latest scan no longer returns a qualifying video-classified HTTP 200 response; keep PORT until a fresh public feed works.
 
 ### Documentaries — 2/16 diagnostic PASS
@@ -195,7 +194,6 @@ Remaining: **9**
 
 Remaining: **11**
 
-- **KTO** — PASS · `fr:kto` · `http_200_manifest`
 - **DieuTV** — PASS · `ch:dieutv` · `http_200_manifest`
 - **Trece** — PORT · `es:trece` · Historical COPE streaming API returned HTTP 404; re-check Trece's current public player before retrying.
 - **KTO** — PORT · `fr:kto` · Latest scan no longer passes the official player stream; re-check only when the broadcaster exposes a current public video feed.
@@ -211,9 +209,9 @@ No selected diagnostic PASS or queued channel yet.
 
 The latest full staging scan checked **447 / 447 enabled entries** on 4 December 2026 at 11:27:59 UTC. It returned **76 video-classified HTTP 200 results**: 67 HLS/DASH manifest responses and 10 Rai MP4 responses, with one ambiguous-media candidate excluded. Five successful TV entries (CARAC1–4 and RT) remain unassigned reserves.
 
-This leaves **71 category-assigned TV diagnostic passes / 200**, with **129** still required. Three TV channels newly pass in this scan: DieuTV (Religion), LRT TELEVIZIJA (General entertainment) and Banat TV (Local & regional). KTO and TRT Çocuk passed in an earlier scan but did not pass this latest scan and have returned to PORT.
+**71 category-assigned TV diagnostic passes / 200**, with **129** still required. Three TV channels newly pass in this scan: DieuTV (Religion), LRT TELEVIZIJA (General entertainment) and Banat TV (Local & regional). KTO and TRT Çocuk passed an earlier scan but did not pass this latest scan and have returned to PORT.
 
-The diagnostic does not prove real-player playback; **0** are marked player-verified. Seventeen radio/audio records are classified as audio and excluded. Latest adapter coverage is 90 callbacks and 213 enabled catalogue entries.
+The diagnostic does not prove real-player playback; **0** are marked player-verified. Seventeen radio/audio records are classified as audio and excluded. Adapter coverage is 90 callbacks and 213 enabled catalogue entries.
 
 Latest evidence: [Deploy KAIRO Live TV Worker run 47325116921](https://github.com/UnpainLlama/kairo/actions/runs/47325116921).
 
