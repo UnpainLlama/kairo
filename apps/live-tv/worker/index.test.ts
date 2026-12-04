@@ -105,7 +105,7 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(49);
+    expect(listSupportedResolvers()).toHaveLength(53);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
     expect(payload.data).toMatchObject({ portedResolverCallbacks: 53, enabledChannelsWithPortedAdapters: 58 });
