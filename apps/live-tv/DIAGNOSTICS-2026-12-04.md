@@ -295,3 +295,24 @@ Workflow: [Deploy KAIRO Live TV Worker run 47334778055](https://github.com/Unpai
 Live TV Worker typecheck/tests and diagnostic-script syntax passed. Kairo root typecheck/tests/build, staging migrations, both Worker deployments, both health checks, 447 diagnostics, report publication and temporary diagnostics credential cleanup all completed successfully.
 
 This snapshot supersedes the 12:19:14 UTC section above for current staging status.
+
+
+## Latest staging snapshot — 2026-12-04 12:47:20 UTC
+
+Commit: `737f0c28521c04ab6e010ad31c29e6c73c55f815`  
+Workflow: [Deploy KAIRO Live TV Worker run 47336998500](https://github.com/UnpainLlama/kairo/actions/runs/47336998500)
+
+- Checked: **447 / 447 enabled entries**.
+- HTTP 200 responses: **85**, including **84 video-classified TV results** — 74 HLS/DASH manifests plus 10 Rai MP4 responses.
+- Category-assigned TV diagnostic passes: **83 / 200**; **117** remain.
+- New passes: BFM TV (`fr:BFM TV`), BFM Business (`fr:BFM Business`) and BFM2 (`fr:BFM2`). Each resolved from the broadcaster's official player page and returned a video-classified HLS HTTP 200. BFM Régions is a menu route and is not counted.
+- Previous passes, including Sky News, KTO, TRT Çocuk, 24 TV, 360 TV, TV 8, TV7 Colmar, CARAC1–4 and LRT PLIUS, remained successful in this scan.
+- RT (`wo:rt`) is the single unassigned video reserve. Figaro TV has an HLS response but its content type is `audio/x-mpegurl`, so it remains ambiguous and excluded.
+- RTVE La 1, La 2, Teledeporte and Canal 24 horas returned HTTP 530. CNN Türk, Teve2 and Haber Global remain unqualified. QVC US/Japan returned HTTP 418; CCTV-1/13 did not expose an HLS URL; LRT TELEVIZIJA and TRT 2 returned HTTP 403; TV8 International remains unverified. These are not counted and provider restrictions are not bypassed.
+- Resolver coverage: **103 callbacks**, with mappings for **231 enabled catalogue entries**. This is not channel availability.
+- Player-verified channels: **0**. A diagnostic response is not proof of end-to-end playback or redistribution rights.
+- Radio/audio services excluded: **17**.
+
+Live TV Worker typecheck/tests passed. Kairo root typecheck/tests/build, staging migrations, both Worker deployments, both health checks, all 447 diagnostics, artifact publication and temporary diagnostics credential cleanup completed successfully. The workflow now serializes all branches deploying to this shared staging environment to prevent concurrent runs from replacing one another's temporary diagnostics secret.
+
+This snapshot supersedes the 12:32:30 UTC section above for current staging status.
