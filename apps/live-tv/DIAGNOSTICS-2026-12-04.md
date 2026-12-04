@@ -181,3 +181,27 @@ Workflow: [Deploy KAIRO Live TV Worker run 47323394801](https://github.com/Unpai
 The workflow completed deployment of the dedicated Worker and Kairo service binding, health checks, all 447 bounded checks, report publication and temporary diagnostics-token cleanup. The `kairo-live-tv-catalogue-check` artifact is attached to the run.
 
 This snapshot supersedes the previous 11:07:33 UTC summary above.
+
+
+## Latest staging snapshot — 2026-12-04 11:27:59 UTC
+
+Commit: `93515413c1443b1a4b7d63004260ffec1ee350a2`
+Workflow: [Deploy KAIRO Live TV Worker run 47325116921](https://github.com/UnpainLlama/kairo/actions/runs/47325116921)
+
+- Checked: 447 / 447 enabled entries.
+- HTTP 200 HLS/DASH manifests: 67 (one has ambiguous media classification).
+- HTTP 200 non-manifest video responses: 10 (Rai MP4).
+- Video-classified TV HTTP 200 results: 76.
+- Category-assigned TV diagnostic passes: 71 / 200; 129 remain.
+- Unassigned TV reserves: 5 (CARAC1–4 and RT).
+- Ambiguous-media candidate: 1; excluded.
+- Newly passed in this scan: DieuTV, LRT TELEVIZIJA and Banat TV.
+- Previously passing in prior scan but no longer passing: KTO and TRT Çocuk; returned to PORT.
+- Provider-restricted new candidates: TV Com and Boukè (HTTP 403).
+- Adapter coverage: 90 supported callbacks, 213 enabled catalogue entries.
+- Real-player verified: 0; broadcaster rights/access review remains separate.
+- Seventeen audio services are marked audio and excluded from TV discovery and target counts.
+
+The staging workflow completed dedicated Worker and root service-binding deployments, both health checks, all 447 bounded route diagnostics, report artifact publication and temporary diagnostics-token cleanup. Artifact: `kairo-live-tv-catalogue-check`.
+
+This snapshot supersedes the 11:17:20 UTC scan above for current counts.
