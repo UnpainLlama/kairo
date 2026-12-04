@@ -277,6 +277,17 @@ async function resolveTvpProduct(liveId: number, fetcher: typeof fetch): Promise
 }
 
 const definitions: Record<string, AdapterDefinition> = {
+  "/resources/lib/channels/fr/kto:get_live_url": {
+    provider: "KTO",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.ktotv.com/", ["ktotv.com"], fetcher);
+      const declared = [...page.matchAll(/window\\.direct_video\\.src\\s*=\\s*["']([^"']+)["']/gi)]
+        .map((match) => decodeHtmlText(match[1]));
+      const stream = declared.find((value) => /\\.m3u8(?:$|[?#])/i.test(value))
+        ?? extractHlsCandidate(page);
+      return { provider: "KTO", url: requireStreamUrl(stream, "KTO") };
+    },
+  },
   "/resources/lib/channels/wo/arirang:get_live_url": {
     provider: "Arirang",
     async resolve() {
