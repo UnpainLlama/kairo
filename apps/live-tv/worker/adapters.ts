@@ -1000,7 +1000,8 @@ const definitions: Record<string, AdapterDefinition> = {
       const anchors = [...page.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
       const normalizeLabel = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
       const channelNumber = channel.id.match(/^MPT\s*(\d+)$/i)?.[1];
-      const wanted = new Set([channel.id, channel.name, ...(channelNumber ? [\`MRT \${channelNumber}\`, \`MRT\${channelNumber}\`] : [])].map(normalizeLabel));
+      const aliases = channelNumber ? ["MRT " + channelNumber, "MRT" + channelNumber] : [];
+      const wanted = new Set([channel.id, channel.name, ...aliases].map(normalizeLabel));
       const anchor = anchors.find((match) => wanted.has(normalizeLabel(decodeHtmlText(match[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()))));
       const href = anchor?.[1].match(/\bhref=["']([^"']+)["']/i)?.[1];
       if (!href) throw new Error("MPT did not list channel " + channel.id + " on its official live page");
