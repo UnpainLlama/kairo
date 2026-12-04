@@ -129,29 +129,37 @@ jobs:
           echo "Integrated Anime UI, health route, and Kitsu search passed at $URL/anime."
           { echo "### Integrated Anime"; echo "$URL/anime"; echo; cat anime-health.json; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify integrated IPTV importer and playlist endpoint
+      - name: Verify integrated Live TV pages and playlist endpoint
         if: env.TARGET == 'staging'
         shell: bash
         run: |
           set -euo pipefail
           URL="${{ vars.STAGING_URL || 'https://kairo.unpainllama.workers.dev' }}"
 
+          for page_path in /iptv /iptv/browse /iptv/search /iptv/import /iptv/channel/smoke-test /iptv/watch/smoke-test /iptv/category/News; do
+            page_code=$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' "$URL$page_path" || true)
+            if [ "$page_code" != "200" ]; then
+              echo "::error::The Live TV route $page_path did not load (HTTP $page_code)."
+              exit 1
+            fi
+          done
+
           page_code=$(curl --silent --show-error --max-time 30 -o iptv.html -w '%{http_code}' "$URL/iptv" || true)
           if [ "$page_code" != "200" ] || ! grep -q 'id="root"' iptv.html; then
-            echo "::error::The IPTV importer page did not load at $URL/iptv (HTTP $page_code)."
+            echo "::error::The Live TV home page did not load at $URL/iptv (HTTP $page_code)."
             cat iptv.html || true
             exit 1
           fi
 
           script_path=$(grep -oE 'src="[^"]+\.js"' iptv.html | cut -d '"' -f2 | grep -vE '^https?://' | head -1 || true)
           if [ -z "$script_path" ]; then
-            echo "::error::The IPTV importer page did not reference a local JavaScript bundle."
+            echo "::error::The Live TV page did not reference a local JavaScript bundle."
             exit 1
           fi
           asset_url="${URL%/}/${script_path#/}"
           script_code=$(curl --silent --show-error --max-time 30 -o iptv-app.js -w '%{http_code}' "$asset_url" || true)
-          if [ "$script_code" != "200" ] || ! grep -qi 'IPTV playlist importer' iptv-app.js; then
-            echo "::error::The IPTV importer JavaScript bundle did not load correctly (HTTP $script_code)."
+          if [ "$script_code" != "200" ] || ! grep -qi 'Import channels' iptv-app.js || ! grep -qi 'Find a channel' iptv-app.js; then
+            echo "::error::The Live TV JavaScript bundle did not contain its importer and independent channel pages (HTTP $script_code)."
             exit 1
           fi
 
@@ -162,5 +170,5 @@ jobs:
             exit 1
           fi
 
-          echo "IPTV importer page, JavaScript bundle, and playlist fetch endpoint passed at $URL/iptv."
-          { echo "### IPTV importer"; echo "$URL/iptv"; echo; echo "Imported sample playlist from IPTV.org."; } >> "$GITHUB_STEP_SUMMARY"
+          echo "Live TV home, browse, search, channel, watch, import pages, JavaScript bundle, and playlist endpoint passed at $URL/iptv."
+          { echo "### Live TV"; echo "$URL/iptv"; echo; echo "Verified independent routes and imported a sample playlist from IPTV.org."; } >> "$GITHUB_STEP_SUMMARY"
