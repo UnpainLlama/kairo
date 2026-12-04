@@ -26,8 +26,8 @@
     "portQueue": 20,
     "reservedVideoHttp200": 5,
     "unknownMediaCandidate": 1,
-    "lastFullScan": "2026-12-04T11:27:59.291Z",
-    "workflowRun": 47325116921,
+    "lastFullScan": "2026-12-04T11:35:14.785Z",
+    "workflowRun": 47326064457,
     "checkedEnabledCatalogueEntries": 447,
     "videoHttp200IncludingReserves": 76
   },
@@ -39,11 +39,11 @@
     "Series": 2,
     "Kids": 4,
     "Documentaries": 2,
-    "Culture & education": 9,
+    "Culture & education": 8,
     "Music": 1,
-    "Local & regional": 17,
+    "Local & regional": 16,
     "Public affairs": 3,
-    "Religion": 1,
+    "Religion": 3,
     "Lifestyle & factual": 0
   },
   "categoryRemaining": {
@@ -54,11 +54,11 @@
     "Series": 13,
     "Kids": 12,
     "Documentaries": 14,
-    "Culture & education": 7,
+    "Culture & education": 8,
     "Music": 11,
-    "Local & regional": 3,
+    "Local & regional": 4,
     "Public affairs": 9,
-    "Religion": 11,
+    "Religion": 9,
     "Lifestyle & factual": 15
   },
   "verifiedDiagnosticPass": [
@@ -623,19 +623,6 @@
     },
     {
       "regionCode": "fr",
-      "channelId": "tv7colmar",
-      "name": "TV7 Colmar",
-      "primaryCategory": "Local & regional",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_manifest",
-      "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T08:47:39.835Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47300223185",
-      "playerVerified": false,
-      "rightsReviewed": false
-    },
-    {
-      "regionCode": "fr",
       "channelId": "tvmonaco",
       "name": "TvMonaco",
       "primaryCategory": "Local & regional",
@@ -895,19 +882,6 @@
       "rightsReviewed": false
     },
     {
-      "regionCode": "lt",
-      "channelId": "LTV2",
-      "name": "LRT PLIUS",
-      "primaryCategory": "Culture & education",
-      "classification": "PASS",
-      "diagnosticStatus": "http_200_manifest",
-      "mediaKind": "video",
-      "lastCheckedAt": "2026-12-04T11:07:33.475Z",
-      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47321915536",
-      "playerVerified": false,
-      "rightsReviewed": false
-    },
-    {
       "regionCode": "tr",
       "channelId": "ahaberhd",
       "name": "A Haber",
@@ -982,6 +956,32 @@
       "mediaKind": "video",
       "lastCheckedAt": "2026-12-04T11:27:59.291Z",
       "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47325116921",
+      "playerVerified": false,
+      "rightsReviewed": false
+    },
+    {
+      "regionCode": "ch",
+      "channelId": "dieneuezeit",
+      "name": "Die Neue Zeit",
+      "primaryCategory": "Religion",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:35:14.785Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47326064457",
+      "playerVerified": false,
+      "rightsReviewed": false
+    },
+    {
+      "regionCode": "fr",
+      "channelId": "kto",
+      "name": "KTO",
+      "primaryCategory": "Religion",
+      "classification": "PASS",
+      "diagnosticStatus": "http_200_manifest",
+      "mediaKind": "video",
+      "lastCheckedAt": "2026-12-04T11:35:14.785Z",
+      "evidence": "https://github.com/UnpainLlama/kairo/actions/runs/47326064457",
       "playerVerified": false,
       "rightsReviewed": false
     }
@@ -1165,18 +1165,6 @@
       "note": "Official page no longer uses the expected Iblups-only iframe; search result indicates a current geo.dailymotion.com player. Confirm actual official iframe host and video ID before allowlisting."
     },
     {
-      "regionCode": "fr",
-      "channelId": "kto",
-      "name": "KTO",
-      "primaryCategory": "Religion",
-      "provider": "KTO",
-      "status": "PORT",
-      "priority": 1,
-      "resolver": "/resources/lib/channels/fr/kto:get_live_url",
-      "officialSource": "https://www.ktotv.com/",
-      "note": "Latest scan no longer passes the official player stream; re-check only when the broadcaster exposes a current public video feed."
-    },
-    {
       "regionCode": "tr",
       "channelId": "trtcocuk",
       "name": "TRT Çocuk",
@@ -1202,18 +1190,6 @@
     },
     {
       "regionCode": "ch",
-      "channelId": "dieneuezeit",
-      "name": "Die Neue Zeit",
-      "primaryCategory": "Religion",
-      "provider": "Die Neue Zeit TV",
-      "status": "PORT",
-      "priority": 2,
-      "resolver": "/resources/lib/channels/ch/dieneuezeit:get_live_url",
-      "officialSource": "https://www.die-neue-zeit.tv/web-tv-radio/",
-      "note": "Official broadcaster page exposes a Web-TV player; upstream resolver has a separate HLS source. Awaiting adapter and staging validation."
-    },
-    {
-      "regionCode": "ch",
       "channelId": "dritatv",
       "name": "DritaTV",
       "primaryCategory": "Local & regional",
@@ -1223,6 +1199,30 @@
       "resolver": "/resources/lib/channels/ch/dritatv:get_live_url",
       "officialSource": "https://drita.tv/live-tv/",
       "note": "Upstream resolver pattern uses a provider JSON HLS source; current live page and non-DRM source need validation before adapter work."
+    },
+    {
+      "regionCode": "fr",
+      "channelId": "tv7colmar",
+      "name": "TV7 Colmar",
+      "primaryCategory": "Local & regional",
+      "provider": "TV7 Colmar",
+      "status": "PORT",
+      "priority": 2,
+      "resolver": "/resources/lib/channels/fr/tv7colmar:get_live_url",
+      "officialSource": "https://www.tv7colmar.fr/",
+      "note": "Latest staging scan returned HTTP 500 from the provider; do not count until the official feed returns a current video HTTP 200."
+    },
+    {
+      "regionCode": "lt",
+      "channelId": "LTV2",
+      "name": "LRT PLIUS",
+      "primaryCategory": "Culture & education",
+      "provider": "Lithuanian LRT",
+      "status": "BLOCKED",
+      "priority": 2,
+      "resolver": "/resources/lib/channels/lt/lrt:get_live_url",
+      "officialSource": "https://www.lrt.lt/",
+      "note": "Latest staging stream host returned HTTP 403; respect provider access policy and do not bypass access controls."
     }
   ],
   "reserves": [
@@ -1357,7 +1357,7 @@
   ],
   "policy": "No radio stations or audio-only streams count toward the 200-channel target. PASS means a video-classified HTTP 200 diagnostic only. It is not player verification, licensing or permission to redistribute.",
   "resolverCoverage": {
-    "portedResolverCallbacks": 90,
-    "enabledChannelsWithPortedAdapters": 213
+    "portedResolverCallbacks": 92,
+    "enabledChannelsWithPortedAdapters": 215
   }
 }
