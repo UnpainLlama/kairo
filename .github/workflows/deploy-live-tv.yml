@@ -163,7 +163,7 @@ jobs:
             exit 1
           fi
 
-          tv_script=$(grep -oE 'src="[^"]+\\.js"' tv-page.html | cut -d '"' -f2 | grep -vE '^https?://' | head -1 || true)
+          tv_script=$(grep -oE 'src="[^"]+\.js"' tv-page.html | cut -d '"' -f2 | grep -vE '^https?://' | head -1 || true)
           if [ -z "$tv_script" ]; then
             echo "::error::The Live TV app HTML did not reference a local JavaScript bundle."
             cat tv-page.html || true
