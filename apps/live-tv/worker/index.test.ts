@@ -329,10 +329,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(96);
+    expect(listSupportedResolvers()).toHaveLength(97);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 96, enabledChannelsWithPortedAdapters: 220 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 97, enabledChannelsWithPortedAdapters: 221 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -1265,6 +1265,21 @@ describe("Resolver adapter contracts", () => {
     );
     expect(await resolveChannel(channel!, fetchMock)).toEqual({
       provider: "Kanal 7", url: "https://cdn.example.net/kanal7/europe.m3u8",
+    });
+  });
+
+  it("resolves US QVC from its current official live TV page", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "wo" && entry.id === "qvc");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      expect(String(input)).toBe("https://www.qvc.com/content/shop-live-tv.html");
+      return new Response(
+        'oLiveStreams={"QVC":{"url":"https://cdn.example.net/qvc/live.m3u8"}},liveDefaultChannel',
+        { status: 200 },
+      );
+    };
+    expect(await resolveChannel(channel!, fetchMock)).toEqual({
+      provider: "QVC", url: "https://cdn.example.net/qvc/live.m3u8",
     });
   });
 
