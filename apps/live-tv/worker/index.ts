@@ -25,6 +25,7 @@ const RADIO_CHANNEL_KEYS = new Set([
   "fr:franceinter", "fr:europe1", "fr:funradio", "fr:rtl", "fr:rtl2", "fr:sudradio",
   "it:rtl", "lu:radio", "lu:rtl-today-radio",
   "mk:МАКЕДОНСКО РАДИО 1", "mk:МАКЕДОНСКО РАДИО 2", "mk:МАКЕДОНСКО РАДИО 3", "mk:МАКЕДОНСКО РАДИО САТ",
+  "ch:rtscouleur3",
 ]);
 function isRadioChannel(channel: LiveChannel): boolean {
   return RADIO_CHANNEL_KEYS.has(channel.regionCode + ":" + channel.id);
@@ -153,6 +154,13 @@ async function checkStream(
 
 async function checkChannel(channel: (typeof channels)[number], fetcher: typeof fetch): Promise<CheckResult> {
   const knownMediaKind = isRadioChannel(channel) ? "audio" : undefined;
+  if (knownMediaKind === "audio") {
+    return {
+      id: channel.id, name: channel.name, regionCode: channel.regionCode, region: channel.region,
+      resolver: channel.resolver ?? null, adapter: null, status: "not_ported", mediaKind: "audio",
+      error: "Radio/audio services are excluded from the television catalogue and target.",
+    };
+  }
   if (channel.route && !channel.resolver) {
     return { id: channel.id, name: channel.name, regionCode: channel.regionCode, region: channel.region,
       resolver: null, adapter: null, status: "menu", mediaKind: knownMediaKind ?? "unknown" };

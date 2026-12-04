@@ -1237,6 +1237,77 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "Atomic TV", url: requireStreamUrl(decodeHtmlText(source ?? ""), "Atomic TV") };
     },
   },
+  "/resources/lib/channels/ch/srgssr:get_live_url": {
+    provider: "SRG SSR",
+    async resolve(channel, fetcher) {
+      const channelMap: Record<string, { brand: string; title: string }> = {
+        rtsun: { brand: "rts", title: "RTS 1" },
+        rtsdeux: { brand: "rts", title: "RTS 2" },
+        rtsinfo: { brand: "rts", title: "RTS Info" },
+        rsila1: { brand: "rsi", title: "La 1" },
+        rsila2: { brand: "rsi", title: "La 2" },
+        srf1: { brand: "srf", title: "SRF 1" },
+        srfinfo: { brand: "srf", title: "SRF info" },
+        srfzwei: { brand: "srf", title: "SRF zwei" },
+        rtraufsrf1: { brand: "rtr", title: "RTR auf SRF 1" },
+        rtraufsrfinfo: { brand: "rtr", title: "RTR auf SRF Info" },
+        rtraufsrf2: { brand: "rtr", title: "RTR auf SRF 2" },
+      };
+      const selection = channelMap[channel.id];
+      if (!selection) throw new Error("SRG SSR channel is not a supported television service");
+      const listUrl = "https://www." + selection.brand + ".ch/play/v3/api/" + selection.brand + "/production/tv-livestreams";
+      const liveList = await providerJson<{ data?: Array<{ title?: string; id?: string }> }>(
+        listUrl, [selection.brand + ".ch"], fetcher,
+      );
+      const liveEntry = (liveList.data ?? []).find((item) =>
+        typeof item.id === "string" && item.title?.toLowerCase() === selection.title.toLowerCase(),
+      );
+      if (!liveEntry?.id) throw new Error("SRG SSR did not publish the selected live television entry");
+
+      const infoUrl = new URL(
+        "https://il.srgssr.ch/integrationlayer/2.0/mediaComposition/byUrn/urn:" +
+        selection.brand + ":video:" + liveEntry.id + ".json",
+      );
+      infoUrl.searchParams.set("onlyChapters", "false");
+      infoUrl.searchParams.set("vector", "portalplay");
+      const info = await providerJson<{
+        chapterList?: Array<{
+          urn?: string;
+          resourceList?: Array<{
+            protocol?: string;
+            quality?: string;
+            url?: string;
+            drmList?: unknown[];
+          }>;
+        }>;
+      }>(infoUrl.toString(), ["il.srgssr.ch"], fetcher);
+      const chapter = (info.chapterList ?? []).find((item) => item.urn === liveEntry.id)
+        ?? info.chapterList?.[0];
+      const resources = (chapter?.resourceList ?? []).filter((resource) =>
+        ["hls", "hls-dvr"].includes((resource.protocol ?? "").toLowerCase()) &&
+        typeof resource.url === "string" &&
+        (!resource.drmList || resource.drmList.length === 0),
+      );
+      resources.sort((left, right) => {
+        const rank = (quality?: string) => /hd|high/i.test(quality ?? "") ? 2 : /sd|standard/i.test(quality ?? "") ? 1 : 0;
+        return rank(right.quality) - rank(left.quality);
+      });
+      const selected = resources[0];
+      if (!selected?.url) throw new Error("provider-restricted: SRG SSR did not expose a public non-DRM HLS resource");
+
+      const manifest = new URL(requireStreamUrl(selected.url, "SRG SSR"));
+      const directory = manifest.pathname.slice(0, manifest.pathname.lastIndexOf("/") + 1);
+      const tokenUrl = new URL("https://tp.srgssr.ch/akahd/token");
+      tokenUrl.searchParams.set("acl", directory + "*");
+      const tokenResponse = await providerJson<{ token?: { authparams?: string } }>(
+        tokenUrl.toString(), ["tp.srgssr.ch"], fetcher,
+      );
+      if (!tokenResponse.token?.authparams) throw new Error("SRG SSR did not issue public HLS access parameters");
+      const auth = new URLSearchParams(tokenResponse.token.authparams);
+      for (const [key, value] of auth) manifest.searchParams.set(key, value);
+      return { provider: "SRG SSR", url: requireStreamUrl(manifest.toString(), "SRG SSR") };
+    },
+  },
 };
 
 export function getAdapter(resolver: string | undefined): AdapterDefinition | null {

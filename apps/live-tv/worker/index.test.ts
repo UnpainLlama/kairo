@@ -105,10 +105,10 @@ describe("Resolver adapter contracts", () => {
   });
 
   it("registers the expanded resolver set and reports its inventory coverage", async () => {
-    expect(listSupportedResolvers()).toHaveLength(67);
+    expect(listSupportedResolvers()).toHaveLength(68);
     const response = await worker.fetch(new Request("https://live-tv.test/api/health"), {});
     const payload = await response.json() as { data: Record<string, unknown> };
-    expect(payload.data).toMatchObject({ portedResolverCallbacks: 67, enabledChannelsWithPortedAdapters: 160 });
+    expect(payload.data).toMatchObject({ portedResolverCallbacks: 68, enabledChannelsWithPortedAdapters: 172 });
   });
 
   it("resolves static public HLS adapters without provider requests", async () => {
@@ -940,6 +940,80 @@ describe("Resolver adapter contracts", () => {
     expect(await resolveChannel(channel!, fetchMock)).toEqual({
       provider: "Atomic TV", url: "https://atomic.streamnet.ro/atomictv.m3u8",
     });
+  });
+
+  it("resolves SRG SSR through its official non-DRM HLS resource and token API", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "ch" && entry.id === "rtsun");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === "www.rts.ch") {
+        return new Response(JSON.stringify({ data: [{ title: "RTS 1", id: "live-rts1" }] }), { status: 200 });
+      }
+      if (url.hostname === "il.srgssr.ch") {
+        expect(url.pathname).toContain("/urn:rts:video:live-rts1.json");
+        expect(url.searchParams.get("onlyChapters")).toBe("false");
+        return new Response(JSON.stringify({
+          chapterList: [{
+            urn: "live-rts1",
+            resourceList: [
+              { protocol: "DASH", quality: "HD", drmList: [{ system: "widevine" }], url: "https://drm.example.net/manifest.mpd" },
+              { protocol: "HLS", quality: "HD", drmList: [], url: "https://cdn.example.net/rts/live/index.m3u8" },
+            ],
+          }],
+        }), { status: 200 });
+      }
+      expect(url.hostname).toBe("tp.srgssr.ch");
+      expect(url.searchParams.get("acl")).toBe("/rts/live/*");
+      return new Response(JSON.stringify({ token: { authparams: "hdnea=token123&expires=9999999999" } }), { status: 200 });
+    };
+    const stream = await resolveChannel(channel!, fetchMock);
+    expect(stream?.provider).toBe("SRG SSR");
+    const resolved = new URL(stream!.url);
+    expect(resolved.hostname).toBe("cdn.example.net");
+    expect(resolved.searchParams.get("hdnea")).toBe("token123");
+  });
+
+  it("refuses SRG SSR resources when only DRM-protected media is available", async () => {
+    const channel = channels.find((entry) => entry.regionCode === "ch" && entry.id === "rtsun");
+    expect(channel).toBeDefined();
+    const fetchMock: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === "www.rts.ch") {
+        return new Response(JSON.stringify({ data: [{ title: "RTS 1", id: "live-rts1" }] }), { status: 200 });
+      }
+      if (url.hostname === "il.srgssr.ch") {
+        return new Response(JSON.stringify({
+          chapterList: [{
+            urn: "live-rts1",
+            resourceList: [
+              { protocol: "DASH", quality: "HD", drmList: [{ system: "widevine" }], url: "https://drm.example.net/manifest.mpd" },
+            ],
+          }],
+        }), { status: 200 });
+      }
+      throw new Error("A DRM-only response must not call the token endpoint");
+    };
+    await expect(resolveChannel(channel!, fetchMock)).rejects.toThrow(/provider-restricted/i);
+  });
+
+  it("excludes RTS Couleur 3 as audio and never exposes it in TV discovery", async () => {
+    const response = await worker.fetch(
+      new Request("https://live-tv.test/api/live-tv/channels?region=ch&enabled=true&limit=100"), {},
+    );
+    const payload = await response.json() as { data: Array<{ id: string }> };
+    expect(payload.data.map((channel) => channel.id)).not.toContain("rtscouleur3");
+    const enabled = channels.filter((channel) => channel.enabled);
+    const cursor = enabled.findIndex((channel) => channel.regionCode === "ch" && channel.id === "rtscouleur3");
+    expect(cursor).toBeGreaterThanOrEqual(0);
+    const checked = await worker.fetch(
+      new Request("https://live-tv.test/api/live-tv/check?cursor=" + cursor + "&limit=1", {
+        headers: { Authorization: "Bearer test-token" },
+      }),
+      { LIVE_TV_DIAGNOSTICS_TOKEN: "test-token" },
+    );
+    const data = await checked.json() as { data: { items: Array<{ status: string; mediaKind?: string }> } };
+    expect(data.data.items[0]).toMatchObject({ status: "not_ported", mediaKind: "audio" });
   });
 
   it("ports TRT's HLS URL family for catalogue TV IDs", async () => {
