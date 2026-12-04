@@ -1611,6 +1611,16 @@ const definitions: Record<string, AdapterDefinition> = {
       return { provider: "QVC Japan", url: requireStreamUrl(config.QVC?.url, "QVC Japan") };
     },
   },
+  "/resources/lib/channels/wo/qvc:get_live_url": {
+    provider: "QVC",
+    async resolve(_channel, fetcher) {
+      const page = await providerText("https://www.qvc.com/content/shop-live-tv.html", ["qvc.com"], fetcher);
+      const encoded = page.match(/oLiveStreams\s*=\s*(.*?)\s*,\s*liveDefaultChannel/i)?.[1];
+      if (!encoded) throw new Error("QVC live page did not expose its stream configuration");
+      const config = JSON.parse(decodeHtmlText(encoded)) as { QVC?: { url?: unknown } };
+      return { provider: "QVC", url: requireStreamUrl(config.QVC?.url, "QVC") };
+    },
+  },
   "/resources/lib/channels/tr/beyaz:get_live_url": {
     provider: "Beyaz TV",
     async resolve(_channel, fetcher) {
