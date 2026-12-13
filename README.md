@@ -41,8 +41,3 @@ Cloudflare environments, D1 migrations, Worker secrets and release gates are doc
 - Keep migrations additive and versioned.
 - Keep provider integrations behind their current domain boundaries.
 - Retain automated tests and CI checks; remove scratch prototypes and one-off setup artifacts once superseded.
-
-
-## IPTV playlist import
-
-Kairo includes an M3U importer at /iptv. It can load category playlists from IPTV.org, country playlists from the Kairo IPTV fork, or a local M3U file. Imported channel selections are saved in the current browser and can be exported as an M3U playlist. See [the IPTV import guide](docs/IPTV_IMPORT.md).

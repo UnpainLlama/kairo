@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Bookmark, ChevronRight, Clapperboard, Compass, Flame,
-  Import, LogIn, LogOut, Search, Settings, Tv, UserRound,
+  LogIn, LogOut, Search, Settings, Tv, UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
@@ -15,13 +15,6 @@ import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
 import { AboutPage, AccountPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
-import IptvImportPage from './pages/IptvImportPage';
-import IptvHomePage from './pages/IptvHomePage';
-import IptvBrowsePage from './pages/IptvBrowsePage';
-import IptvSearchPage from './pages/IptvSearchPage';
-import IptvChannelPage from './pages/IptvChannelPage';
-import IptvWatchPage from './pages/IptvWatchPage';
-import IptvNotFoundPage from './pages/IptvNotFoundPage';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
 
@@ -33,54 +26,12 @@ const moviesNavItems: NavItem[] = [
   { to: '/movies/library', label: 'My list', icon: Bookmark },
 ];
 
-const iptvNavItems: NavItem[] = [
-  { to: '/iptv', label: 'Live TV', icon: Tv, end: true },
-  { to: '/iptv/browse', label: 'Browse', icon: Compass },
-  { to: '/iptv/search', label: 'Search', icon: Search },
-  { to: '/iptv/import', label: 'Import', icon: Import },
-];
-
 function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
   return (
     <NavLink to={to} end={end} aria-label={label} className={({ isActive }) => `kc-rail-link${(active ?? isActive) ? ' active' : ''}`}>
       <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
       <span className="kc-rail-tooltip" aria-hidden="true">{label}</span>
     </NavLink>
-  );
-}
-
-function IptvTopSearch() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [query, setQuery] = useState(() =>
-    location.pathname === '/iptv/search' ? (new URLSearchParams(location.search).get('q') ?? '') : '',
-  );
-
-  useEffect(() => {
-    setQuery(location.pathname === '/iptv/search' ? (new URLSearchParams(location.search).get('q') ?? '') : '');
-  }, [location.pathname, location.search]);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const value = query.trim().replace(/\s+/g, ' ').slice(0, 120);
-    navigate(value ? '/iptv/search?q=' + encodeURIComponent(value) : '/iptv/search');
-  }
-
-  return (
-    <form className="iptv-tv-top-search kc-search-wrap" role="search" onSubmit={submit}>
-      <div className="kc-top-search">
-        <input
-          type="search"
-          value={query}
-          maxLength={120}
-          aria-label="Search Live TV channels"
-          placeholder="Search channels..."
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        {query && <button type="button" className="kc-top-clear" aria-label="Clear channel search" onClick={() => setQuery('')}>×</button>}
-        <button type="submit" className="kc-top-go" aria-label="Search channels"><Search size={16} aria-hidden="true" /></button>
-      </div>
-    </form>
   );
 }
 
@@ -104,14 +55,9 @@ function LegacyAnimeWatchRedirect() {
 export default function App() {
   const { pathname, search } = useLocation();
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
-  const isIptvMode = pathname.startsWith('/iptv');
-  const activeNavItems = isIptvMode
-    ? iptvNavItems.map((item) => item.label === 'Browse'
-      ? { ...item, active: pathname.startsWith('/iptv/browse') || pathname.startsWith('/iptv/category/') }
-      : item)
-    : moviesNavItems;
+  const activeNavItems = moviesNavItems;
   const activeMobileItems = [
-    ...activeNavItems,
+    ...moviesNavItems,
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
   const [menuOpen, setMenuOpen] = useState(false);
@@ -170,7 +116,7 @@ export default function App() {
       <a className="kc-skip" href="#main">Skip to content</a>
 
       <aside className="kc-rail" aria-label="Primary">
-        <Link to={isIptvMode ? "/iptv" : "/"} className="kc-brand" aria-label="Kairo home"><img src="/kairo-k.svg" alt="" width="22" height="26" /></Link>
+        <Link to="/" className="kc-brand" aria-label="Kairo home"><img src="/kairo-k.svg" alt="" width="22" height="26" /></Link>
         <nav className="kc-rail-links" aria-label="Main navigation">
           {activeNavItems.map((item) => <RailLink key={item.label} {...item} />)}
         </nav>
@@ -182,7 +128,7 @@ export default function App() {
 
       <header className="kc-topbar">
         <div className="kc-topbar-inner">
-          {isIptvMode ? <IptvTopSearch /> : <SearchBar mode="movies" />}
+          <SearchBar mode="movies" />
           <div className={`kc-menu-wrap${menuOpen ? ' open' : ''}`} ref={menuRef}>
             <button
               ref={menuTriggerRef}
@@ -205,14 +151,14 @@ export default function App() {
             >
               <div className="kc-orb-heading">
                 <small>SWITCH YOUR SPACE</small>
-                <strong>One Kairo. Three spaces.</strong>
+                <strong>One Kairo. Two worlds.</strong>
               </div>
               <div className="kc-orb-options">
                 <Link
                   ref={(element) => { orbLinksRef.current[0] = element; }}
                   to="/"
-                  className={`kc-orb-option${!isIptvMode ? ' active' : ''}`}
-                  aria-current={!isIptvMode ? 'page' : undefined}
+                  className="kc-orb-option active"
+                  aria-current="page"
                   onClick={closeMenu}
                 >
                   <span className="kc-orb-number">01</span>
@@ -231,18 +177,6 @@ export default function App() {
                   <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                 </a>
-                <Link
-                  ref={(element) => { orbLinksRef.current[2] = element; }}
-                  to="/iptv"
-                  className={`kc-orb-option${isIptvMode ? ' active' : ''}`}
-                  aria-current={isIptvMode ? 'page' : undefined}
-                  onClick={closeMenu}
-                >
-                  <span className="kc-orb-number">03</span>
-                  <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-                  <span className="kc-orb-copy"><b>Live TV</b><small>Live channels and playlists</small></span>
-                  <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
-                </Link>
               </div>
               <div className="kc-orb-footer">
                 <Link to={currentUser ? '/profile' : '/login'} onClick={closeMenu}>
@@ -268,14 +202,6 @@ export default function App() {
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route path="/verify-email" element={<AuthPage mode="register" />} />
           <Route path="/" element={<MoviesHomePage />} />
-          <Route path="/iptv" element={<IptvHomePage />} />
-          <Route path="/iptv/browse" element={<IptvBrowsePage />} />
-          <Route path="/iptv/category/:group" element={<IptvBrowsePage />} />
-          <Route path="/iptv/search" element={<IptvSearchPage />} />
-          <Route path="/iptv/channel/:channelId" element={<IptvChannelPage />} />
-          <Route path="/iptv/watch/:channelId" element={<IptvWatchPage />} />
-          <Route path="/iptv/import" element={<IptvImportPage />} />
-          <Route path="/iptv/*" element={<IptvNotFoundPage />} />
           <Route path="/youtube" element={<Navigate to="/" replace />} />
           <Route path="/youtube/*" element={<Navigate to="/" replace />} />
           <Route path="/movies" element={<Navigate to="/" replace />} />
@@ -302,13 +228,8 @@ export default function App() {
       </main>
 
       <nav className="kc-mobile-nav" aria-label="Primary navigation">
-        {activeMobileItems.map(({ to, label, icon: Icon, end, active }) => (
-          <NavLink
-            key={label}
-            to={to}
-            end={end}
-            className={({ isActive }) => (active ?? isActive) ? 'active' : undefined}
-          >
+        {activeMobileItems.map(({ to, label, icon: Icon, end }) => (
+          <NavLink key={label} to={to} end={end}>
             <Icon size={19} aria-hidden="true" /><span>{label}</span>
           </NavLink>
         ))}

@@ -11,7 +11,6 @@ import { createTmdbMovieProvider } from './movies/providers/tmdb';
 import { createMovieCatalogService } from './movies/service';
 import { movieIdentity, persistMovieDetail, persistMovieSummary, searchStoredMovies } from './movies/repository';
 import type { MovieDiscoverQuery, MovieListKind } from './movies/types';
-import { handleIptvPlaybackRequest } from './iptv-playback';
 import { ProviderError } from './errors';
 
 interface Bindings {
@@ -49,8 +48,6 @@ interface Bindings {
   MOVIES_TMDB_TERMS_APPROVED?: string;
   /** Enable admin-only incremental D1 ingestion. Requires MOVIES_TMDB_TERMS_APPROVED=true. */
   MOVIES_INGESTION_ENABLED?: string;
-  /** Server-only AES-GCM secret used to seal IPTV playback resource tickets. */
-  IPTV_PLAYBACK_SECRET?: string;
 }
 
 type Variables = { requestId: string };
@@ -88,7 +85,7 @@ function ok<T>(c: Context<{ Bindings: Bindings; Variables: Variables }>, data: T
   return c.json({ success: true, data, meta: { requestId: c.get('requestId'), ...meta } });
 }
 
-function fail(c: Context<{ Bindings: Bindings; Variables: Variables }>, status: 400 | 401 | 403 | 404 | 413 | 429 | 500 | 502 | 503, code: string, message: string) {
+function fail(c: Context<{ Bindings: Bindings; Variables: Variables }>, status: 400 | 401 | 403 | 404 | 429 | 500 | 503, code: string, message: string) {
   return c.json({ success: false, error: { code, message }, meta: { requestId: c.get('requestId') } }, status);
 }
 
@@ -116,111 +113,6 @@ app.all('/anime', (c) => proxyAnimeRequest(c, true));
 app.all('/anime/*', (c) => proxyAnimeRequest(c, true));
 app.all('/api/anime', (c) => proxyAnimeRequest(c));
 app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
-
-const IPTV_PLAYLIST_ALLOWED_HOSTS = new Set(["iptv-org.github.io", "raw.githubusercontent.com"]);
-const IPTV_PLAYLIST_MAX_BYTES = 8 * 1024 * 1024;
-
-function validateIptvPlaylistUrl(value: string): URL {
-  let url: URL;
-  try { url = new URL(value); }
-  catch { throw new Error("Enter a valid playlist URL."); }
-  if (url.protocol !== "https:" || !IPTV_PLAYLIST_ALLOWED_HOSTS.has(url.hostname.toLowerCase()) ||
-      url.username || url.password || (url.port && url.port !== "443") ||
-      !url.pathname.toLowerCase().endsWith(".m3u")) {
-    throw new Error("Use an HTTPS M3U file from IPTV.org or raw GitHub.");
-  }
-  url.hash = "";
-  return url;
-}
-
-async function readIptvPlaylistBody(response: Response): Promise<string> {
-  const declaredLength = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declaredLength) && declaredLength > IPTV_PLAYLIST_MAX_BYTES) {
-    throw new Error("This playlist is larger than the 8 MB import limit.");
-  }
-  if (!response.body) throw new Error("The playlist response was empty.");
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      total += part.value.byteLength;
-      if (total > IPTV_PLAYLIST_MAX_BYTES) {
-        await reader.cancel().catch(() => undefined);
-        throw new Error("This playlist is larger than the 8 MB import limit.");
-      }
-      chunks.push(part.value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  const playlist = new TextDecoder().decode(bytes).replace(/^\uFEFF/, "");
-  if (!playlist.trimStart().startsWith("#EXTM3U")) throw new Error("The selected URL did not return an M3U playlist.");
-  return playlist;
-}
-
-async function fetchIptvPlaylist(value: string): Promise<{ sourceUrl: string; playlist: string }> {
-  let current = validateIptvPlaylistUrl(value);
-  for (let hop = 0; hop <= 4; hop += 1) {
-    const response = await fetch(current.toString(), {
-      method: "GET",
-      redirect: "manual",
-      headers: {
-        Accept: "audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*",
-        "User-Agent": "Kairo-IPTV-Importer/1.0",
-      },
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      if (!location) throw new Error("The playlist source returned an incomplete redirect.");
-      if (hop === 4) throw new Error("The playlist source redirected too many times.");
-      try {
-        current = validateIptvPlaylistUrl(new URL(location, current).toString());
-      } catch {
-        throw new Error("The playlist source redirected outside supported playlist hosts.");
-      }
-      continue;
-    }
-    if (!response.ok) throw new Error("The playlist source returned HTTP " + response.status + ".");
-    return { sourceUrl: current.toString(), playlist: await readIptvPlaylistBody(response) };
-  }
-  throw new Error("The playlist source redirected too many times.");
-}
-
-app.all('/api/v1/iptv/playback/*', async (c) => {
-  const response = await handleIptvPlaybackRequest(c.req.raw, c.env, c.get('requestId'));
-  return response ?? fail(c, 404, 'IPTV_PLAYBACK_ROUTE_NOT_FOUND', 'The requested IPTV playback route was not found.');
-});
-
-app.post('/api/v1/iptv/playlist', async (c) => {
-  let body: { url?: unknown };
-  try { body = await c.req.json() as { url?: unknown }; }
-  catch { return fail(c, 400, 'IPTV_INVALID_REQUEST', 'Send a playlist URL.'); }
-  if (typeof body.url !== 'string' || body.url.length > 2048) {
-    return fail(c, 400, 'IPTV_INVALID_REQUEST', 'Send a valid playlist URL.');
-  }
-  try {
-    const result = await fetchIptvPlaylist(body.url);
-    return ok(c, result, { source: new URL(result.sourceUrl).hostname });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "The playlist could not be loaded.";
-    const invalidSource = /valid playlist URL|Use an HTTPS M3U file/i.test(message);
-    const tooLarge = /8 MB import limit/i.test(message);
-    return fail(c, invalidSource ? 400 : tooLarge ? 413 : 502,
-      invalidSource ? 'IPTV_SOURCE_NOT_ALLOWED' : tooLarge ? 'IPTV_PLAYLIST_TOO_LARGE' : 'IPTV_SOURCE_UNAVAILABLE',
-      message);
-  }
-});
-
 
 registerAuthRoutes(app);
 registerYouTubeMediaRoutes(app);

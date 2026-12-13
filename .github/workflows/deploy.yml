@@ -79,11 +79,6 @@ jobs:
       - name: Install dependencies
         run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       # Migrations are additive-only, so the previous Worker keeps working against the new schema while the deploy happens.
-      - name: Configure encrypted IPTV playback sessions
-        if: env.TARGET == 'staging'
-        run: |
-          playback_secret="$(openssl rand -hex 32)"
-          printf '%s' "$playback_secret" | npx wrangler secret put IPTV_PLAYBACK_SECRET --env "$TARGET"
       - name: Apply D1 migrations
         run: npx wrangler d1 migrations apply DB --remote --env "$TARGET"
       - name: Build for the target environment
@@ -133,48 +128,3 @@ jobs:
           fi
           echo "Integrated Anime UI, health route, and Kitsu search passed at $URL/anime."
           { echo "### Integrated Anime"; echo "$URL/anime"; echo; cat anime-health.json; } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Verify integrated Live TV pages and playlist endpoint
-        if: env.TARGET == 'staging'
-        shell: bash
-        run: |
-          set -euo pipefail
-          URL="${{ vars.STAGING_URL || 'https://kairo.unpainllama.workers.dev' }}"
-
-          for page_path in /iptv /iptv/browse /iptv/search /iptv/import /iptv/channel/smoke-test /iptv/watch/smoke-test /iptv/category/News; do
-            page_code=$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' "$URL$page_path" || true)
-            if [ "$page_code" != "200" ]; then
-              echo "::error::The Live TV route $page_path did not load (HTTP $page_code)."
-              exit 1
-            fi
-          done
-
-          page_code=$(curl --silent --show-error --max-time 30 -o iptv.html -w '%{http_code}' "$URL/iptv" || true)
-          if [ "$page_code" != "200" ] || ! grep -q 'id="root"' iptv.html; then
-            echo "::error::The Live TV home page did not load at $URL/iptv (HTTP $page_code)."
-            cat iptv.html || true
-            exit 1
-          fi
-
-          script_path=$(grep -oE 'src="[^"]+\.js"' iptv.html | cut -d '"' -f2 | grep -vE '^https?://' | head -1 || true)
-          if [ -z "$script_path" ]; then
-            echo "::error::The Live TV page did not reference a local JavaScript bundle."
-            exit 1
-          fi
-          asset_url="${URL%/}/${script_path#/}"
-          script_code=$(curl --silent --show-error --max-time 30 -o iptv-app.js -w '%{http_code}' "$asset_url" || true)
-          if [ "$script_code" != "200" ] || [ ! -s iptv-app.js ]; then
-            echo "::error::The Live TV JavaScript entry bundle could not be loaded (HTTP $script_code)."
-            exit 1
-          fi
-          echo "Live TV JavaScript entry bundle loaded successfully. Route and page behavior are covered by the app test suite."
-
-          playlist_code=$(curl --silent --show-error --max-time 45 -X POST "$URL/api/v1/iptv/playlist" -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"url":"https://iptv-org.github.io/iptv/categories/kids.m3u"}' -o iptv-playlist.json -w '%{http_code}' || true)
-          if [ "$playlist_code" != "200" ] || ! jq -e '.success == true and (.data.playlist | startswith("#EXTM3U"))' iptv-playlist.json >/dev/null; then
-            echo "::error::The IPTV playlist import endpoint failed (HTTP $playlist_code)."
-            cat iptv-playlist.json || true
-            exit 1
-          fi
-
-          echo "Live TV home, browse, search, channel, watch, import pages, JavaScript bundle, and playlist endpoint passed at $URL/iptv."
-          { echo "### Live TV"; echo "$URL/iptv"; echo; echo "Verified independent routes and imported a sample playlist from IPTV.org."; } >> "$GITHUB_STEP_SUMMARY"
