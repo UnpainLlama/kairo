@@ -7,6 +7,7 @@ import { MediaGrid } from '../components/MediaCard';
 import MediaTypeFilter from '../components/MediaTypeFilter';
 import { GridSkeleton, useSentinel } from '../components/MovieCard';
 import { NotFoundPage } from './StaticPages';
+import { MyListProvider } from '../lib/useMyList';
 import '../styles-netflix.css';
 
 const CATEGORIES: Record<string, { title: string; kind: string }> = {
@@ -157,5 +158,5 @@ function BrowseContent({ category }: { category: string }) {
 
 export default function MoviesBrowsePage() {
   const { category = 'popular' } = useParams();
-  return <BrowseContent key={category} category={category} />;
+  return <MyListProvider><BrowseContent key={category} category={category} /></MyListProvider>;
 }
