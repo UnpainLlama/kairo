@@ -1,0 +1,109 @@
+import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { mediaHref, mediaYear, type MediaSummary } from '../lib/media';
+import '../styles-netflix.css';
+
+export function MediaCard({ media, variant = 'landscape', edge = null }: {
+  media: MediaSummary;
+  variant?: 'landscape' | 'poster';
+  edge?: 'first' | 'last' | null;
+}) {
+  const image = variant === 'poster' ? media.posterUrl || media.backdropUrl : media.backdropUrl || media.posterUrl;
+  const year = mediaYear(media);
+  const rating = media.voteAverage && media.voteAverage > 0 ? Math.round(media.voteAverage * 10) : null;
+  const kind = media.mediaType === 'tv' ? 'TV SHOW' : 'MOVIE';
+
+  return (
+    <article className={'nf-card ' + (variant === 'poster' ? 'nf-poster' : 'nf-landscape') + (edge ? ' is-' + edge : '')}>
+      <div className="nf-card-box">
+        <Link to={mediaHref(media)} className="nf-thumb" aria-label={'View details: ' + media.title}>
+          {image
+            ? <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+            : <span className="nf-thumb-fallback">{media.title}</span>}
+          {variant === 'landscape' && image && <span className="nf-thumb-title">{media.title}</span>}
+        </Link>
+        <div className="nf-panel">
+          <div className="nf-panel-actions">
+            <Link to={mediaHref(media)} className="nf-round solid" aria-label={'View ' + media.title + ' details'}>
+              <ChevronRight size={15} aria-hidden="true" />
+            </Link>
+            <span className="nf-box">{kind}</span>
+          </div>
+          <p className="nf-panel-title">{media.title}</p>
+          <p className="nf-panel-meta">
+            {rating !== null && <b>{rating}% rated</b>}
+            {media.adult && <span className="nf-box">18+</span>}
+            {year && <span>{year}</span>}
+            {media.originalLanguage && <span className="nf-box">{media.originalLanguage.toUpperCase()}</span>}
+          </p>
+          {media.overview && <p className="nf-panel-overview">{media.overview}</p>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function perPageFor(width: number): number {
+  return width >= 1400 ? 6 : width >= 1100 ? 5 : width >= 800 ? 4 : width >= 500 ? 3 : 2;
+}
+
+function useItemsPerPage(): number {
+  const [count, setCount] = useState(() => perPageFor(typeof window === 'undefined' ? 1400 : window.innerWidth));
+  useEffect(() => {
+    const onResize = () => setCount(perPageFor(window.innerWidth));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return count;
+}
+
+export function MediaRail({ title, items, topTen = false }: { title: string; items: MediaSummary[]; topTen?: boolean }) {
+  const headingId = useId();
+  const per = useItemsPerPage();
+  const [page, setPage] = useState(0);
+  const [moved, setMoved] = useState(false);
+  useEffect(() => setPage(0), [per, items.length]);
+  if (!items.length) return null;
+
+  const pages = Math.max(1, Math.ceil(items.length / per));
+  const offset = Math.min(page * per, Math.max(0, items.length - per));
+  const go = (direction: -1 | 1) => { setMoved(true); setPage(current => (current + direction + pages) % pages); };
+
+  return (
+    <section className="nf-row" aria-labelledby={headingId}>
+      <div className="nf-row-head">
+        <h2 id={headingId} className="nf-row-title">{title}</h2>
+        {pages > 1 && <div className="nf-pager" aria-hidden="true">{Array.from({ length: pages }, (_, index) => <i key={index} className={index === page ? 'on' : ''} />)}</div>}
+      </div>
+      <div className="nf-slider" style={{ '--nf-ipp': per } as CSSProperties}>
+        {pages > 1 && moved && <button type="button" className="nf-handle prev" onClick={() => go(-1)} aria-label={'Previous titles in ' + title}><ChevronLeft size={34} aria-hidden="true" /></button>}
+        <div className="nf-track" style={{ '--nf-x': -offset * (100 / per) + '%' } as CSSProperties} role="list">
+          {items.map((media, index) => {
+            const slot = index - offset;
+            const edge = slot === 0 ? 'first' : slot === per - 1 ? 'last' : null;
+            return (
+              <div role="listitem" className={'nf-cell' + (topTen ? ' nf-ten' : '')} key={media.mediaType + ':' + media.providerId + ':' + media.externalId}>
+                {topTen && <span className="nf-rank" aria-hidden="true">{index + 1}</span>}
+                <MediaCard media={media} variant={topTen ? 'poster' : 'landscape'} edge={edge} />
+              </div>
+            );
+          })}
+        </div>
+        {pages > 1 && <button type="button" className="nf-handle next" onClick={() => go(1)} aria-label={'Next titles in ' + title}><ChevronRight size={34} aria-hidden="true" /></button>}
+      </div>
+    </section>
+  );
+}
+
+export function MediaGrid({ items }: { items: MediaSummary[] }) {
+  return (
+    <div className="nf-grid" role="list">
+      {items.map(media => (
+        <div role="listitem" className="nf-gcell" key={media.mediaType + ':' + media.providerId + ':' + media.externalId}>
+          <MediaCard media={media} />
+        </div>
+      ))}
+    </div>
+  );
+}
