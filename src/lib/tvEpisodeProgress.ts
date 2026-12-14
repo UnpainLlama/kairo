@@ -261,7 +261,11 @@ export async function loadTvEpisodeProgress(
   for (const entry of local) {
     const key = entryKey(entry);
     const saved = merged.get(key);
-    if (!saved || entry.watchProgress.updatedAt > saved.watchProgress.updatedAt) {
+    const localWins = !saved ||
+      entry.watchProgress.updatedAt > saved.watchProgress.updatedAt ||
+      (entry.watchProgress.updatedAt === saved.watchProgress.updatedAt &&
+        entry.hiddenFromContinue && !saved.hiddenFromContinue);
+    if (localWins) {
       merged.set(key, entry);
       try { await pushTvEpisodeProgress(entry, signal); } catch {
         if (signal.aborted) return [];
@@ -299,7 +303,10 @@ export async function loadTvEpisodeProgressForEpisode(
     const payload = await response.json().catch(() => null);
     if (!response.ok || !payload?.success || !Array.isArray(payload?.data?.items)) return local;
     const remote = normalizeRemote(payload.data.items[0]);
-    if (local && (!remote || local.watchProgress.updatedAt > remote.watchProgress.updatedAt)) {
+    if (local && (!remote ||
+      local.watchProgress.updatedAt > remote.watchProgress.updatedAt ||
+      (local.watchProgress.updatedAt === remote.watchProgress.updatedAt &&
+        local.hiddenFromContinue && !remote.hiddenFromContinue))) {
       try { await pushTvEpisodeProgress(local, signal); } catch { /* keep the newer local event */ }
       return local;
     }
