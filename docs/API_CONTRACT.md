@@ -21,6 +21,7 @@ All root API endpoints are same-origin under `/api`. JSON responses use the stan
 | POST | `/api/v1/movies/ingest/:externalId` | Admin-only Movie detail ingestion |
 | GET/POST/DELETE | `/api/v1/me/movies/library` | Account-scoped Movies list |
 | GET/POST/DELETE | `/api/v1/me/movies/progress` | Account-scoped Movie playback progress |
+| GET/POST/DELETE | `/api/v1/me/tv/progress` | Account-scoped TV episode playback progress (show, season and episode identity) |
 | GET/POST | `/api/v1/youtube/*` | YouTube discovery and connected feed endpoints (when enabled) |
 
 Authentication routes are registered by `worker/auth/routes.ts`; YouTube routes are registered by `worker/youtube`. Refer to those route modules for exact method, payload and validation contracts.
@@ -40,5 +41,6 @@ The destination is the dedicated Worker configured as `ANIME_SERVICE` in the roo
 - Use parameterized SQL for all D1 queries.
 - Do not return provider credentials, tokens, stack traces or internal configuration.
 - Account-owned data must be scoped to the authenticated server-side session.
-- Movie playback is an iframe integration with CineSrc; the root Worker does not resolve or proxy Movie streams.
+- Movie and TV episode playback use CineSrc iframes; the root Worker does not resolve or proxy media streams.
+- TV progress is stored separately from movie progress and keyed by show, season and episode.
 - Anime playback is owned and validated by the Anime Worker.
