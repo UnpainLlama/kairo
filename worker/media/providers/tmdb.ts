@@ -423,7 +423,7 @@ export function createTmdbMediaProvider(
       return mapGenres(raw.genres, mediaType);
     },
     async seasonByNumber(externalId: string, seasonNumber: number, signal: AbortSignal): Promise<MediaSeasonDetail> {
-      if (!/^\\d{1,12}$/.test(externalId) || positiveInt(externalId) === null ||
+      if (!/^\d{1,12}$/.test(externalId) || positiveInt(externalId) === null ||
           !Number.isInteger(seasonNumber) || seasonNumber < 0 || seasonNumber > 999) {
         throw new ProviderError('not_found', 'TMDB show or season identifier is invalid.');
       }
@@ -446,7 +446,7 @@ export function createTmdbMediaProvider(
     },
 
     async episodeByNumber(externalId: string, seasonNumber: number, episodeNumber: number, signal: AbortSignal): Promise<MediaEpisode> {
-      if (!/^\\d{1,12}$/.test(externalId) || positiveInt(externalId) === null ||
+      if (!/^\d{1,12}$/.test(externalId) || positiveInt(externalId) === null ||
           !Number.isInteger(seasonNumber) || seasonNumber < 0 || seasonNumber > 999 ||
           !Number.isInteger(episodeNumber) || episodeNumber < 0 || episodeNumber > 9999) {
         throw new ProviderError('not_found', 'TMDB show, season or episode identifier is invalid.');
