@@ -141,6 +141,39 @@ describe('TMDB shared media provider', () => {
     expect(result.items[0]?.mediaType).toBe('tv');
   });
 
+  it('prioritizes title matches and preserves provider relevance when searching all media', async () => {
+    const movieResults = [
+      { ...movieFixture, id: 501, title: 'The SpongeBob Movie', original_title: 'The SpongeBob Movie', popularity: 200 },
+      { ...movieFixture, id: 502, title: 'The SpongeBob Movie: Sponge on the Run', original_title: 'The SpongeBob Movie: Sponge on the Run', popularity: 150 },
+    ];
+    const tvResults = [
+      { ...tvFixture, id: 503, name: 'SpongeBob SquarePants', original_name: 'SpongeBob SquarePants', popularity: 1 },
+      { ...tvFixture, id: 504, name: 'The Patrick Star Show', original_name: 'The Patrick Star Show', popularity: 100 },
+    ];
+    const requested: string[] = [];
+    const provider = createTmdbMediaProvider(async url => {
+      const path = new URL(url).pathname;
+      requested.push(path);
+      const isTv = path === '/3/search/tv';
+      return json({
+        page: 1,
+        total_pages: 1,
+        total_results: 2,
+        results: isTv ? tvResults : movieResults,
+      });
+    }, 'read-token');
+
+    const result = await provider.search({ type: 'all', query: 'SpongeBob', page: 1 }, signal);
+    expect(requested).toContain('/3/search/movie');
+    expect(requested).toContain('/3/search/tv');
+    expect(result.items.map(item => item.title)).toEqual([
+      'SpongeBob SquarePants',
+      'The SpongeBob Movie',
+      'The SpongeBob Movie: Sponge on the Run',
+      'The Patrick Star Show',
+    ]);
+  });
+
   it('maps TV detail, seasons count, episode runtime, credits and genres', async () => {
     let requested = '';
     const provider = createTmdbMediaProvider(async url => {
