@@ -267,7 +267,7 @@ app.get('/api/v1/media/discover', async (c) => {
     year = parsedYear;
   }
   if (page === null) return fail(c, 400, 'VALIDATION_ERROR', 'page must be 1–500.');
-  const genreIds = (c.req.query('genres') ?? '').split(',').map(value => value.trim()).filter(value => /^\\d{1,8}$/.test(value)).slice(0, 10);
+  const genreIds = (c.req.query('genres') ?? '').split(',').map(value => value.trim()).filter(value => /^\d{1,8}$/.test(value)).slice(0, 10);
   const language = c.req.query('language');
   if (language && !/^[a-z]{2,3}$/.test(language)) return fail(c, 400, 'VALIDATION_ERROR', 'language must be a 2–3 character ISO language code.');
   const query: MediaDiscoverQuery = {
