@@ -60,8 +60,8 @@ function GenreMenu({ genres, activeId }: { genres: MediaGenre[]; activeId: strin
 function BrowseContent({ category }: { category: string }) {
   const [params] = useSearchParams();
   const selectedType = readType(params.get('type'));
-  const genreMatch = category.match(/^genre-(movie|tv)-(\\d{1,8})$/);
-  const legacyGenre = category.match(/^genre-(\\d{1,8})$/);
+  const genreMatch = category.match(/^genre-(movie|tv)-(\d{1,8})$/);
+  const legacyGenre = category.match(/^genre-(\d{1,8})$/);
   const genreId = genreMatch?.[2] ?? legacyGenre?.[1] ?? null;
   const genreType: MediaType | null = genreMatch ? genreMatch[1] as MediaType : legacyGenre ? 'movie' : null;
   const invalidGenre = category.startsWith('genre-') && !genreId;
