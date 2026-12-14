@@ -19,7 +19,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [mediaResult, setMovieResult] = useState<MediaSuggestionState | null>(null);
+  const [mediaResult, setMediaResult] = useState<MediaSuggestionState | null>(null);
   const [recentYouTubeQueries, setRecentYouTubeQueries] = useState<string[]>([]);
   const query = text.trim();
   const maxLength = isYouTube ? 80 : 120;
@@ -48,7 +48,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
 
   useEffect(() => {
     if (isYouTube || query.length < 2 || !open || location.pathname === '/movies/search') {
-      setMovieResult(null);
+      setMediaResult(null);
       return;
     }
     const controller = new AbortController();
