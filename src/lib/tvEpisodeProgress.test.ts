@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createTvEpisodeProgressEntry,
+  hideTvEpisodeProgressFromContinue,
   readTvEpisodeProgress,
   removeTvEpisodeProgress,
   writeTvEpisodeProgress,
@@ -113,6 +114,18 @@ describe('TV episode playback progress', () => {
     }];
     localStorage.setItem('kairo-tv-episode-progress:v1:guest', JSON.stringify(raw));
     expect(readTvEpisodeProgress(null)).toEqual([]);
+  });
+
+  it('hides an episode from Continue Watching without deleting its resume position', () => {
+    const entry = createTvEpisodeProgressEntry(show, episode(1, 3, 'And the Bag\'s in the River'), {
+      currentTime: 840, duration: 2700, completed: false, updatedAt: 4000,
+    });
+    writeTvEpisodeProgress('account-a', entry);
+    hideTvEpisodeProgressFromContinue('account-a', '1396', 1, 3);
+
+    const saved = readTvEpisodeProgress('account-a')[0];
+    expect(saved?.hiddenFromContinue).toBe(true);
+    expect(saved?.watchProgress).toMatchObject({ currentTime: 840, duration: 2700, completed: false });
   });
 
   it('does not throw when browser storage is unavailable', () => {
