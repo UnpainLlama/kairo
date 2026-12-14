@@ -26,6 +26,32 @@ export type MediaPage = {
   totalResults: number;
 };
 
+export type MediaCredit = {
+  externalPersonId: string | null;
+  name: string;
+  department: string | null;
+  job: string | null;
+  character: string | null;
+  profileUrl: string | null;
+  order: number;
+};
+
+export type MediaDetail = MediaSummary & {
+  tagline: string;
+  runtimeMinutes: number | null;
+  episodeRuntimeMinutes: number | null;
+  status: string | null;
+  homepageUrl: string | null;
+  imdbId: string | null;
+  numberOfSeasons: number | null;
+  numberOfEpisodes: number | null;
+  genres: MediaGenre[];
+  productionCountries: { code: string; name: string }[];
+  spokenLanguages: { code: string; name: string; englishName: string | null }[];
+  cast: MediaCredit[];
+  crew: MediaCredit[];
+};
+
 export type MediaGenre = {
   mediaType: MediaType;
   externalId: string;
