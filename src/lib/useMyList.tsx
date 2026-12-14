@@ -54,6 +54,8 @@ export function MyListProvider({ children }: { children: ReactNode }) {
       window.addEventListener('kairo:movie-library-change', onChange);
       return () => { active = false; window.removeEventListener('kairo:movie-library-change', onChange); };
     }
+    const onChange = () => { if (active) setSaved(fromLocal()); };
+    window.addEventListener('kairo:movie-library-change', onChange);
     fetch('/api/v1/me/movies/library', { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' })
       .then(async response => {
         const payload = await response.json().catch(() => null);
@@ -67,7 +69,7 @@ export function MyListProvider({ children }: { children: ReactNode }) {
         setReady(true);
       })
       .catch(caught => { if (active) { setError(caught instanceof Error ? caught.message : 'Could not load your list.'); setReady(false); } });
-    return () => { active = false; };
+    return () => { active = false; window.removeEventListener('kairo:movie-library-change', onChange); };
   }, [accountId, resolved, accountError, reload]);
 
   const get = useCallback((movie: Pick<MovieSummary, 'providerId' | 'externalId'>) => saved.get(key(movie)) ?? NONE, [saved]);
