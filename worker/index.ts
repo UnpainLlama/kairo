@@ -341,7 +341,6 @@ app.get('/api/v1/media/tv/:externalId/season/:seasonNumber', async (c) => {
   if (!/^\d{1,12}$/.test(externalId) || seasonNumber === null) {
     return fail(c, 400, 'VALIDATION_ERROR', 'A valid TV show ID and season number are required.');
   }
-  }
   try {
     const result = await mediaCatalog(c).seasonByNumber(externalId, seasonNumber ?? 0);
     return ok(c, result.data, { provider: 'tmdb', cache: result.cache, mediaType: 'tv' });
