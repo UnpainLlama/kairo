@@ -227,6 +227,8 @@ export default function MoviesTvWatchPage() {
         title={show.title + ' — ' + episode.name}
         onProgress={saveProgress}
         onEpisodeChange={onEpisodeChange}
+        failureLabel="episode"
+        backLabel="Back to episode details"
         onBack={back}
       />
     </>
