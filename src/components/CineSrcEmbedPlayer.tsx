@@ -108,13 +108,15 @@ export default function CineSrcEmbedPlayer({ embedUrl, title, onBack, onProgress
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flushProgress();
     };
+    const onPageHide = () => flushProgress();
     window.addEventListener('message', onMessage);
     window.addEventListener('keydown', onKey);
-    window.addEventListener('pagehide', () => flushProgress());
+    window.addEventListener('pagehide', onPageHide);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.removeEventListener('message', onMessage);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       flushProgress();
     };
