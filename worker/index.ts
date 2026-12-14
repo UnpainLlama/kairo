@@ -628,6 +628,7 @@ app.post('/api/v1/me/movies/progress', async (c) => {
   const currentTime = Number(value.currentTime);
   const duration = Number(value.duration);
   const completed = value.completed === true;
+  const hiddenFromContinue = value.hiddenFromContinue === true;
   const updatedAt = value.updatedAt === undefined ? Date.now() : Number(value.updatedAt);
   if (
     providerId !== 'tmdb' || !/^\d{1,12}$/.test(externalId) ||
@@ -635,6 +636,7 @@ app.post('/api/v1/me/movies/progress', async (c) => {
     !Number.isFinite(duration) || duration <= 0 || duration > 108000 ||
     currentTime > duration + 30 ||
     (value.completed !== undefined && typeof value.completed !== 'boolean') ||
+    (value.hiddenFromContinue !== undefined && typeof value.hiddenFromContinue !== 'boolean') ||
     !Number.isSafeInteger(updatedAt) || updatedAt <= 0 || updatedAt > Date.now() + 30000
   ) {
     return fail(c, 400, 'VALIDATION_ERROR', 'The movie playback progress is invalid.');
@@ -716,6 +718,7 @@ app.get('/api/v1/me/tv/progress', async (c) => {
 
   const columns = `SELECT provider_id AS providerId, show_external_id AS showId,
     season_number AS seasonNumber, episode_number AS episodeNumber,
+    hidden_from_continue AS hiddenFromContinue,
     show_title AS showTitle, season_name AS seasonName,
     episode_title AS episodeTitle, poster_url AS posterUrl, still_url AS stillUrl,
     progress_seconds AS currentTime, duration_seconds AS duration,
@@ -794,15 +797,16 @@ app.post('/api/v1/me/tv/progress', async (c) => {
     await c.env.DB.prepare(`
       INSERT INTO user_tv_episode_watch_progress
         (user_id, provider_id, show_external_id, season_number, episode_number,
-         show_title, season_name, episode_title, poster_url, still_url,
+         show_title, season_name, episode_title, poster_url, still_url, hidden_from_continue,
          progress_seconds, duration_seconds, completed, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id, provider_id, show_external_id, season_number, episode_number) DO UPDATE SET
         show_title=excluded.show_title,
         season_name=excluded.season_name,
         episode_title=excluded.episode_title,
         poster_url=excluded.poster_url,
         still_url=excluded.still_url,
+        hidden_from_continue=excluded.hidden_from_continue,
         progress_seconds=excluded.progress_seconds,
         duration_seconds=excluded.duration_seconds,
         completed=excluded.completed,
@@ -810,7 +814,7 @@ app.post('/api/v1/me/tv/progress', async (c) => {
       WHERE excluded.updated_at >= user_tv_episode_watch_progress.updated_at
     `).bind(
       user.id, providerId, showId, seasonNumber, episodeNumber,
-      showTitle, seasonName, episodeTitle, posterUrl, stillUrl,
+      showTitle, seasonName, episodeTitle, posterUrl, stillUrl, hiddenFromContinue ? 1 : 0,
       position, duration, completed ? 1 : 0, updatedAt,
     ).run();
     return ok(c, {
@@ -820,6 +824,35 @@ app.post('/api/v1/me/tv/progress', async (c) => {
   } catch (error) {
     logError(c, 'tv_episode_progress_write_failed', error);
     return fail(c, 503, 'TV_PROGRESS_UNAVAILABLE', 'Could not save TV episode playback progress.');
+  }
+});
+
+
+app.post('/api/v1/me/tv/progress/:showId/:seasonNumber/:episodeNumber/dismiss', async (c) => {
+  const origin = c.req.header('Origin');
+  if (origin && origin !== new URL(c.req.url).origin) {
+    return fail(c, 403, 'ORIGIN_FORBIDDEN', 'This request origin is not allowed.');
+  }
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to update TV Continue Watching.');
+  const showId = c.req.param('showId').trim();
+  const seasonNumber = boundedInt(c.req.param('seasonNumber'), -1, 0, 999);
+  const episodeNumber = boundedInt(c.req.param('episodeNumber'), -1, 0, 9999);
+  if (!/^\\d{1,12}$/.test(showId) || seasonNumber === null || seasonNumber < 0 ||
+      episodeNumber === null || episodeNumber < 0) {
+    return fail(c, 400, 'VALIDATION_ERROR', 'The TV episode identifier is invalid.');
+  }
+  try {
+    await c.env.DB.prepare(\`
+      UPDATE user_tv_episode_watch_progress
+      SET hidden_from_continue = 1
+      WHERE user_id = ? AND provider_id = ? AND show_external_id = ?
+        AND season_number = ? AND episode_number = ?
+    \`).bind(user.id, 'tmdb', showId, seasonNumber, episodeNumber).run();
+    return ok(c, { hidden: true, showId, seasonNumber, episodeNumber });
+  } catch (error) {
+    logError(c, 'tv_episode_progress_dismiss_failed', error);
+    return fail(c, 503, 'TV_PROGRESS_UNAVAILABLE', 'Could not hide this episode from Continue Watching.');
   }
 });
 
