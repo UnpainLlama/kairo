@@ -33,7 +33,7 @@ function boundedPage(value: number): number {
 function nonNegativeInt(value: unknown): number | null {
   const n = typeof value === 'number'
     ? value
-    : (typeof value === 'string' && /^\\d+$/.test(value) ? Number(value) : NaN);
+    : (typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN);
   return Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
 
