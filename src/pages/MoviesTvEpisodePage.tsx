@@ -20,8 +20,8 @@ export default function MoviesTvEpisodePage() {
   } = useParams();
   const seasonNumber = Number(rawSeasonNumber);
   const episodeNumber = Number(rawEpisodeNumber);
-  const validNumbers = /^\\d{1,3}$/.test(rawSeasonNumber) &&
-    /^\\d{1,4}$/.test(rawEpisodeNumber) &&
+  const validNumbers = /^\d{1,3}$/.test(rawSeasonNumber) &&
+    /^\d{1,4}$/.test(rawEpisodeNumber) &&
     Number.isInteger(seasonNumber) && seasonNumber >= 0 &&
     Number.isInteger(episodeNumber) && episodeNumber >= 0;
 
