@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAccountScope } from '../hooks/useAccountScope';
 import { apiGet } from '../lib/api';
 import { readMovieLibrary, removeMovieFromLibrary } from '../lib/movieLibraryStorage';
-import { readMovieProgress, removeMovieProgress, writeMovieProgress } from '../lib/movieProgressStorage';
+import { readMovieProgress, writeMovieProgress } from '../lib/movieProgressStorage';
 import type { MovieDetail, MovieProgressEntry, MovieSummary, MovieWatchProgress } from '../lib/movies';
 import { MyListProvider, useMyList } from '../lib/useMyList';
 import { GridSkeleton, MovieGrid } from '../components/MovieCard';
@@ -179,28 +179,17 @@ function LibraryContent() {
     setLoadError('');
     try {
       if (accountId) {
-        const [libraryResponse, progressResponse] = await Promise.all([
-          fetch('/api/v1/me/movies/library/tmdb/' + encodeURIComponent(movie.externalId), {
-            method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json' },
-          }),
-          fetch('/api/v1/me/movies/progress/tmdb/' + encodeURIComponent(movie.externalId), {
-            method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json' },
-          }),
-        ]);
-        const [libraryPayload, progressPayload] = await Promise.all([
-          libraryResponse.json().catch(() => null),
-          progressResponse.json().catch(() => null),
-        ]);
+        const libraryResponse = await fetch('/api/v1/me/movies/library/tmdb/' + encodeURIComponent(movie.externalId), {
+          method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json' },
+        });
+        const libraryPayload = await libraryResponse.json().catch(() => null);
         if (!libraryResponse.ok || !libraryPayload?.success) {
           throw new Error(libraryPayload?.error?.message ?? 'Could not remove this movie from your list.');
         }
-        if (!progressResponse.ok || !progressPayload?.success) {
-          throw new Error(progressPayload?.error?.message ?? 'Could not remove this movie’s playback progress.');
-        }
       }
+      // Removing a title from My List must not erase its independent playback history.
       removeMovieFromLibrary(accountId, movie.providerId, movie.externalId);
-      removeMovieProgress(accountId, movie.providerId, movie.externalId);
-      setMovies(current => current.filter(item => identity(item) !== identity(movie)));
+      setMovies(current => current.filter(item => identity(item) !== identity(movie) || Boolean(item.watchProgress)));
     } catch (caught) {
       setLoadError(caught instanceof Error ? caught.message : 'Could not remove this movie.');
     }
