@@ -36,6 +36,36 @@ export type MediaCredit = {
   order: number;
 };
 
+export type MediaSeasonSummary = {
+  seasonNumber: number;
+  name: string;
+  overview: string;
+  airDate: string | null;
+  posterUrl: string | null;
+  episodeCount: number;
+};
+
+export type MediaEpisode = {
+  id: string;
+  episodeNumber: number;
+  seasonNumber: number;
+  name: string;
+  overview: string;
+  airDate: string | null;
+  runtimeMinutes: number | null;
+  stillUrl: string | null;
+  voteAverage: number | null;
+  voteCount: number;
+  productionCode: string | null;
+  guestStars: MediaCredit[];
+  crew: MediaCredit[];
+};
+
+export type MediaSeasonDetail = MediaSeasonSummary & {
+  showId: string;
+  episodes: MediaEpisode[];
+};
+
 export type MediaDetail = MediaSummary & {
   tagline: string;
   runtimeMinutes: number | null;
@@ -45,6 +75,7 @@ export type MediaDetail = MediaSummary & {
   imdbId: string | null;
   numberOfSeasons: number | null;
   numberOfEpisodes: number | null;
+  seasons: MediaSeasonSummary[];
   genres: MediaGenre[];
   productionCountries: { code: string; name: string }[];
   spokenLanguages: { code: string; name: string; englishName: string | null }[];
