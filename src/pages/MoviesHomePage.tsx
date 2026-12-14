@@ -105,7 +105,7 @@ function GenreRow({ genre }: { genre: MediaGenre }) {
     <div ref={holder}>
       {items === null
         ? <RowSkeleton title={genre.name + ' ' + typeLabel} />
-        : <MediaRail title={genre.name + ' ' + typeLabel} items={items} />}
+        : <MediaRail title={genre.name + ' ' + typeLabel} items={items} to={'/movies/browse/genre-' + genre.mediaType + '-' + genre.externalId} />}
     </div>
   );
 }
@@ -197,6 +197,7 @@ function HomeContent() {
   const disabled = error?.code === 'MOVIES_DISABLED';
   const typeLabel = type === 'tv' ? 'TV Shows' : type === 'movie' ? 'Movies' : 'Titles';
   const nowPlayingLabel = type === 'tv' ? 'Currently Airing' : type === 'movie' ? 'New Releases' : 'New Releases & Airing';
+  const browseHref = (category: string) => '/movies/browse/' + category + (type === 'all' ? '' : '?type=' + type);
   const topTenLabel = type === 'tv' ? 'Top 10 TV Shows This Week' : type === 'movie' ? 'Top 10 Movies This Week' : 'Top 10 This Week';
 
   return (
@@ -220,12 +221,12 @@ function HomeContent() {
         {loading && [topTenLabel, 'Popular ' + typeLabel, 'Top Rated ' + typeLabel].map(label => <RowSkeleton key={label} title={label} />)}
         {!loading && (
           <>
-            <MediaRail title={topTenLabel} items={data.trending.slice(0, 10)} topTen />
-            <MediaRail title={'Popular ' + typeLabel} items={data.popular} />
-            <MediaRail title={'Trending ' + typeLabel} items={data.trending.slice(10)} />
-            <MediaRail title={'Top Rated ' + typeLabel} items={data.topRated} />
-            <MediaRail title={nowPlayingLabel} items={data.nowPlaying} />
-            <MediaRail title="Coming Soon" items={data.upcoming} />
+            <MediaRail title={topTenLabel} items={data.trending.slice(0, 10)} to={browseHref("trending")} topTen />
+            <MediaRail title={'Popular ' + typeLabel} items={data.popular} to={browseHref('popular')} />
+            <MediaRail title={'Trending ' + typeLabel} items={data.trending.slice(10)} to={browseHref('trending')} />
+            <MediaRail title={'Top Rated ' + typeLabel} items={data.topRated} to={browseHref('top-rated')} />
+            <MediaRail title={nowPlayingLabel} items={data.nowPlaying} to={browseHref(type === 'tv' ? 'on-the-air' : 'now-playing')} />
+            <MediaRail title="Coming Soon" items={data.upcoming} to={browseHref("upcoming")} />
             {data.genres.slice(0, GENRE_ROWS).map(genre => <GenreRow key={genre.mediaType + ':' + genre.externalId} genre={genre} />)}
           </>
         )}
