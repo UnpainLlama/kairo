@@ -29,9 +29,9 @@ export default function MoviesTvWatchPage() {
   const { accountId, resolved: accountResolved, error: accountError, retry: retryAccount } = useAccountScope();
   const seasonNumber = Number(rawSeasonNumber);
   const episodeNumber = Number(rawEpisodeNumber);
-  const validNumbers = /^\\d{1,3}$/.test(rawSeasonNumber) &&
-    /^\\d{1,4}$/.test(rawEpisodeNumber) &&
-    /^\\d{1,12}$/.test(externalId) &&
+  const validNumbers = /^\d{1,3}$/.test(rawSeasonNumber) &&
+    /^\d{1,4}$/.test(rawEpisodeNumber) &&
+    /^\d{1,12}$/.test(externalId) &&
     Number.isInteger(seasonNumber) && seasonNumber >= 0 &&
     Number.isInteger(episodeNumber) && episodeNumber >= 0;
 
