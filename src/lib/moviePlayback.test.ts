@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cinesrcMovieEmbedUrl } from './moviePlayback';
+import { cinesrcMovieEmbedUrl, cinesrcTvEpisodeEmbedUrl } from './moviePlayback';
 
 describe('cinesrcMovieEmbedUrl', () => {
   it('builds the documented movie URL from a TMDB id', () => {
