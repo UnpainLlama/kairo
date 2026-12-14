@@ -338,12 +338,9 @@ app.get('/api/v1/media/tv/:externalId/season/:seasonNumber', async (c) => {
   if (!moviesProviderEnabled(c)) return fail(c, 503, 'MOVIES_DISABLED', 'Movies metadata is not enabled or its provider terms have not been approved.');
   const externalId = c.req.param('externalId');
   const seasonNumber = boundedInt(c.req.param('seasonNumber'), 0, 0, 999);
-  if (!/^\d{1,12}$/.test(externalId) || !seasonNumber) {
-    if (seasonNumber === 0 && /^\d{1,12}$/.test(externalId)) {
-      // Season zero is the valid Specials season.
-    } else {
-      return fail(c, 400, 'VALIDATION_ERROR', 'A valid TV show ID and season number are required.');
-    }
+  if (!/^\d{1,12}$/.test(externalId) || seasonNumber === null) {
+    return fail(c, 400, 'VALIDATION_ERROR', 'A valid TV show ID and season number are required.');
+  }
   }
   try {
     const result = await mediaCatalog(c).seasonByNumber(externalId, seasonNumber ?? 0);
