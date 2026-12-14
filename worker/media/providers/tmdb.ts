@@ -4,6 +4,9 @@ import type {
   MediaCatalogProvider,
   MediaCredit,
   MediaDetail,
+  MediaEpisode,
+  MediaSeasonDetail,
+  MediaSeasonSummary,
   MediaDiscoverQuery,
   MediaGenre,
   MediaPage,
@@ -25,6 +28,13 @@ function positiveInt(value: unknown): number | null {
 
 function boundedPage(value: number): number {
   return Number.isFinite(value) ? Math.min(500, Math.max(1, Math.floor(value))) : 1;
+}
+
+function nonNegativeInt(value: unknown): number | null {
+  const n = typeof value === 'number'
+    ? value
+    : (typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN);
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
 
 function isoDate(value: unknown): string | null {
@@ -100,6 +110,55 @@ function mapCredit(raw: unknown, kind: 'cast' | 'crew'): MediaCredit | null {
     character: kind === 'cast' ? asString(raw.character) : null,
     profileUrl: imageUrl(raw.profile_path, 'w500'),
     order: order === null ? 0 : Math.floor(order),
+  };
+}
+
+function mapSeasonSummary(raw: unknown): MediaSeasonSummary | null {
+  if (!isObject(raw)) return null;
+  const seasonNumber = nonNegativeInt(raw.season_number);
+  const name = asString(raw.name);
+  if (seasonNumber === null || !name) return null;
+  return {
+    seasonNumber,
+    name,
+    overview: asString(raw.overview) ?? '',
+    airDate: isoDate(raw.air_date),
+    posterUrl: imageUrl(raw.poster_path, 'w500'),
+    episodeCount: nonNegativeInt(raw.episode_count) ?? 0,
+  };
+}
+
+function mapEpisode(raw: unknown): MediaEpisode {
+  if (!isObject(raw)) throw new ProviderError('invalid_response', 'TMDB returned an unexpected episode record.');
+  const id = positiveInt(raw.id);
+  const episodeNumber = nonNegativeInt(raw.episode_number);
+  const seasonNumber = nonNegativeInt(raw.season_number);
+  const name = asString(raw.name);
+  if (id === null || episodeNumber === null || seasonNumber === null || !name) {
+    throw new ProviderError('invalid_response', 'TMDB episode is missing a valid ID, number or title.');
+  }
+  const guestStars = Array.isArray(raw.guest_stars) ? raw.guest_stars : [];
+  const crew = Array.isArray(raw.crew) ? raw.crew : [];
+  return {
+    id: String(id),
+    episodeNumber,
+    seasonNumber,
+    name,
+    overview: asString(raw.overview) ?? '',
+    airDate: isoDate(raw.air_date),
+    runtimeMinutes: positiveInt(raw.runtime),
+    stillUrl: imageUrl(raw.still_path, 'w780'),
+    voteAverage: finiteNumber(raw.vote_average, 0, 10),
+    voteCount: positiveInt(raw.vote_count) ?? 0,
+    productionCode: asString(raw.production_code),
+    guestStars: guestStars.slice(0, 30).flatMap(item => {
+      const credit = mapCredit(item, 'cast');
+      return credit ? [credit] : [];
+    }),
+    crew: crew.slice(0, 30).flatMap(item => {
+      const credit = mapCredit(item, 'crew');
+      return credit ? [credit] : [];
+    }),
   };
 }
 
@@ -365,6 +424,11 @@ export function createTmdbMediaProvider(
       const imdb = asString(external.imdb_id) ?? asString(raw.imdb_id);
       const episodeRuntime = Array.isArray(raw.episode_run_time)
         ? positiveInt(raw.episode_run_time.find(value => positiveInt(value) !== null)) : null;
+      const seasonsRaw = Array.isArray(raw.seasons) ? raw.seasons : [];
+      const seasons = seasonsRaw.flatMap(item => {
+        const season = mapSeasonSummary(item);
+        return season ? [season] : [];
+      }).sort((a, b) => a.seasonNumber - b.seasonNumber);
       return {
         ...summary,
         tagline: asString(raw.tagline) ?? '',
@@ -375,6 +439,7 @@ export function createTmdbMediaProvider(
         imdbId: imdb && /^tt\d+$/.test(imdb) ? imdb : null,
         numberOfSeasons: positiveInt(raw.number_of_seasons),
         numberOfEpisodes: positiveInt(raw.number_of_episodes),
+        seasons,
         genres: mapGenres(raw.genres, mediaType),
         productionCountries: mapCountries(raw.production_countries),
         spokenLanguages: mapLanguages(raw.spoken_languages),
@@ -395,6 +460,42 @@ export function createTmdbMediaProvider(
       const raw = await get(`/genre/${mediaType}/list`, params, signal);
       if (!isObject(raw)) throw new ProviderError('invalid_response', 'TMDB returned an unexpected genre list.');
       return mapGenres(raw.genres, mediaType);
+    },
+    async seasonByNumber(externalId: string, seasonNumber: number, signal: AbortSignal): Promise<MediaSeasonDetail> {
+      if (!/^\d{1,12}$/.test(externalId) || positiveInt(externalId) === null ||
+          !Number.isInteger(seasonNumber) || seasonNumber < 0 || seasonNumber > 999) {
+        throw new ProviderError('not_found', 'TMDB show or season identifier is invalid.');
+      }
+      const raw = await get(`/tv/${externalId}/season/${seasonNumber}`, {}, signal);
+      if (!isObject(raw)) throw new ProviderError('invalid_response', 'TMDB returned an unexpected season detail shape.');
+      const season = mapSeasonSummary(raw);
+      if (!season || season.seasonNumber !== seasonNumber) {
+        throw new ProviderError('not_found', 'TMDB has no matching TV season.');
+      }
+      const episodesRaw = Array.isArray(raw.episodes) ? raw.episodes : [];
+      const episodes = episodesRaw.flatMap(item => {
+        try {
+          const episode = mapEpisode(item);
+          return episode.seasonNumber === seasonNumber ? [episode] : [];
+        } catch {
+          return [];
+        }
+      }).sort((a, b) => a.episodeNumber - b.episodeNumber);
+      return { ...season, showId: externalId, episodes };
+    },
+
+    async episodeByNumber(externalId: string, seasonNumber: number, episodeNumber: number, signal: AbortSignal): Promise<MediaEpisode> {
+      if (!/^\d{1,12}$/.test(externalId) || positiveInt(externalId) === null ||
+          !Number.isInteger(seasonNumber) || seasonNumber < 0 || seasonNumber > 999 ||
+          !Number.isInteger(episodeNumber) || episodeNumber < 0 || episodeNumber > 9999) {
+        throw new ProviderError('not_found', 'TMDB show, season or episode identifier is invalid.');
+      }
+      const raw = await get(`/tv/${externalId}/season/${seasonNumber}/episode/${episodeNumber}`, {}, signal);
+      const episode = mapEpisode(raw);
+      if (episode.seasonNumber !== seasonNumber || episode.episodeNumber !== episodeNumber) {
+        throw new ProviderError('not_found', 'TMDB has no matching TV episode.');
+      }
+      return episode;
     },
   };
 }

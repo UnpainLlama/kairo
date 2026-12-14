@@ -251,3 +251,53 @@
 .nf-media-filter{align-items:center}
 .nf-media-filter button{white-space:nowrap}
 @media(max-width:700px){.nf-home-filter{justify-content:flex-start;padding:calc(var(--top) + .6rem) 1rem .5rem}}
+
+
+/* TV seasons and episode details */
+.nf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.nf-tv-section-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:.4rem 0 1rem}
+.nf-tv-section-head .nf-detail-h2{margin:0}
+.nf-season-picker select{min-width:10rem;max-width:18rem;padding:.6rem 2rem .6rem .8rem;border:1px solid rgba(255,255,255,.25);border-radius:4px;background:#262626;color:#fff;font:inherit}
+.nf-season-picker select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.nf-tv-season-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;padding:0 0 1.8rem}
+.nf-tv-season-card{display:flex;min-width:0;gap:.85rem;overflow:hidden;border-radius:4px;background:#242424;color:#fff}
+.nf-tv-season-card:hover{background:#303030}
+.nf-tv-season-card img{width:6rem;aspect-ratio:2/3;object-fit:cover;background:#303030}
+.nf-tv-season-placeholder{display:grid;place-items:center;width:6rem;aspect-ratio:2/3;padding:.5rem;background:#303030;color:#aaa;text-align:center;font-size:.8rem}
+.nf-tv-season-info{display:flex;flex-direction:column;justify-content:center;gap:.4rem;min-width:0;padding:.6rem .6rem .6rem 0}
+.nf-tv-season-info b{font-size:.95rem;line-height:1.25}
+.nf-tv-season-info small{color:#aaa;font-size:.78rem;line-height:1.35}
+.nf-tv-season-hero .nf-detail-head{max-width:52rem}
+.nf-season-toolbar{padding-top:1.2rem}
+.nf-tv-season-overview{margin:-.25rem 0 1.2rem;color:#d2d2d2;line-height:1.5}
+.nf-tv-episode-list{list-style:none;margin:0;padding:0}
+.nf-tv-episode-list li{border-top:1px solid rgba(255,255,255,.14)}
+.nf-tv-episode-row{display:grid;grid-template-columns:2rem minmax(8rem,14rem) minmax(0,1fr);align-items:center;gap:1rem;padding:1rem .2rem;color:#fff}
+.nf-tv-episode-row:hover{background:rgba(255,255,255,.05)}
+.nf-tv-episode-number{color:#aaa;text-align:center;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.nf-tv-episode-art{display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:3px;background:#292929;color:#999;font-size:.8rem}
+.nf-tv-episode-art img{width:100%;height:100%;object-fit:cover}
+.nf-tv-episode-copy{display:grid;gap:.55rem;min-width:0}
+.nf-tv-episode-heading{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.nf-tv-episode-heading b{font-size:1rem}
+.nf-tv-episode-heading small{flex:0 0 auto;color:#aaa;font-size:.8rem}
+.nf-tv-episode-overview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#bcbcbc;font-size:.88rem;line-height:1.45}
+.nf-tv-episode-hero .nf-detail-head{max-width:55rem}
+.nf-tv-episode-description{padding:1.2rem 0;color:#e4e4e4;font-size:1.05rem;line-height:1.6}
+.nf-tv-episode-navigation{display:flex;justify-content:space-between;gap:1rem;padding:0 0 1.5rem}
+.nf-tv-episode-credits{padding:0 0 1rem}
+.nf-tv-episode-credits div{margin-bottom:.6rem}
+.nf-tv-episode-footer{display:flex;flex-wrap:wrap;gap:1rem;padding:1.2rem 0 2rem;border-top:1px solid rgba(255,255,255,.14)}
+.nf-tv-episode-footer a{color:#d2d2d2;text-decoration:underline;text-underline-offset:3px}
+.nf-tv-episode-footer a:hover{color:#fff}
+@media(max-width:800px){.nf-tv-season-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+  .nf-tv-section-head{align-items:flex-start;flex-direction:column}
+  .nf-season-picker,.nf-season-picker select{width:100%;max-width:none}
+  .nf-tv-season-grid{grid-template-columns:1fr}
+  .nf-tv-episode-row{grid-template-columns:1.4rem minmax(6rem,8rem) minmax(0,1fr);gap:.6rem;padding:.8rem 0}
+  .nf-tv-episode-heading{align-items:flex-start;flex-direction:column;gap:.2rem}
+  .nf-tv-episode-heading b{font-size:.9rem}
+  .nf-tv-episode-overview{font-size:.8rem}
+  .nf-tv-episode-navigation .nf-btn{font-size:.88rem;padding:.5em .8em}
+}

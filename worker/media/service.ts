@@ -4,7 +4,9 @@ import type {
   MediaCatalogProvider,
   MediaDetail,
   MediaDiscoverQuery,
+  MediaEpisode,
   MediaGenre,
+  MediaSeasonDetail,
   MediaPage,
   MediaSearchQuery,
   MediaType,
@@ -76,6 +78,14 @@ export function createMediaCatalogService(
     genres(mediaType: MediaType, language: string) {
       return resolve<MediaGenre[]>(`genres:${mediaType}:${hash(language)}`, 24 * 60 * 60, 7 * 24 * 60 * 60,
         signal => provider.genres(mediaType, language, signal));
+    },
+    seasonByNumber(externalId: string, seasonNumber: number) {
+      return resolve<MediaSeasonDetail>(`season:tv:${hash(externalId)}:${seasonNumber}`, 24 * 60 * 60, 7 * 24 * 60 * 60,
+        signal => provider.seasonByNumber(externalId, seasonNumber, signal));
+    },
+    episodeByNumber(externalId: string, seasonNumber: number, episodeNumber: number) {
+      return resolve<MediaEpisode>(`episode:tv:${hash(externalId)}:${seasonNumber}:${episodeNumber}`, 24 * 60 * 60, 7 * 24 * 60 * 60,
+        signal => provider.episodeByNumber(externalId, seasonNumber, episodeNumber, signal));
     },
   };
 }

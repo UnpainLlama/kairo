@@ -63,6 +63,36 @@ export type MediaCredit = {
   order: number;
 };
 
+export type MediaSeasonSummary = {
+  seasonNumber: number;
+  name: string;
+  overview: string;
+  airDate: string | null;
+  posterUrl: string | null;
+  episodeCount: number;
+};
+
+export type MediaEpisode = {
+  id: string;
+  episodeNumber: number;
+  seasonNumber: number;
+  name: string;
+  overview: string;
+  airDate: string | null;
+  runtimeMinutes: number | null;
+  stillUrl: string | null;
+  voteAverage: number | null;
+  voteCount: number;
+  productionCode: string | null;
+  guestStars: MediaCredit[];
+  crew: MediaCredit[];
+};
+
+export type MediaSeasonDetail = MediaSeasonSummary & {
+  showId: string;
+  episodes: MediaEpisode[];
+};
+
 export type MediaDetail = MediaSummary & {
   tagline: string;
   runtimeMinutes: number | null;
@@ -72,6 +102,7 @@ export type MediaDetail = MediaSummary & {
   imdbId: string | null;
   numberOfSeasons: number | null;
   numberOfEpisodes: number | null;
+  seasons: MediaSeasonSummary[];
   genres: MediaGenre[];
   productionCountries: { code: string; name: string }[];
   spokenLanguages: { code: string; name: string; englishName: string | null }[];
@@ -92,6 +123,8 @@ export interface MediaCatalogProvider {
   search(query: MediaSearchQuery, signal: AbortSignal): Promise<MediaPage>;
   byId(mediaType: MediaType, externalId: string, signal: AbortSignal): Promise<MediaDetail>;
   genres(mediaType: MediaType, language: string, signal: AbortSignal): Promise<MediaGenre[]>;
+  seasonByNumber(externalId: string, seasonNumber: number, signal: AbortSignal): Promise<MediaSeasonDetail>;
+  episodeByNumber(externalId: string, seasonNumber: number, episodeNumber: number, signal: AbortSignal): Promise<MediaEpisode>;
 }
 
 export { ProviderError as MediaProviderError } from '../errors';
