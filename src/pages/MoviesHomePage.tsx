@@ -58,13 +58,20 @@ async function loadHome(signal: AbortSignal, type: MediaQueryType): Promise<Home
     return result?.status === 'fulfilled' ? result.value as T : fallback;
   };
   const genreGroups = value<{ items: MediaGenre[] }[]>(5, []);
+  const movieGenres = genreGroups[0]?.items ?? [];
+  const tvGenres = genreGroups[1]?.items ?? [];
+  const genres = type === 'all'
+    ? Array.from({ length: Math.max(movieGenres.length, tvGenres.length) }, (_, index) => [movieGenres[index], tvGenres[index]])
+        .flat()
+        .filter((genre): genre is MediaGenre => Boolean(genre))
+    : genreGroups.flatMap(group => group.items);
   return {
     trending: value(0, { items: [] }).items,
     popular: value(1, { items: [] }).items,
     topRated: value(2, { items: [] }).items,
     upcoming: value(3, { items: [] }).items,
     nowPlaying: value(4, { items: [] }).items,
-    genres: genreGroups.flatMap(group => group.items),
+    genres,
     failedSections,
   };
 }
