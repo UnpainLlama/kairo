@@ -22,6 +22,7 @@ All root API endpoints are same-origin under `/api`. JSON responses use the stan
 | GET/POST/DELETE | `/api/v1/me/movies/library` | Account-scoped Movies list |
 | GET/POST/DELETE | `/api/v1/me/movies/progress` | Account-scoped Movie playback progress |
 | GET/POST/DELETE | `/api/v1/me/tv/progress` | Account-scoped TV episode playback progress (show, season and episode identity) |
+| POST | `/api/v1/me/tv/progress/:showId/:seasonNumber/:episodeNumber/dismiss` | Hide one episode from Continue Watching without deleting its progress |
 | GET/POST | `/api/v1/youtube/*` | YouTube discovery and connected feed endpoints (when enabled) |
 
 Authentication routes are registered by `worker/auth/routes.ts`; YouTube routes are registered by `worker/youtube`. Refer to those route modules for exact method, payload and validation contracts.
