@@ -32,7 +32,7 @@ export function cinesrcTvEpisodeEmbedUrl(
   startTime = 0,
 ): string {
   const id = String(tmdbShowId).trim();
-  if (!/^[1-9]\\d{0,11}$/.test(id)) {
+  if (!/^[1-9]\d{0,11}$/.test(id)) {
     throw new Error('CineSrc TV embeds require a positive numeric TMDB show id.');
   }
   if (!Number.isInteger(seasonNumber) || seasonNumber < 0 || seasonNumber > 999 ||
