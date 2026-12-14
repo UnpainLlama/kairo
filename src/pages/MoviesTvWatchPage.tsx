@@ -47,6 +47,7 @@ export default function MoviesTvWatchPage() {
   const activeEpisodeRef = useRef<MediaEpisode | null>(null);
   const lastLocalSaveAt = useRef(0);
   const lastRemoteSaveAt = useRef(0);
+  const episodeMetadataRequest = useRef<AbortController | null>(null);
   showRef.current = show;
   activeEpisodeRef.current = episode;
 
@@ -95,6 +96,11 @@ export default function MoviesTvWatchPage() {
     return () => controller.abort();
   }, [externalId, seasonNumber, episodeNumber, accountId, accountResolved, accountError, validNumbers, retry]);
 
+  useEffect(() => () => {
+    episodeMetadataRequest.current?.abort();
+    episodeMetadataRequest.current = null;
+  }, []);
+
   const saveProgress = useCallback((
     currentTime: number,
     duration: number,
@@ -133,14 +139,18 @@ export default function MoviesTvWatchPage() {
 
   const onEpisodeChange = useCallback((change: CineSrcEpisodeChange) => {
     const nextHref = episodeWatchHref(externalId, change.seasonNumber, change.episodeNumber);
-    if (change.internalNavigation) {
-      // CineSrc has already switched the active stream. Update the address bar without
-      // changing the iframe URL or asking React Router to remount the player.
-      window.history.replaceState(window.history.state, '', nextHref);
-    } else {
+    episodeMetadataRequest.current?.abort();
+    episodeMetadataRequest.current = null;
+
+    if (!change.internalNavigation) {
+      // A route change remounts the requested episode and restores its own saved position.
       navigate(nextHref, { replace: true });
+      return;
     }
 
+    // CineSrc has already switched the stream internally. Keep the iframe mounted and only
+    // update the address bar; the player callback handles the new episode metadata below.
+    window.history.replaceState(window.history.state, '', nextHref);
     const current = activeEpisodeRef.current;
     if (current) {
       const fallback: MediaEpisode = {
@@ -165,6 +175,7 @@ export default function MoviesTvWatchPage() {
     }
 
     const controller = new AbortController();
+    episodeMetadataRequest.current = controller;
     apiGet<MediaEpisode>(
       '/media/tv/' + encodeURIComponent(externalId) + '/season/' + change.seasonNumber + '/episode/' + change.episodeNumber,
       controller.signal,
@@ -174,7 +185,7 @@ export default function MoviesTvWatchPage() {
       setEpisode(result);
       setActiveSeasonNumber(result.seasonNumber);
     }).catch(() => {
-      if (!controller.signal.aborted) setSyncError('The next episode loaded, but its metadata could not be refreshed.');
+      if (!controller.signal.aborted) setSyncError('The next episode is playing, but its metadata could not be refreshed.');
     });
   }, [externalId, navigate]);
 
