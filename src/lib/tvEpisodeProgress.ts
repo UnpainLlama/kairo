@@ -52,7 +52,7 @@ function normalize(value: unknown): TvEpisodeProgressEntry | null {
   const showId = typeof row.showId === 'string' ? row.showId : '';
   if (
     row.providerId !== 'tmdb' ||
-    !/^\\d{1,12}$/.test(showId) ||
+    !/^\d{1,12}$/.test(showId) ||
     !Number.isInteger(row.seasonNumber) || Number(row.seasonNumber) < 0 || Number(row.seasonNumber) > 999 ||
     !Number.isInteger(row.episodeNumber) || Number(row.episodeNumber) < 0 || Number(row.episodeNumber) > 9999 ||
     typeof row.showTitle !== 'string' || !row.showTitle.trim() || row.showTitle.length > 200 ||
