@@ -17,13 +17,14 @@ type HomeData = {
   upcoming: MovieSummary[];
   nowPlaying: MovieSummary[];
   genres: MovieGenre[];
+  failedSections: number;
 };
 
-const EMPTY: HomeData = { trending: [], popular: [], topRated: [], upcoming: [], nowPlaying: [], genres: [] };
+const EMPTY: HomeData = { trending: [], popular: [], topRated: [], upcoming: [], nowPlaying: [], genres: [], failedSections: 0 };
 const GENRE_ROWS = 8;
 
 async function loadHome(signal: AbortSignal): Promise<HomeData> {
-  const [trending, popular, topRated, upcoming, nowPlaying, genres] = await Promise.all([
+  const results = await Promise.allSettled([
     apiGet<MoviePage>('/movies/discover?kind=trending_week&page=1', signal),
     apiGet<MoviePage>('/movies/discover?kind=popular&page=1', signal),
     apiGet<MoviePage>('/movies/discover?kind=top_rated&page=1', signal),
@@ -31,7 +32,25 @@ async function loadHome(signal: AbortSignal): Promise<HomeData> {
     apiGet<MoviePage>('/movies/discover?kind=now_playing&page=1', signal),
     apiGet<{ items: MovieGenre[] }>('/movies/genres?language=en-US', signal),
   ]);
-  return { trending: trending.items, popular: popular.items, topRated: topRated.items, upcoming: upcoming.items, nowPlaying: nowPlaying.items, genres: genres.items };
+  if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+  const failedSections = results.filter(result => result.status === 'rejected').length;
+  if (failedSections === results.length) {
+    const firstFailure = results.find(result => result.status === 'rejected');
+    throw firstFailure?.status === 'rejected' ? firstFailure.reason : new Error('Could not load movies.');
+  }
+  const value = <T,>(index: number, fallback: T): T => {
+    const result = results[index];
+    return result?.status === 'fulfilled' ? result.value as T : fallback;
+  };
+  return {
+    trending: value(0, { items: [] }).items,
+    popular: value(1, { items: [] }).items,
+    topRated: value(2, { items: [] }).items,
+    upcoming: value(3, { items: [] }).items,
+    nowPlaying: value(4, { items: [] }).items,
+    genres: value(5, { items: [] }).items,
+    failedSections,
+  };
 }
 
 /** A genre row that only loads once it scrolls near the viewport, like Netflix's lazy rows. */
@@ -158,6 +177,7 @@ function HomeContent() {
       )}
 
       <div className="nf-rows">
+        {data.failedSections > 0 && !loading && <p className="nf-detail-note" role="status">{data.failedSections} Movies section(s) could not load. Other sections remain available.</p>}
         {progressLoading && <RowSkeleton title="Continue Watching" />}
         {!progressLoading && continueWatching.length > 0 && <MovieRail title="Continue Watching" items={continueWatching} to="/movies/library" />}
         {progressError && <p className="nf-detail-note" role="status">{progressError} <button type="button" onClick={() => accountError ? retryAccount() : setProgressRetry(value => value + 1)}>Retry</button></p>}

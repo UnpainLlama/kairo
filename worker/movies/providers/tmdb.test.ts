@@ -44,6 +44,40 @@ describe('TMDB Movies provider', () => {
     });
   });
 
+  it('excludes globally future-dated movies from normal discovery and search', async () => {
+    const futureDate = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
+    const provider = createTmdbMovieProvider(async () => json({
+      page: 1,
+      total_pages: 1,
+      total_results: 2,
+      results: [
+        summaryFixture,
+        { ...summaryFixture, id: 604, title: 'Future Film', release_date: futureDate },
+      ],
+    }), 'read-token');
+
+    const discovered = await provider.discover({ kind: 'popular', page: 1 }, signal);
+    const searched = await provider.search({ query: 'film', page: 1 }, signal);
+    expect(discovered.items.map(item => item.title)).toEqual(['The Matrix']);
+    expect(searched.items.map(item => item.title)).toEqual(['The Matrix']);
+  });
+
+  it('keeps future-dated movies in the Coming Soon collection only', async () => {
+    const futureDate = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
+    const provider = createTmdbMovieProvider(async () => json({
+      page: 1,
+      total_pages: 1,
+      total_results: 2,
+      results: [
+        summaryFixture,
+        { ...summaryFixture, id: 604, title: 'Future Film', release_date: futureDate },
+      ],
+    }), 'read-token');
+
+    const upcoming = await provider.discover({ kind: 'upcoming', page: 1 }, signal);
+    expect(upcoming.items.map(item => item.title)).toEqual(['Future Film']);
+  });
+
   it('uses Bearer auth and maps detail, credits, genres, and IMDb IDs', async () => {
     let requested = '';
     let authorization = '';
