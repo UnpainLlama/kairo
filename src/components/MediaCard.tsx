@@ -1,7 +1,8 @@
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Plus, ThumbsUp } from 'lucide-react';
 import { mediaHref, mediaYear, type MediaSummary } from '../lib/media';
+import { useMyList } from '../lib/useMyList';
 import '../styles-netflix.css';
 
 export function MediaCard({ media, variant = 'landscape', edge = null }: {
@@ -9,6 +10,11 @@ export function MediaCard({ media, variant = 'landscape', edge = null }: {
   variant?: 'landscape' | 'poster';
   edge?: 'first' | 'last' | null;
 }) {
+  const list = useMyList();
+  const isMovie = media.mediaType === 'movie';
+  const saved = isMovie ? list.get(media) : { status: null, isFavorite: false };
+  const inList = saved.status === 'watchlist';
+  const locked = !list.ready || list.busy;
   const image = variant === 'poster' ? media.posterUrl || media.backdropUrl : media.backdropUrl || media.posterUrl;
   const year = mediaYear(media);
   const rating = media.voteAverage && media.voteAverage > 0 ? Math.round(media.voteAverage * 10) : null;
@@ -28,6 +34,16 @@ export function MediaCard({ media, variant = 'landscape', edge = null }: {
             <Link to={mediaHref(media)} className="nf-round solid" aria-label={'View ' + media.title + ' details'}>
               <ChevronRight size={15} aria-hidden="true" />
             </Link>
+            {isMovie && (
+              <>
+                <button type="button" className="nf-round" aria-pressed={inList} disabled={locked} title={inList ? 'Remove from My List' : 'Add to My List'} aria-label={inList ? 'Remove from My List' : 'Add to My List'} onClick={() => void list.update(media, { status: inList ? null : 'watchlist' })}>
+                  {inList ? <Check size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+                </button>
+                <button type="button" className="nf-round" aria-pressed={saved.isFavorite} disabled={locked} title={saved.isFavorite ? 'Remove like' : 'I like this'} aria-label={saved.isFavorite ? 'Remove like' : 'I like this'} onClick={() => void list.update(media, { isFavorite: !saved.isFavorite })}>
+                  <ThumbsUp size={14} fill={saved.isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+                </button>
+              </>
+            )}
             <span className="nf-box">{kind}</span>
           </div>
           <p className="nf-panel-title">{media.title}</p>
