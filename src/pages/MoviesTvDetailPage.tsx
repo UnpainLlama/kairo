@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiGet } from '../lib/api';
 import type { MediaDetail } from '../lib/media';
 import { mediaYear } from '../lib/media';
@@ -13,6 +13,7 @@ function dateLabel(value: string | null): string | null {
 
 export default function MoviesTvDetailPage() {
   const { externalId = '' } = useParams();
+  const navigate = useNavigate();
   const [detail, setDetail] = useState<MediaDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -81,6 +82,38 @@ export default function MoviesTvDetailPage() {
                 {creators.length > 0 && <div><dt>Created by: </dt><dd>{creators.map(person => person.name).join(', ')}</dd></div>}
               </dl>
             </div>
+            {detail.seasons.length > 0 && (
+              <section className="nf-tv-seasons">
+                <div className="nf-tv-section-head">
+                  <h2 className="nf-detail-h2">Seasons and Episodes</h2>
+                  <label className="nf-season-picker">
+                    <span className="nf-sr-only">Choose a season</span>
+                    <select defaultValue="" onChange={event => {
+                      if (event.target.value !== '') navigate('/movies/tv/' + encodeURIComponent(externalId) + '/season/' + event.target.value);
+                    }}>
+                      <option value="" disabled>Choose a season</option>
+                      {detail.seasons.map(season => (
+                        <option key={season.seasonNumber} value={season.seasonNumber}>{season.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="nf-tv-season-grid">
+                  {detail.seasons.map(season => (
+                    <Link key={season.seasonNumber} to={'/movies/tv/' + encodeURIComponent(externalId) + '/season/' + season.seasonNumber} className="nf-tv-season-card">
+                      {season.posterUrl
+                        ? <img src={season.posterUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                        : <span className="nf-tv-season-placeholder">Season {season.seasonNumber}</span>}
+                      <span className="nf-tv-season-info">
+                        <b>{season.name}</b>
+                        <small>{season.episodeCount} {season.episodeCount === 1 ? 'episode' : 'episodes'}</small>
+                        {season.airDate && <small>First aired {dateLabel(season.airDate)}</small>}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
             {cast.length > 0 && (
               <section>
                 <h2 className="nf-detail-h2">Cast</h2>
