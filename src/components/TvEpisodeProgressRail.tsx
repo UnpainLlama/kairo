@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { removeTvEpisodeProgress, type TvEpisodeProgressEntry } from '../lib/tvEpisodeProgress';
+import { hideTvEpisodeProgressFromContinue, type TvEpisodeProgressEntry } from '../lib/tvEpisodeProgress';
 import '../styles-netflix.css';
 
 export default function TvEpisodeProgressRail({ items, accountId }: {
@@ -24,13 +24,13 @@ export default function TvEpisodeProgressRail({ items, accountId }: {
       if (accountId) {
         const response = await fetch(
           '/api/v1/me/tv/progress/' + encodeURIComponent(entry.showId) + '/' +
-            entry.seasonNumber + '/' + entry.episodeNumber,
-          { method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json' } },
+            entry.seasonNumber + '/' + entry.episodeNumber + '/dismiss',
+          { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } },
         );
         const payload = await response.json().catch(() => null);
         if (!response.ok || !payload?.success) throw new Error(payload?.error?.message ?? 'Could not remove episode progress.');
       }
-      removeTvEpisodeProgress(accountId, entry.showId, entry.seasonNumber, entry.episodeNumber);
+      hideTvEpisodeProgressFromContinue(accountId, entry.showId, entry.seasonNumber, entry.episodeNumber);
       setVisibleItems(current => current.filter(item =>
         item.showId !== entry.showId || item.seasonNumber !== entry.seasonNumber || item.episodeNumber !== entry.episodeNumber
       ));
