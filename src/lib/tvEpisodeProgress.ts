@@ -23,6 +23,7 @@ export type TvEpisodeProgressEntry = {
   posterUrl: string | null;
   stillUrl: string | null;
   watchProgress: TvEpisodeWatchProgress;
+  hiddenFromContinue: boolean;
 };
 
 function storageKey(accountId: string | null): string {
@@ -58,6 +59,7 @@ function normalize(value: unknown): TvEpisodeProgressEntry | null {
     typeof row.showTitle !== 'string' || !row.showTitle.trim() || row.showTitle.length > 200 ||
     typeof row.episodeTitle !== 'string' || !row.episodeTitle.trim() || row.episodeTitle.length > 200 ||
     !(row.seasonName === null || (typeof row.seasonName === 'string' && row.seasonName.length <= 200)) ||
+    (row.hiddenFromContinue !== undefined && typeof row.hiddenFromContinue !== 'boolean') ||
     !progress || !finite(progress.currentTime) || progress.currentTime < 0 ||
     !finite(progress.duration) || progress.duration <= 0 || progress.duration > 108000 ||
     !finite(progress.updatedAt) || progress.updatedAt <= 0 ||
@@ -75,6 +77,7 @@ function normalize(value: unknown): TvEpisodeProgressEntry | null {
     episodeTitle: row.episodeTitle,
     posterUrl: validImageUrl(row.posterUrl),
     stillUrl: validImageUrl(row.stillUrl),
+    hiddenFromContinue: row.hiddenFromContinue === true,
     watchProgress: {
       currentTime: progress.completed ? duration : Math.min(progress.currentTime, duration),
       duration,
@@ -104,6 +107,7 @@ export function createTvEpisodeProgressEntry(
     episodeTitle: episode.name,
     posterUrl: show.posterUrl,
     stillUrl: episode.stillUrl,
+    hiddenFromContinue: false,
     watchProgress,
   });
   if (!normalized) throw new Error('Cannot save progress for an invalid TV episode.');
@@ -133,6 +137,20 @@ export function writeTvEpisodeProgress(
   return entry;
 }
 
+export function hideTvEpisodeProgressFromContinue(
+  accountId: string | null,
+  showId: string,
+  seasonNumber: number,
+  episodeNumber: number,
+): void {
+  const target = showId + ':' + seasonNumber + ':' + episodeNumber;
+  const entries = readTvEpisodeProgress(accountId).map(entry =>
+    entryKey(entry) === target ? { ...entry, hiddenFromContinue: true } : entry
+  );
+  writeBrowserJson(storageKey(accountId), entries);
+  dispatchBrowserChange(TV_EPISODE_PROGRESS_CHANGE);
+}
+
 export function removeTvEpisodeProgress(
   accountId: string | null,
   showId: string,
@@ -159,6 +177,7 @@ function normalizeRemote(value: unknown): TvEpisodeProgressEntry | null {
     episodeTitle: row.episodeTitle,
     posterUrl: row.posterUrl ?? null,
     stillUrl: row.stillUrl ?? null,
+    hiddenFromContinue: row.hiddenFromContinue === true || Number(row.hiddenFromContinue) === 1,
     watchProgress: {
       currentTime: Number(row.currentTime),
       duration: Number(row.duration),
@@ -187,6 +206,7 @@ export async function pushTvEpisodeProgress(
       episodeTitle: entry.episodeTitle,
       posterUrl: entry.posterUrl,
       stillUrl: entry.stillUrl,
+      hiddenFromContinue: entry.hiddenFromContinue,
       currentTime: entry.watchProgress.currentTime,
       duration: entry.watchProgress.duration,
       completed: entry.watchProgress.completed,
@@ -203,7 +223,7 @@ export async function pushTvEpisodeProgress(
 
 function selectEntries(entries: TvEpisodeProgressEntry[], limit: number, continueOnly: boolean): TvEpisodeProgressEntry[] {
   return entries
-    .filter(entry => !continueOnly || (!entry.watchProgress.completed && entry.watchProgress.currentTime >= 5))
+    .filter(entry => !continueOnly || (!entry.hiddenFromContinue && !entry.watchProgress.completed && entry.watchProgress.currentTime >= 5))
     .sort((a, b) => b.watchProgress.updatedAt - a.watchProgress.updatedAt)
     .slice(0, Math.max(1, Math.min(limit, MAX_ENTRIES)));
 }
