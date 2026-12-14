@@ -11,6 +11,9 @@ import { createTmdbMovieProvider } from './movies/providers/tmdb';
 import { createMovieCatalogService } from './movies/service';
 import { movieIdentity, persistMovieDetail, persistMovieSummary, searchStoredMovies } from './movies/repository';
 import type { MovieDiscoverQuery, MovieListKind } from './movies/types';
+import { createTmdbMediaProvider } from './media/providers/tmdb';
+import { createMediaCatalogService } from './media/service';
+import type { MediaDiscoverQuery, MediaListKind, MediaQueryType, MediaType } from './media/types';
 import { ProviderError } from './errors';
 
 interface Bindings {
@@ -127,6 +130,11 @@ function movieCatalog(c: AppContext) {
   return createMovieCatalogService(provider, createCache(c.env));
 }
 
+function mediaCatalog(c: AppContext) {
+  const provider = createTmdbMediaProvider(fetch, c.env.TMDB_ACCESS_TOKEN);
+  return createMediaCatalogService(provider, createCache(c.env));
+}
+
 function movieProviderFailure(c: AppContext, error: unknown) {
   if (error instanceof ProviderError) {
     if (error.kind === 'not_found') return fail(c, 404, 'MOVIE_NOT_FOUND', 'The requested movie was not found.');
@@ -214,6 +222,127 @@ app.get('/api/v1/movies/genres', async (c) => {
     return ok(c, { items: result.data }, { provider: 'tmdb', cache: result.cache });
   } catch (error) {
     return movieProviderFailure(c, error);
+  }
+});
+
+const MEDIA_TYPES: MediaQueryType[] = ['all', 'movie', 'tv'];
+const MEDIA_LIST_KINDS: MediaListKind[] = [
+  'trending_day', 'trending_week', 'popular', 'top_rated',
+  'upcoming', 'now_playing', 'airing_today', 'on_the_air',
+];
+
+function mediaTypeParam(value: string | undefined): MediaQueryType | null {
+  const type = value ?? 'all';
+  return MEDIA_TYPES.includes(type as MediaQueryType) ? type as MediaQueryType : null;
+}
+
+function mediaProviderFailure(c: AppContext, error: unknown) {
+  if (error instanceof ProviderError) {
+    if (error.kind === 'not_found') return fail(c, 404, 'MEDIA_NOT_FOUND', 'The requested title was not found.');
+    if (error.kind === 'rate_limited') {
+      c.header('Retry-After', String(error.retryAfterSeconds ?? 60));
+      return fail(c, 429, 'MEDIA_PROVIDER_RATE_LIMITED', 'The media metadata provider is rate limiting requests.');
+    }
+    if (error.kind === 'invalid_response') return fail(c, 503, 'MEDIA_PROVIDER_INVALID_RESPONSE', 'The media metadata provider returned an unexpected response.');
+  }
+  logError(c, 'media_provider_failed', error);
+  return fail(c, 503, 'MEDIA_UNAVAILABLE', 'Media discovery is temporarily unavailable.');
+}
+
+/** Unified catalogue endpoint. type=all merges the same TMDB page from Movies and TV. */
+app.get('/api/v1/media/discover', async (c) => {
+  if (!moviesProviderEnabled(c)) return fail(c, 503, 'MOVIES_DISABLED', 'Movies metadata is not enabled or its provider terms have not been approved.');
+  const type = mediaTypeParam(c.req.query('type'));
+  const kindRaw = c.req.query('kind') ?? 'trending_week';
+  if (!type) return fail(c, 400, 'VALIDATION_ERROR', 'type must be all, movie, or tv.');
+  if (!MEDIA_LIST_KINDS.includes(kindRaw as MediaListKind)) {
+    return fail(c, 400, 'VALIDATION_ERROR', 'kind must be trending_day, trending_week, popular, top_rated, upcoming, now_playing, airing_today, or on_the_air.');
+  }
+  const page = boundedInt(c.req.query('page'), 1, 1, 500);
+  const yearRaw = c.req.query('year');
+  let year: number | undefined;
+  if (yearRaw !== undefined) {
+    const parsedYear = boundedInt(yearRaw, 2000, 1800, 2200);
+    if (parsedYear === null) return fail(c, 400, 'VALIDATION_ERROR', 'year must be 1800–2200.');
+    year = parsedYear;
+  }
+  if (page === null) return fail(c, 400, 'VALIDATION_ERROR', 'page must be 1–500.');
+  const genreIds = (c.req.query('genres') ?? '').split(',').map(value => value.trim()).filter(value => /^\\d{1,8}$/.test(value)).slice(0, 10);
+  const language = c.req.query('language');
+  if (language && !/^[a-z]{2,3}$/.test(language)) return fail(c, 400, 'VALIDATION_ERROR', 'language must be a 2–3 character ISO language code.');
+  const query: MediaDiscoverQuery = {
+    type,
+    kind: kindRaw as MediaListKind,
+    page,
+    ...(year === undefined ? {} : { year }),
+    ...(genreIds.length ? { genreIds } : {}),
+    ...(language ? { originalLanguage: language } : {}),
+    includeAdult: c.req.query('include_adult') === 'true',
+  };
+  try {
+    const result = await mediaCatalog(c).discover(query);
+    return ok(c, result.data, { provider: 'tmdb', cache: result.cache, globalCatalogue: true, mediaTypes: type });
+  } catch (error) {
+    return mediaProviderFailure(c, error);
+  }
+});
+
+app.get('/api/v1/media/search', async (c) => {
+  if (!moviesProviderEnabled(c)) return fail(c, 503, 'MOVIES_DISABLED', 'Movies metadata is not enabled or its provider terms have not been approved.');
+  const type = mediaTypeParam(c.req.query('type'));
+  if (!type) return fail(c, 400, 'VALIDATION_ERROR', 'type must be all, movie, or tv.');
+  const q = (c.req.query('q') ?? '').trim();
+  if (q.length < 1 || q.length > 120) return fail(c, 400, 'VALIDATION_ERROR', 'q must contain 1–120 characters.');
+  const page = boundedInt(c.req.query('page'), 1, 1, 500);
+  const yearRaw = c.req.query('year');
+  let year: number | undefined;
+  if (yearRaw !== undefined) {
+    const parsedYear = boundedInt(yearRaw, 2000, 1800, 2200);
+    if (parsedYear === null) return fail(c, 400, 'VALIDATION_ERROR', 'year must be 1800–2200.');
+    year = parsedYear;
+  }
+  const language = c.req.query('language');
+  if (page === null) return fail(c, 400, 'VALIDATION_ERROR', 'page must be 1–500.');
+  if (language && !/^[a-z]{2}-[A-Z]{2}$/.test(language)) return fail(c, 400, 'VALIDATION_ERROR', 'language must use the format en-US.');
+  try {
+    const result = await mediaCatalog(c).search({
+      type,
+      query: q,
+      page,
+      ...(year === undefined ? {} : { year }),
+      ...(language ? { language } : {}),
+      includeAdult: c.req.query('include_adult') === 'true',
+    });
+    return ok(c, result.data, { provider: 'tmdb', cache: result.cache, globalCatalogue: true, mediaTypes: type });
+  } catch (error) {
+    return mediaProviderFailure(c, error);
+  }
+});
+
+app.get('/api/v1/media/genres', async (c) => {
+  if (!moviesProviderEnabled(c)) return fail(c, 503, 'MOVIES_DISABLED', 'Movies metadata is not enabled or its provider terms have not been approved.');
+  const rawType = c.req.query('type') ?? 'movie';
+  if (rawType !== 'movie' && rawType !== 'tv') return fail(c, 400, 'VALIDATION_ERROR', 'type must be movie or tv.');
+  const mediaType = rawType as MediaType;
+  const language = c.req.query('language') ?? 'en-US';
+  if (!/^[a-z]{2}-[A-Z]{2}$/.test(language)) return fail(c, 400, 'VALIDATION_ERROR', 'language must use the format en-US.');
+  try {
+    const result = await mediaCatalog(c).genres(mediaType, language);
+    return ok(c, { items: result.data }, { provider: 'tmdb', cache: result.cache, mediaType });
+  } catch (error) {
+    return mediaProviderFailure(c, error);
+  }
+});
+
+app.get('/api/v1/media/:mediaType/:externalId', async (c) => {
+  if (!moviesProviderEnabled(c)) return fail(c, 503, 'MOVIES_DISABLED', 'Movies metadata is not enabled or its provider terms have not been approved.');
+  const rawType = c.req.param('mediaType');
+  if (rawType !== 'movie' && rawType !== 'tv') return fail(c, 400, 'VALIDATION_ERROR', 'mediaType must be movie or tv.');
+  try {
+    const result = await mediaCatalog(c).byId(rawType as MediaType, c.req.param('externalId'));
+    return ok(c, result.data, { provider: 'tmdb', cache: result.cache, mediaType: rawType });
+  } catch (error) {
+    return mediaProviderFailure(c, error);
   }
 });
 
