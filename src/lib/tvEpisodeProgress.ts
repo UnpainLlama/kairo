@@ -145,13 +145,6 @@ export function removeTvEpisodeProgress(
   dispatchBrowserChange(TV_EPISODE_PROGRESS_CHANGE);
 }
 
-type RemoteEntry = Omit<TvEpisodeProgressEntry, 'watchProgress'> & {
-  currentTime: number;
-  duration: number;
-  completed: boolean | number;
-  updatedAt: number;
-};
-
 function normalizeRemote(value: unknown): TvEpisodeProgressEntry | null {
   if (!value || typeof value !== 'object') return null;
   const row = value as Record<string, unknown>;
