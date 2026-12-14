@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { removeTvEpisodeProgress, type TvEpisodeProgressEntry } from '../lib/tvEpisodeProgress';
@@ -8,10 +8,12 @@ export default function TvEpisodeProgressRail({ items, accountId }: {
   items: TvEpisodeProgressEntry[];
   accountId: string | null;
 }) {
+  const [visibleItems, setVisibleItems] = useState(items);
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState('');
+  useEffect(() => setVisibleItems(items), [items]);
 
-  if (!items.length) return null;
+  if (!visibleItems.length) return null;
 
   const remove = async (entry: TvEpisodeProgressEntry) => {
     const key = entry.showId + ':' + entry.seasonNumber + ':' + entry.episodeNumber;
@@ -29,7 +31,9 @@ export default function TvEpisodeProgressRail({ items, accountId }: {
         if (!response.ok || !payload?.success) throw new Error(payload?.error?.message ?? 'Could not remove episode progress.');
       }
       removeTvEpisodeProgress(accountId, entry.showId, entry.seasonNumber, entry.episodeNumber);
-      window.dispatchEvent(new CustomEvent('kairo:tv-progress-remove', { detail: key }));
+      setVisibleItems(current => current.filter(item =>
+        item.showId !== entry.showId || item.seasonNumber !== entry.seasonNumber || item.episodeNumber !== entry.episodeNumber
+      ));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not remove episode progress.');
     } finally {
@@ -42,7 +46,7 @@ export default function TvEpisodeProgressRail({ items, accountId }: {
       <div className="nf-row-head"><h2 className="nf-row-title">Continue Watching Episodes</h2></div>
       {error && <p className="nf-detail-note" role="alert">{error}</p>}
       <div className="nf-tv-progress-grid">
-        {items.map(entry => {
+        {visibleItems.map(entry => {
           const key = entry.showId + ':' + entry.seasonNumber + ':' + entry.episodeNumber;
           const percent = Math.max(0, Math.min(100, Math.round(
             entry.watchProgress.currentTime / entry.watchProgress.duration * 100,
