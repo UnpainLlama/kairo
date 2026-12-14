@@ -73,6 +73,21 @@ describe('TMDB shared media provider', () => {
     expect(result.totalPages).toBe(2);
   });
 
+  it('keeps top-rated ordering when combining movies and TV shows', async () => {
+    const provider = createTmdbMediaProvider(async url => {
+      const isTv = new URL(url).pathname.includes('/tv/');
+      return json({
+        page: 1,
+        total_pages: 1,
+        total_results: 1,
+        results: [isTv ? tvFixture : movieFixture],
+      });
+    }, 'read-token');
+
+    const result = await provider.discover({ type: 'all', kind: 'top_rated', page: 1 }, signal);
+    expect(result.items[0]?.mediaType).toBe('tv');
+  });
+
   it('applies the global future-date cutoff to normal movie and TV discovery', async () => {
     const futureDate = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
     const provider = createTmdbMediaProvider(async url => {
