@@ -3,10 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, History, Search, X } from 'lucide-react';
 import { apiGetWithMeta, isAbort } from '../lib/api';
 import { buildYouTubeSearchSuggestions, normalizeRecentYouTubeSearches, YOUTUBE_RECENT_SEARCHES_KEY } from '../lib/youtubeSearchSuggestions';
-import type { MoviePage, MovieSummary } from '../lib/movies';
+import { mediaHref, type MediaPage, type MediaSummary } from '../lib/media';
 
-type MovieSuggestionState =
-  | { q: string; status: 'ok'; items: MovieSummary[]; total: number }
+type MediaSuggestionState =
+  | { q: string; status: 'ok'; items: MediaSummary[]; total: number }
   | { q: string; status: 'error' };
 
 export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'youtube' }) {
@@ -19,11 +19,11 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [movieResult, setMovieResult] = useState<MovieSuggestionState | null>(null);
+  const [mediaResult, setMovieResult] = useState<MediaSuggestionState | null>(null);
   const [recentYouTubeQueries, setRecentYouTubeQueries] = useState<string[]>([]);
   const query = text.trim();
   const maxLength = isYouTube ? 80 : 120;
-  const mediaLabel = isYouTube ? 'YouTube videos' : 'movies';
+  const mediaLabel = isYouTube ? 'YouTube videos' : 'movies and TV shows';
   const youtubeSuggestions = useMemo(
     () => buildYouTubeSearchSuggestions(query, recentYouTubeQueries),
     [query, recentYouTubeQueries],
@@ -53,10 +53,10 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
     }
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      const params = new URLSearchParams({ q: query, page: '1' });
-      apiGetWithMeta<MoviePage>('/movies/search?' + params.toString(), controller.signal)
-        .then(({ data, meta }) => setMovieResult({ q: query, status: 'ok', items: data.items, total: meta.total ?? data.totalResults }))
-        .catch((error: unknown) => { if (!isAbort(error)) setMovieResult({ q: query, status: 'error' }); });
+      const params = new URLSearchParams({ q: query, type: 'all', page: '1' });
+      apiGetWithMeta<MediaPage>('/media/search?' + params.toString(), controller.signal)
+        .then(({ data, meta }) => setMediaResult({ q: query, status: 'ok', items: data.items, total: meta.total ?? data.totalResults }))
+        .catch((error: unknown) => { if (!isAbort(error)) setMediaResult({ q: query, status: 'error' }); });
     }, 250);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [isYouTube, query, open, location.pathname]);
@@ -83,7 +83,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
 
   const searching = query.length >= 2;
   const onResultsPage = isYouTube ? location.pathname === '/youtube/search' : location.pathname === '/movies/search';
-  const movieItems = movieResult?.q === query && movieResult.status === 'ok' ? movieResult.items : [];
+  const mediaItems = mediaResult?.q === query && mediaResult.status === 'ok' ? mediaResult.items : [];
   const showPanel = open && searching && !onResultsPage;
   const resultsHref = (term = query) => isYouTube
     ? '/youtube/search?q=' + encodeURIComponent(term.trim().slice(0, maxLength))
@@ -112,7 +112,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       setOpen(true);
-      const count = isYouTube ? youtubeSuggestions.length : movieItems.length;
+      const count = isYouTube ? youtubeSuggestions.length : mediaItems.length;
       setActive((index) => count ? (event.key === 'ArrowDown' ? (index + 1) % count : (index <= 0 ? count - 1 : index - 1)) : -1);
     } else if (event.key === 'Escape') {
       setOpen(false);
@@ -122,8 +122,8 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
       event.preventDefault();
       if (isYouTube) submitYouTubeSearch(youtubeSuggestions[active] ?? query);
       else {
-        const movie = movieItems[active];
-        if (movie) go('/movies/' + encodeURIComponent(movie.externalId));
+        const media = mediaItems[active];
+        if (media) go(mediaHref(media));
         else if (searching) go(resultsHref());
       }
     }
@@ -144,7 +144,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
           autoComplete="off"
           spellCheck={false}
           maxLength={maxLength}
-          placeholder={isYouTube ? 'Search YouTube...' : 'Search movies...'}
+          placeholder={isYouTube ? 'Search YouTube...' : 'Search movies and TV shows...'}
           value={text}
           onChange={(event) => { setText(event.target.value); setActive(-1); setOpen(true); }}
           onFocus={() => setOpen(true)}
@@ -182,26 +182,26 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
       )}
 
       {showPanel && !isYouTube && (
-        <div className="kc-suggest kc-movie-suggest" id={listId} role="listbox" aria-label="Movie search suggestions">
-          {(!movieResult || movieResult.q !== query) && <p className="kc-suggest-note" role="status">Searching movies…</p>}
-          {movieResult?.q === query && movieResult.status === 'error' && <p className="kc-suggest-note" role="alert">Movie search is unavailable right now.</p>}
-          {movieResult?.q === query && movieResult.status === 'ok' && movieItems.length === 0 && <p className="kc-suggest-note" role="status">No movies found for “{query}”.</p>}
-          {movieItems.map((movie, index) => (
-            <Link key={movie.providerId + ':' + movie.externalId} id={`${listId}-${index}`} role="option"
+        <div className="kc-suggest kc-movie-suggest" id={listId} role="listbox" aria-label="Title search suggestions">
+          {(!mediaResult || mediaResult.q !== query) && <p className="kc-suggest-note" role="status">Searching titles…</p>}
+          {mediaResult?.q === query && mediaResult.status === 'error' && <p className="kc-suggest-note" role="alert">Title search is unavailable right now.</p>}
+          {mediaResult?.q === query && mediaResult.status === 'ok' && mediaItems.length === 0 && <p className="kc-suggest-note" role="status">No titles found for “{query}”.</p>}
+          {mediaItems.map((media, index) => (
+            <Link key={media.mediaType + ':' + media.providerId + ':' + media.externalId} id={`${listId}-${index}`} role="option"
               aria-selected={index === active} className={`kc-suggest-row${index === active ? ' active' : ''}`}
-              to={'/movies/' + encodeURIComponent(movie.externalId)} onMouseEnter={() => setActive(index)}
+              to={mediaHref(media)} onMouseEnter={() => setActive(index)}
               onClick={() => { setOpen(false); inputRef.current?.blur(); }}>
               <span className="kc-suggest-poster">
-                {movie.posterUrl ? <img src={movie.posterUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span />}
+                {media.posterUrl ? <img src={media.posterUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span />}
               </span>
-              <span className="kc-suggest-copy"><b>{movie.title}</b>
-                <small>{[movie.releaseYear, movie.originalLanguage?.toUpperCase()].filter(Boolean).join(' · ') || 'Feature film'}</small>
+              <span className="kc-suggest-copy"><b>{media.title}</b>
+                <small>{[media.mediaType === 'tv' ? 'TV show' : 'Movie', media.releaseYear, media.originalLanguage?.toUpperCase()].filter(Boolean).join(' · ') || 'Feature film'}</small>
               </span>
             </Link>
           ))}
-          {movieResult?.q === query && movieResult.status === 'ok' && movieItems.length > 0 && (
+          {mediaResult?.q === query && mediaResult.status === 'ok' && mediaItems.length > 0 && (
             <Link className="kc-suggest-all" to={resultsHref()} onClick={() => setOpen(false)}>
-              See all movie results ({movieResult.total}) <ArrowRight size={14} aria-hidden="true" />
+              See all title results ({mediaResult.total}) <ArrowRight size={14} aria-hidden="true" />
             </Link>
           )}
         </div>
