@@ -78,6 +78,12 @@ function BrowseContent({ category }: { category: string }) {
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
+    setPage(1);
+    setItems([]);
+    setTotalPages(1);
+  }, [category, mediaType]);
+
+  useEffect(() => {
     const controller = new AbortController();
     const requests = mediaType === 'all'
       ? [apiGet<{ items: MediaGenre[] }>('/media/genres?type=movie&language=en-US', controller.signal),
