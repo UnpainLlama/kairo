@@ -161,9 +161,16 @@ function mapPage(raw: unknown, mediaType: MediaType, releaseWindow: 'released' |
   };
 }
 
-function mergePages(pages: MediaPage[], page: number): MediaPage {
-  const items = pages.flatMap(result => result.items)
-    .sort((a, b) => b.popularity - a.popularity || (b.voteCount - a.voteCount));
+function mergePages(
+  pages: MediaPage[],
+  page: number,
+  sortBy: 'popularity' | 'rating' | 'releaseDate' = 'popularity',
+): MediaPage {
+  const items = pages.flatMap(result => result.items).sort((a, b) => {
+    if (sortBy === 'rating') return (b.voteAverage ?? 0) - (a.voteAverage ?? 0) || b.voteCount - a.voteCount;
+    if (sortBy === 'releaseDate') return (a.releaseDate ?? '9999-12-31').localeCompare(b.releaseDate ?? '9999-12-31');
+    return b.popularity - a.popularity || b.voteCount - a.voteCount;
+  });
   return {
     items,
     page,
@@ -279,7 +286,8 @@ export function createTmdbMediaProvider(
           ? ['tv']
           : ['movie', 'tv'];
         const pages = await Promise.all(types.map(type => discoverOne(query, type, signal)));
-        return mergePages(pages, boundedPage(query.page));
+        const sortBy = query.kind === 'top_rated' ? 'rating' : query.kind === 'upcoming' ? 'releaseDate' : 'popularity';
+        return mergePages(pages, boundedPage(query.page), sortBy);
       }
       return discoverOne(query, query.type, signal);
     },
