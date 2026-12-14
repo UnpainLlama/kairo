@@ -176,12 +176,17 @@ function mapMovieDetail(raw: unknown): MovieDetail {
   };
 }
 
-function mapPage(raw: unknown): MoviePage {
+function mapPage(raw: unknown, releaseWindow: 'released' | 'future' = 'released'): MoviePage {
   if (!isObject(raw) || !Array.isArray(raw.results)) {
     throw new MovieProviderError('invalid_response', 'TMDB returned an unexpected movie page.');
   }
+  const today = new Date().toISOString().slice(0, 10);
   const items = raw.results.flatMap((item) => {
-    try { return [mapSummary(item)]; } catch { return []; }
+    try {
+      const movie = mapSummary(item);
+      if (releaseWindow === 'future') return movie.releaseDate && movie.releaseDate > today ? [movie] : [];
+      return movie.releaseDate && movie.releaseDate > today ? [] : [movie];
+    } catch { return []; }
   });
   return {
     items,
@@ -256,9 +261,12 @@ export function createTmdbMovieProvider(
         params.include_adult = String(includeAdult);
         params.sort_by = sortBy[query.kind];
         if (query.kind === 'top_rated') params['vote_count.gte'] = '50';
+        const today = new Date().toISOString().slice(0, 10);
+        if (query.kind === 'upcoming') params['primary_release_date.gte'] = today;
+        else params['primary_release_date.lte'] = today;
       }
-      // Deliberately omit region/watch_region: catalogue discovery is global.
-      return mapPage(await get(path, params, signal));
+      // Release eligibility is global: use TMDB's primary release date, never a country-specific region.
+      return mapPage(await get(path, params, signal), query.kind === 'upcoming' ? 'future' : 'released');
     },
 
     async search(query: MovieSearchQuery, signal: AbortSignal): Promise<MoviePage> {
@@ -273,7 +281,7 @@ export function createTmdbMovieProvider(
         params.primary_release_year = String(query.year);
       }
       if (query.language && /^[a-z]{2}-[A-Z]{2}$/.test(query.language)) params.language = query.language;
-      return mapPage(await get('/search/movie', params, signal));
+      return mapPage(await get('/search/movie', params, signal), 'released');
     },
 
     async byId(externalId: string, signal: AbortSignal): Promise<MovieDetail> {
