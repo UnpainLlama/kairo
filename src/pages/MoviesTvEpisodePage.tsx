@@ -100,9 +100,6 @@ export default function MoviesTvEpisodePage() {
                 {episode.runtimeMinutes && <span>{episode.runtimeMinutes} min</span>}
                 {episode.voteAverage !== null && episode.voteAverage > 0 && <b>{episode.voteAverage.toFixed(1)} / 10</b>}
               </div>
-              <div className="nf-detail-actions">
-                <Link className="nf-btn play" to={seasonHref + '/episode/' + episodeNumber + '/watch'}>Play episode</Link>
-              </div>
             </div>
           </div>
           <div className="nf-detail-pad">
