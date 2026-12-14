@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS user_tv_episode_watch_progress (
   episode_title TEXT NOT NULL,
   poster_url TEXT,
   still_url TEXT,
+  hidden_from_continue INTEGER NOT NULL DEFAULT 0 CHECK (hidden_from_continue IN (0, 1)),
   progress_seconds REAL NOT NULL CHECK (progress_seconds >= 0),
   duration_seconds REAL NOT NULL CHECK (duration_seconds > 0 AND duration_seconds <= 108000),
   completed INTEGER NOT NULL DEFAULT 0 CHECK (completed IN (0, 1)),
