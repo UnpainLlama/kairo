@@ -16,7 +16,7 @@ export default function MoviesTvSeasonPage() {
   const { externalId = '', seasonNumber: rawSeasonNumber = '' } = useParams();
   const navigate = useNavigate();
   const seasonNumber = Number(rawSeasonNumber);
-  const validSeason = /^\\d{1,3}$/.test(rawSeasonNumber) && Number.isInteger(seasonNumber) && seasonNumber >= 0;
+  const validSeason = /^\d{1,3}$/.test(rawSeasonNumber) && Number.isInteger(seasonNumber) && seasonNumber >= 0;
   const [show, setShow] = useState<MediaDetail | null>(null);
   const [season, setSeason] = useState<MediaSeasonDetail | null>(null);
   const [loading, setLoading] = useState(true);
