@@ -5,6 +5,7 @@ import type { MediaPage, MediaQueryType, MediaSummary } from '../lib/media';
 import { MediaGrid } from '../components/MediaCard';
 import MediaTypeFilter from '../components/MediaTypeFilter';
 import { GridSkeleton, useSentinel } from '../components/MovieCard';
+import { MyListProvider } from '../lib/useMyList';
 import '../styles-netflix.css';
 
 function readType(value: string | null): MediaQueryType {
@@ -88,5 +89,5 @@ export default function MoviesSearchPage() {
   const [params] = useSearchParams();
   const query = (params.get('q') ?? '').trim().slice(0, 120);
   const type = readType(params.get('type'));
-  return <SearchContent key={query + ':' + type} query={query} type={type} />;
+  return <MyListProvider><SearchContent key={query + ':' + type} query={query} type={type} /></MyListProvider>;
 }
