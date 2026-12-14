@@ -731,7 +731,7 @@ app.get('/api/v1/me/tv/progress', async (c) => {
             AND season_number = ? AND episode_number = ? LIMIT 1
         `).bind(user.id, 'tmdb', showId, seasonNumber, episodeNumber)
       : c.env.DB.prepare(columns + `
-          WHERE user_id = ? AND provider_id = ?
+          WHERE user_id = ? AND provider_id = ? AND hidden_from_continue = 0
           ORDER BY updated_at DESC LIMIT 100
         `).bind(user.id, 'tmdb');
     if (hasFilter) {
