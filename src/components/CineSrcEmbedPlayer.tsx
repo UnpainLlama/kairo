@@ -15,6 +15,8 @@ type Props = {
   embedUrl: string | null;
   title: string;
   onBack: () => void;
+  failureLabel?: 'title' | 'episode';
+  backLabel?: string;
   onProgress?: (currentTime: number, duration: number, completed: boolean, reason: CineSrcProgressReason) => void;
   onEpisodeChange?: (change: CineSrcEpisodeChange) => void;
 };
@@ -27,7 +29,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * Shared CineSrc iframe wrapper for movies and TV episodes. Incoming messages must match
  * both the exact CineSrc origin and this component's active iframe window.
  */
-export default function CineSrcEmbedPlayer({ embedUrl, title, onBack, onProgress, onEpisodeChange }: Props) {
+export default function CineSrcEmbedPlayer({ embedUrl, title, onBack, onProgress, onEpisodeChange, failureLabel = 'title', backLabel = 'Back to title details' }: Props) {
   const [frameUrl, setFrameUrl] = useState(embedUrl);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -123,7 +125,7 @@ export default function CineSrcEmbedPlayer({ embedUrl, title, onBack, onProgress
   }, []);
 
   const backButton = (
-    <button type="button" className="nf-player-back" onClick={onBack} aria-label="Back to episode details">
+    <button type="button" className="nf-player-back" onClick={onBack} aria-label={backLabel}>
       <ArrowLeft size={32} aria-hidden="true" />
     </button>
   );
@@ -155,7 +157,7 @@ export default function CineSrcEmbedPlayer({ embedUrl, title, onBack, onProgress
       {failed && (
         <div className="nf-player-msg nf-player-error" role="alert">
           <h2>Playback error</h2>
-          <p>We couldn&apos;t start this episode. Please try again.</p>
+          <p>We couldn&apos;t start this {failureLabel}. Please try again.</p>
           <div className="nf-player-error-actions">
             <button type="button" className="nf-btn play" onClick={() => {
               setFailed(false);
