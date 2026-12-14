@@ -773,6 +773,7 @@ app.post('/api/v1/me/tv/progress', async (c) => {
   const currentTime = Number(value.currentTime);
   const duration = Number(value.duration);
   const completed = value.completed === true;
+  const hiddenFromContinue = value.hiddenFromContinue === true;
   const updatedAt = value.updatedAt === undefined ? Date.now() : Number(value.updatedAt);
   if (
     providerId !== 'tmdb' || !/^\d{1,12}$/.test(showId) ||
@@ -787,6 +788,7 @@ app.post('/api/v1/me/tv/progress', async (c) => {
     !Number.isFinite(duration) || duration <= 0 || duration > 108000 ||
     currentTime > duration + 30 ||
     (value.completed !== undefined && typeof value.completed !== 'boolean') ||
+    (value.hiddenFromContinue !== undefined && typeof value.hiddenFromContinue !== 'boolean') ||
     !Number.isSafeInteger(updatedAt) || updatedAt <= 0 || updatedAt > Date.now() + 30000
   ) {
     return fail(c, 400, 'VALIDATION_ERROR', 'The TV episode playback progress is invalid.');
@@ -838,17 +840,17 @@ app.post('/api/v1/me/tv/progress/:showId/:seasonNumber/:episodeNumber/dismiss', 
   const showId = c.req.param('showId').trim();
   const seasonNumber = boundedInt(c.req.param('seasonNumber'), -1, 0, 999);
   const episodeNumber = boundedInt(c.req.param('episodeNumber'), -1, 0, 9999);
-  if (!/^\\d{1,12}$/.test(showId) || seasonNumber === null || seasonNumber < 0 ||
+  if (!/^\d{1,12}$/.test(showId) || seasonNumber === null || seasonNumber < 0 ||
       episodeNumber === null || episodeNumber < 0) {
     return fail(c, 400, 'VALIDATION_ERROR', 'The TV episode identifier is invalid.');
   }
   try {
-    await c.env.DB.prepare(\`
+    await c.env.DB.prepare(`
       UPDATE user_tv_episode_watch_progress
       SET hidden_from_continue = 1
       WHERE user_id = ? AND provider_id = ? AND show_external_id = ?
         AND season_number = ? AND episode_number = ?
-    \`).bind(user.id, 'tmdb', showId, seasonNumber, episodeNumber).run();
+    `).bind(user.id, 'tmdb', showId, seasonNumber, episodeNumber).run();
     return ok(c, { hidden: true, showId, seasonNumber, episodeNumber });
   } catch (error) {
     logError(c, 'tv_episode_progress_dismiss_failed', error);
