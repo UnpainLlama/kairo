@@ -21,7 +21,9 @@ All root API endpoints are same-origin under `/api`. JSON responses use the stan
 | POST | `/api/v1/movies/ingest/:externalId` | Admin-only Movie detail ingestion |
 | GET/POST/DELETE | `/api/v1/me/movies/library` | Account-scoped Movies list |
 | GET/POST/DELETE | `/api/v1/me/movies/progress` | Account-scoped Movie playback progress |
-| GET/POST/DELETE | `/api/v1/me/tv/progress` | Account-scoped TV episode playback progress (show, season and episode identity) |
+| GET/POST | `/api/v1/me/tv/progress` | Read and save account-scoped TV episode playback progress |
+| DELETE | `/api/v1/me/tv/progress/:showId/:seasonNumber/:episodeNumber` | Permanently delete one TV episode's progress |
+| POST | `/api/v1/me/tv/progress/:showId/:seasonNumber/:episodeNumber/dismiss` | Hide one episode from Continue Watching without deleting its progress |
 | POST | `/api/v1/me/tv/progress/:showId/:seasonNumber/:episodeNumber/dismiss` | Hide one episode from Continue Watching without deleting its progress |
 | GET/POST | `/api/v1/youtube/*` | YouTube discovery and connected feed endpoints (when enabled) |
 
