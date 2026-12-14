@@ -28,14 +28,14 @@ export default function TvEpisodeProgressRail({ items, accountId }: {
           { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } },
         );
         const payload = await response.json().catch(() => null);
-        if (!response.ok || !payload?.success) throw new Error(payload?.error?.message ?? 'Could not remove episode progress.');
+        if (!response.ok || !payload?.success) throw new Error(payload?.error?.message ?? 'Could not hide this episode from Continue Watching.');
       }
       hideTvEpisodeProgressFromContinue(accountId, entry.showId, entry.seasonNumber, entry.episodeNumber);
       setVisibleItems(current => current.filter(item =>
         item.showId !== entry.showId || item.seasonNumber !== entry.seasonNumber || item.episodeNumber !== entry.episodeNumber
       ));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not remove episode progress.');
+      setError(caught instanceof Error ? caught.message : 'Could not hide this episode from Continue Watching.');
     } finally {
       setRemoving(null);
     }
