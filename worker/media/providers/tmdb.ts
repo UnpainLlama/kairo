@@ -179,6 +179,45 @@ function mergePages(
   };
 }
 
+function normalizedSearchText(value: string): string {
+  return value.normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .toLocaleLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function searchTitleRank(title: string, originalTitle: string, query: string): number {
+  const normalizedQuery = normalizedSearchText(query);
+  if (!normalizedQuery) return 0;
+  const candidates = [title, originalTitle].map(normalizedSearchText).filter(Boolean);
+  if (candidates.some(value => value === normalizedQuery)) return 0;
+  if (candidates.some(value => value.startsWith(normalizedQuery))) return 1;
+  if (candidates.some(value => value.includes(normalizedQuery))) return 2;
+  return 3;
+}
+
+/** Keep TMDB's relevance order within each media type instead of popularity-sorting search results. */
+function mergeSearchPages(pages: MediaPage[], page: number, query: string): MediaPage {
+  const ranked = pages.flatMap((result, sourceIndex) => result.items.map((item, rank) => ({
+    item,
+    rank,
+    sourceIndex,
+    titleRank: searchTitleRank(item.title, item.originalTitle, query),
+  })));
+  ranked.sort((a, b) =>
+    a.titleRank - b.titleRank ||
+    a.rank - b.rank ||
+    a.sourceIndex - b.sourceIndex
+  );
+  return {
+    items: ranked.map(entry => entry.item),
+    page,
+    totalPages: Math.max(0, ...pages.map(result => result.totalPages)),
+    totalResults: pages.reduce((sum, result) => sum + result.totalResults, 0),
+  };
+}
+
 function emptyPage(page: number): MediaPage {
   return { items: [], page, totalPages: 0, totalResults: 0 };
 }
@@ -308,7 +347,7 @@ export function createTmdbMediaProvider(
         if (query.language && /^[a-z]{2}-[A-Z]{2}$/.test(query.language)) params.language = query.language;
         return mapPage(await get(`/search/${mediaType}`, params, signal), mediaType);
       };
-      if (query.type === 'all') return mergePages(await Promise.all([searchOne('movie'), searchOne('tv')]), page);
+      if (query.type === 'all') return mergeSearchPages(await Promise.all([searchOne('movie'), searchOne('tv')]), page, term);
       return searchOne(query.type);
     },
 
