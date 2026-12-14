@@ -242,3 +242,12 @@
 
 .nf-progress-warning{position:relative;z-index:3;margin:calc(var(--top) + .75rem) 1rem 0 calc(var(--rail) + 1rem);padding:.7rem 1rem;border:1px solid rgba(245,158,11,.35);border-radius:8px;background:rgba(120,75,10,.18);color:#f5d28b;font-size:.85rem}.nf-progress-warning button{margin-left:.35rem;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:700px){.nf-progress-warning{margin:calc(var(--top) + .5rem) 1rem 0;padding:.65rem .8rem}}
+
+
+/* Unified Movies + TV catalogue controls */
+.nf-home-filter{display:flex;justify-content:flex-end;padding:1rem var(--nf-r) 0 var(--nf-l)}
+.nf-home-filter .nf-chips{position:relative;z-index:5}
+.nf-panel-overview{margin-top:.45rem;color:#d2d2d2;font-size:.82rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nf-media-filter{align-items:center}
+.nf-media-filter button{white-space:nowrap}
+@media(max-width:700px){.nf-home-filter{justify-content:flex-start;padding:calc(var(--top) + .6rem) 1rem .5rem}}
