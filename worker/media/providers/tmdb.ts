@@ -19,7 +19,7 @@ const IMAGE_BASE = 'https://image.tmdb.org/t/p';
 function positiveInt(value: unknown): number | null {
   const n = typeof value === 'number'
     ? value
-    : (typeof value === 'string' && /^\\d+$/.test(value) ? Number(value) : NaN);
+    : (typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN);
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
@@ -28,7 +28,7 @@ function boundedPage(value: number): number {
 }
 
 function isoDate(value: unknown): string | null {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   return Number.isFinite(Date.parse(value + 'T00:00:00Z')) ? value : null;
 }
 
@@ -39,7 +39,7 @@ function yearFromDate(value: string | null): number | null {
 }
 
 function imageUrl(path: unknown, size: 'w500' | 'w780' | 'w1280'): string | null {
-  if (typeof path !== 'string' || !/^\\/[A-Za-z0-9_./-]+\\.(?:jpg|jpeg|png|webp)$/i.test(path) || path.includes('..')) return null;
+  if (typeof path !== 'string' || !/^\/[A-Za-z0-9_./-]+\.(?:jpg|jpeg|png|webp)$/i.test(path) || path.includes('..')) return null;
   return IMAGE_BASE + '/' + size + path;
 }
 
@@ -229,7 +229,7 @@ export function createTmdbMediaProvider(
     const page = boundedPage(query.page);
     const params: Record<string, string> = { page: String(page) };
     const validYear = query.year !== undefined && Number.isInteger(query.year) && query.year >= 1800 && query.year <= 2200;
-    const validGenres = (query.genreIds ?? []).filter(id => /^\\d+$/.test(id)).slice(0, 10);
+    const validGenres = (query.genreIds ?? []).filter(id => /^\d+$/.test(id)).slice(0, 10);
     const validLanguage = Boolean(query.originalLanguage && /^[a-z]{2,3}$/.test(query.originalLanguage));
     const includeAdult = query.includeAdult === true;
     if (validGenres.length) params.with_genres = validGenres.join(',');
@@ -289,7 +289,7 @@ export function createTmdbMediaProvider(
     },
 
     async byId(mediaType: MediaType, externalId: string, signal: AbortSignal): Promise<MediaDetail> {
-      if (!/^\\d{1,12}$/.test(externalId) || positiveInt(externalId) === null) {
+      if (!/^\d{1,12}$/.test(externalId) || positiveInt(externalId) === null) {
         throw new ProviderError('not_found', 'TMDB media ID must be a positive integer.');
       }
       const raw = await get(`/${mediaType}/${externalId}`, { append_to_response: 'credits,external_ids' }, signal);
@@ -309,7 +309,7 @@ export function createTmdbMediaProvider(
         episodeRuntimeMinutes: episodeRuntime,
         status: asString(raw.status),
         homepageUrl: asString(raw.homepage),
-        imdbId: imdb && /^tt\\d+$/.test(imdb) ? imdb : null,
+        imdbId: imdb && /^tt\d+$/.test(imdb) ? imdb : null,
         numberOfSeasons: positiveInt(raw.number_of_seasons),
         numberOfEpisodes: positiveInt(raw.number_of_episodes),
         genres: mapGenres(raw.genres, mediaType),
