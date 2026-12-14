@@ -58,7 +58,7 @@ function useItemsPerPage(): number {
   return count;
 }
 
-export function MediaRail({ title, items, topTen = false }: { title: string; items: MediaSummary[]; topTen?: boolean }) {
+export function MediaRail({ title, items, to, topTen = false }: { title: string; items: MediaSummary[]; to?: string; topTen?: boolean }) {
   const headingId = useId();
   const per = useItemsPerPage();
   const [page, setPage] = useState(0);
@@ -73,7 +73,7 @@ export function MediaRail({ title, items, topTen = false }: { title: string; ite
   return (
     <section className="nf-row" aria-labelledby={headingId}>
       <div className="nf-row-head">
-        <h2 id={headingId} className="nf-row-title">{title}</h2>
+        <h2 id={headingId} className="nf-row-title">{to ? <Link to={to}><span>{title}</span><span className="nf-explore" aria-hidden="true">Explore All <ChevronRight size={14} /></span></Link> : title}</h2>
         {pages > 1 && <div className="nf-pager" aria-hidden="true">{Array.from({ length: pages }, (_, index) => <i key={index} className={index === page ? 'on' : ''} />)}</div>}
       </div>
       <div className="nf-slider" style={{ '--nf-ipp': per } as CSSProperties}>
