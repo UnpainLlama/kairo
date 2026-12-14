@@ -1,68 +1,87 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Check, Play, Plus } from 'lucide-react';
 import { apiGet, ApiError } from '../lib/api';
 import { useAccountScope } from '../hooks/useAccountScope';
 import { loadMovieProgress } from '../lib/movieProgress';
-import type { MovieGenre, MoviePage, MovieSummary } from '../lib/movies';
-import { MovieRail, RowSkeleton, useOpenTitle, watchHref } from '../components/MovieCard';
+import type { MovieSummary, MoviePage as LegacyMoviePage } from '../lib/movies';
+import type { MediaGenre, MediaPage, MediaQueryType, MediaSummary } from '../lib/media';
+import { mediaHref, mediaTypeLabel } from '../lib/media';
+import { MovieRail, RowSkeleton } from '../components/MovieCard';
+import { MediaRail } from '../components/MediaCard';
+import MediaTypeFilter from '../components/MediaTypeFilter';
 import { TitleModal } from '../components/TitleDetail';
 import { MyListProvider, useMyList } from '../lib/useMyList';
 import '../styles-netflix.css';
 
 type HomeData = {
-  trending: MovieSummary[];
-  popular: MovieSummary[];
-  topRated: MovieSummary[];
-  upcoming: MovieSummary[];
-  nowPlaying: MovieSummary[];
-  genres: MovieGenre[];
+  trending: MediaSummary[];
+  popular: MediaSummary[];
+  topRated: MediaSummary[];
+  upcoming: MediaSummary[];
+  nowPlaying: MediaSummary[];
+  genres: MediaGenre[];
   failedSections: number;
 };
 
 const EMPTY: HomeData = { trending: [], popular: [], topRated: [], upcoming: [], nowPlaying: [], genres: [], failedSections: 0 };
 const GENRE_ROWS = 8;
 
-async function loadHome(signal: AbortSignal): Promise<HomeData> {
+function mediaFilter(value: string | null): MediaQueryType {
+  return value === 'movie' || value === 'tv' ? value : 'all';
+}
+
+async function loadHome(signal: AbortSignal, type: MediaQueryType): Promise<HomeData> {
+  const params = (kind: string) => new URLSearchParams({ type, kind, page: '1' }).toString();
+  const genreRequests = type === 'all'
+    ? [
+        apiGet<{ items: MediaGenre[] }>('/media/genres?type=movie&language=en-US', signal),
+        apiGet<{ items: MediaGenre[] }>('/media/genres?type=tv&language=en-US', signal),
+      ]
+    : [apiGet<{ items: MediaGenre[] }>('/media/genres?type=' + type + '&language=en-US', signal)];
   const results = await Promise.allSettled([
-    apiGet<MoviePage>('/movies/discover?kind=trending_week&page=1', signal),
-    apiGet<MoviePage>('/movies/discover?kind=popular&page=1', signal),
-    apiGet<MoviePage>('/movies/discover?kind=top_rated&page=1', signal),
-    apiGet<MoviePage>('/movies/discover?kind=upcoming&page=1', signal),
-    apiGet<MoviePage>('/movies/discover?kind=now_playing&page=1', signal),
-    apiGet<{ items: MovieGenre[] }>('/movies/genres?language=en-US', signal),
+    apiGet<MediaPage>('/media/discover?' + params('trending_week'), signal),
+    apiGet<MediaPage>('/media/discover?' + params('popular'), signal),
+    apiGet<MediaPage>('/media/discover?' + params('top_rated'), signal),
+    apiGet<MediaPage>('/media/discover?' + params('upcoming'), signal),
+    apiGet<MediaPage>('/media/discover?' + params('now_playing'), signal),
+    Promise.all(genreRequests),
   ]);
   if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
   const failedSections = results.filter(result => result.status === 'rejected').length;
   if (failedSections === results.length) {
     const firstFailure = results.find(result => result.status === 'rejected');
-    throw firstFailure?.status === 'rejected' ? firstFailure.reason : new Error('Could not load movies.');
+    throw firstFailure?.status === 'rejected' ? firstFailure.reason : new Error('Could not load titles.');
   }
   const value = <T,>(index: number, fallback: T): T => {
     const result = results[index];
     return result?.status === 'fulfilled' ? result.value as T : fallback;
   };
+  const genreGroups = value(5, []);
   return {
     trending: value(0, { items: [] }).items,
     popular: value(1, { items: [] }).items,
     topRated: value(2, { items: [] }).items,
     upcoming: value(3, { items: [] }).items,
     nowPlaying: value(4, { items: [] }).items,
-    genres: value(5, { items: [] }).items,
+    genres: genreGroups.flatMap(group => group.items),
     failedSections,
   };
 }
 
-/** A genre row that only loads once it scrolls near the viewport, like Netflix's lazy rows. */
-function GenreRow({ genre }: { genre: MovieGenre }) {
+/** A genre row that only loads once it scrolls near the viewport. */
+function GenreRow({ genre }: { genre: MediaGenre }) {
   const holder = useRef<HTMLDivElement>(null);
-  const [items, setItems] = useState<MovieSummary[] | null>(null);
+  const [items, setItems] = useState<MediaSummary[] | null>(null);
   const [visible, setVisible] = useState(false);
+  const typeLabel = genre.mediaType === 'tv' ? 'TV Shows' : 'Movies';
 
   useEffect(() => {
     const node = holder.current;
     if (!node || typeof IntersectionObserver === 'undefined') { setVisible(true); return; }
-    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); } }, { rootMargin: '500px 0px' });
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); }
+    }, { rootMargin: '500px 0px' });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
@@ -70,44 +89,58 @@ function GenreRow({ genre }: { genre: MovieGenre }) {
   useEffect(() => {
     if (!visible) return;
     const controller = new AbortController();
-    apiGet<MoviePage>('/movies/discover?kind=popular&page=1&genres=' + genre.externalId, controller.signal)
+    const query = new URLSearchParams({
+      type: genre.mediaType,
+      kind: 'popular',
+      page: '1',
+      genres: genre.externalId,
+    });
+    apiGet<MediaPage>('/media/discover?' + query.toString(), controller.signal)
       .then(page => { if (!controller.signal.aborted) setItems(page.items); })
       .catch(() => { if (!controller.signal.aborted) setItems([]); });
     return () => controller.abort();
-  }, [visible, genre.externalId]);
+  }, [visible, genre.externalId, genre.mediaType]);
 
   return (
     <div ref={holder}>
-      {items === null ? <RowSkeleton title={genre.name + ' Movies'} /> : <MovieRail title={genre.name + ' Movies'} items={items} to={'/movies/browse/genre-' + genre.externalId} />}
+      {items === null
+        ? <RowSkeleton title={genre.name + ' ' + typeLabel} />
+        : <MediaRail title={genre.name + ' ' + typeLabel} items={items} />}
     </div>
   );
 }
 
-function Billboard({ movie }: { movie: MovieSummary }) {
-  const open = useOpenTitle();
+function Billboard({ media }: { media: MediaSummary }) {
   const list = useMyList();
-  const inList = list.get(movie).status === 'watchlist';
+  const isMovie = media.mediaType === 'movie';
+  const inList = isMovie && list.get(media).status === 'watchlist';
   return (
     <header className="nf-billboard">
-      {movie.backdropUrl && <img className="nf-bb-art" src={movie.backdropUrl} alt="" fetchPriority="high" referrerPolicy="no-referrer" />}
+      {media.backdropUrl && <img className="nf-bb-art" src={media.backdropUrl} alt="" fetchPriority="high" referrerPolicy="no-referrer" />}
       <div className="nf-bb-fade" />
       <div className="nf-bb-info">
-        <p className="nf-bb-tag"><i aria-hidden="true" />MOVIE</p>
-        <h1 className="nf-bb-title"><button type="button" onClick={() => open(movie)} aria-label={'More info: ' + movie.title}>{movie.title}</button></h1>
+        <p className="nf-bb-tag"><i aria-hidden="true" />{isMovie ? 'MOVIE' : 'TV SHOW'}</p>
+        <h1 className="nf-bb-title"><Link to={mediaHref(media)}>{media.title}</Link></h1>
         <div className="nf-bb-buttons">
-          <Link to={watchHref(movie)} className="nf-btn play"><Play size={18} fill="currentColor" aria-hidden="true" /> Play</Link>
-          <button type="button" className="nf-btn list" aria-pressed={inList} aria-busy={!list.ready || list.busy} disabled={!list.ready || list.busy} onClick={() => void list.update(movie, { status: inList ? null : 'watchlist' })}>
-            {inList ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />} My List
-          </button>
+          {isMovie
+            ? <Link to={mediaHref(media) + '/watch'} className="nf-btn play"><Play size={18} fill="currentColor" aria-hidden="true" /> Play</Link>
+            : <Link to={mediaHref(media)} className="nf-btn play">View details</Link>}
+          {isMovie && (
+            <button type="button" className="nf-btn list" aria-pressed={inList} aria-busy={!list.ready || list.busy} disabled={!list.ready || list.busy} onClick={() => void list.update(media, { status: inList ? null : 'watchlist' })}>
+              {inList ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />} My List
+            </button>
+          )}
         </div>
-        {list.error && <p className="nf-detail-note" role="alert">{list.error} <button type="button" onClick={list.retry}>Retry</button></p>}
-        {movie.overview && <p className="nf-bb-text">{movie.overview}</p>}
+        {isMovie && list.error && <p className="nf-detail-note" role="alert">{list.error} <button type="button" onClick={list.retry}>Retry</button></p>}
+        {media.overview && <p className="nf-bb-text">{media.overview}</p>}
       </div>
     </header>
   );
 }
 
 function HomeContent() {
+  const [params] = useSearchParams();
+  const type = mediaFilter(params.get('type'));
   const [data, setData] = useState<HomeData>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -121,15 +154,15 @@ function HomeContent() {
   const load = useCallback((signal: AbortSignal) => {
     setLoading(true);
     setError(null);
-    loadHome(signal)
+    loadHome(signal, type)
       .then(result => { if (!signal.aborted) setData(result); })
       .catch(caught => {
         if (signal.aborted || (caught instanceof DOMException && caught.name === 'AbortError')) return;
-        setError(caught instanceof ApiError ? caught : new ApiError(0, 'MOVIES_UNAVAILABLE', 'Could not load movies.'));
+        setError(caught instanceof ApiError ? caught : new ApiError(0, 'MEDIA_UNAVAILABLE', 'Could not load titles.'));
         setData(EMPTY);
       })
       .finally(() => { if (!signal.aborted) setLoading(false); });
-  }, []);
+  }, [type]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -142,31 +175,34 @@ function HomeContent() {
     const controller = new AbortController();
     setProgressLoading(true);
     setProgressError('');
-    if (accountError) {
+    if (accountError || type === 'tv') {
       setContinueWatching([]);
-      setProgressError('Account status could not be verified, so synced playback progress is unavailable.');
+      if (accountError) setProgressError('Account status could not be verified, so synced playback progress is unavailable.');
       setProgressLoading(false);
       return () => controller.abort();
     }
     loadMovieProgress(accountId, controller.signal, 24, true)
       .then(entries => {
         if (controller.signal.aborted) return;
-        setContinueWatching(entries
-          .map(entry => ({ ...entry, watchProgress: entry.watchProgress })));
+        setContinueWatching(entries.map(entry => ({ ...entry, watchProgress: entry.watchProgress })));
       })
       .catch(caught => {
         if (!controller.signal.aborted) setProgressError(caught instanceof Error ? caught.message : 'Could not load Continue Watching.');
       })
       .finally(() => { if (!controller.signal.aborted) setProgressLoading(false); });
     return () => controller.abort();
-  }, [accountId, accountResolved, accountError, progressRetry]);
+  }, [accountId, accountResolved, accountError, progressRetry, type]);
 
-  const featured = data.trending.find(movie => movie.backdropUrl) ?? data.popular.find(movie => movie.backdropUrl) ?? null;
+  const featured = data.trending.find(media => media.backdropUrl) ?? data.popular.find(media => media.backdropUrl) ?? null;
   const disabled = error?.code === 'MOVIES_DISABLED';
+  const typeLabel = type === 'tv' ? 'TV Shows' : type === 'movie' ? 'Movies' : 'Titles';
+  const nowPlayingLabel = type === 'tv' ? 'Currently Airing' : type === 'movie' ? 'New Releases' : 'New Releases & Airing';
+  const topTenLabel = type === 'tv' ? 'Top 10 TV Shows This Week' : type === 'movie' ? 'Top 10 Movies This Week' : 'Top 10 This Week';
 
   return (
     <div className="nf nf-bleed nf-home">
-      {featured ? <Billboard movie={featured} /> : loading ? <div className="nf-billboard nf-skel" role="status" aria-label="Loading" /> : <div className="nf-top-space" />}
+      <div className="nf-home-filter"><MediaTypeFilter /></div>
+      {featured ? <Billboard media={featured} /> : loading ? <div className="nf-billboard nf-skel" role="status" aria-label="Loading" /> : <div className="nf-top-space" />}
 
       {error && (
         <div className="nf-message" role="alert">
@@ -177,25 +213,25 @@ function HomeContent() {
       )}
 
       <div className="nf-rows">
-        {data.failedSections > 0 && !loading && <p className="nf-detail-note" role="status">{data.failedSections} Movies section(s) could not load. Other sections remain available.</p>}
-        {progressLoading && <RowSkeleton title="Continue Watching" />}
-        {!progressLoading && continueWatching.length > 0 && <MovieRail title="Continue Watching" items={continueWatching} to="/movies/library" />}
-        {progressError && <p className="nf-detail-note" role="status">{progressError} <button type="button" onClick={() => accountError ? retryAccount() : setProgressRetry(value => value + 1)}>Retry</button></p>}
-        {loading && ['Top 10 Movies This Week', 'Popular Movies', 'Top Rated'].map(label => <RowSkeleton key={label} title={label} />)}
+        {data.failedSections > 0 && !loading && <p className="nf-detail-note" role="status">{data.failedSections} Movies/TV sections could not load. Other sections remain available.</p>}
+        {type !== 'tv' && progressLoading && <RowSkeleton title="Continue Watching" />}
+        {type !== 'tv' && !progressLoading && continueWatching.length > 0 && <MovieRail title="Continue Watching" items={continueWatching} to="/movies/library" />}
+        {type !== 'tv' && progressError && <p className="nf-detail-note" role="status">{progressError} <button type="button" onClick={() => accountError ? retryAccount() : setProgressRetry(value => value + 1)}>Retry</button></p>}
+        {loading && [topTenLabel, 'Popular ' + typeLabel, 'Top Rated ' + typeLabel].map(label => <RowSkeleton key={label} title={label} />)}
         {!loading && (
           <>
-            <MovieRail title="Top 10 Movies This Week" items={data.trending.slice(0, 10)} to="/movies/browse/trending" topTen />
-            <MovieRail title="Popular Movies" items={data.popular} to="/movies/browse/popular" />
-            <MovieRail title="Trending Now" items={data.trending.slice(10)} to="/movies/browse/trending" />
-            <MovieRail title="Top Rated" items={data.topRated} to="/movies/browse/top-rated" />
-            <MovieRail title="New Releases" items={data.nowPlaying} to="/movies/browse/now-playing" />
-            <MovieRail title="Coming Soon" items={data.upcoming} to="/movies/browse/upcoming" />
-            {data.genres.slice(0, GENRE_ROWS).map(genre => <GenreRow key={genre.externalId} genre={genre} />)}
+            <MediaRail title={topTenLabel} items={data.trending.slice(0, 10)} topTen />
+            <MediaRail title={'Popular ' + typeLabel} items={data.popular} />
+            <MediaRail title={'Trending ' + typeLabel} items={data.trending.slice(10)} />
+            <MediaRail title={'Top Rated ' + typeLabel} items={data.topRated} />
+            <MediaRail title={nowPlayingLabel} items={data.nowPlaying} />
+            <MediaRail title="Coming Soon" items={data.upcoming} />
+            {data.genres.slice(0, GENRE_ROWS).map(genre => <GenreRow key={genre.mediaType + ':' + genre.externalId} genre={genre} />)}
           </>
         )}
         {!loading && !error && !featured && (
           <div className="nf-message">
-            <h2>No movies available right now.</h2>
+            <h2>No {type === 'all' ? 'titles' : typeLabel.toLowerCase()} available right now.</h2>
             <p>Search for a title or try again later.</p>
             <Link to="/movies/search" className="nf-btn play">Search</Link>
           </div>
