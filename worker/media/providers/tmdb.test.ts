@@ -152,6 +152,10 @@ describe('TMDB shared media provider', () => {
         homepage: 'https://www.amc.com/shows/breaking-bad',
         number_of_seasons: 5,
         number_of_episodes: 62,
+        seasons: [
+          { season_number: 1, name: 'Season 1', overview: 'First season.', air_date: '2008-01-20', poster_path: '/season.jpg', episode_count: 7 },
+          { season_number: 0, name: 'Specials', overview: '', air_date: null, poster_path: null, episode_count: 2 },
+        ],
         genres: [{ id: 18, name: 'Drama' }],
         production_countries: [{ iso_3166_1: 'US', name: 'United States of America' }],
         spoken_languages: [{ iso_639_1: 'en', name: 'English', english_name: 'English' }],
@@ -170,11 +174,97 @@ describe('TMDB shared media provider', () => {
       episodeRuntimeMinutes: 47,
       numberOfSeasons: 5,
       numberOfEpisodes: 62,
+      seasons: [
+        { seasonNumber: 0, name: 'Specials', episodeCount: 2 },
+        { seasonNumber: 1, name: 'Season 1', episodeCount: 7 },
+      ],
       imdbId: 'tt0903747',
       genres: [{ mediaType: 'tv', externalId: '18', name: 'Drama' }],
       cast: [{ name: 'Bryan Cranston', character: 'Walter White' }],
       crew: [{ name: 'Vince Gilligan', job: 'Creator' }],
     });
+  });
+
+  it('maps TV season metadata and the ordered episode list', async () => {
+    let requested = '';
+    const episode = {
+      id: 7001,
+      episode_number: 1,
+      season_number: 1,
+      name: 'Pilot',
+      overview: 'A chemistry teacher receives difficult news.',
+      air_date: '2008-01-20',
+      runtime: 58,
+      still_path: '/pilot-still.jpg',
+      vote_average: 8.1,
+      vote_count: 5000,
+      production_code: '101',
+      guest_stars: [{ id: 10, name: 'Guest Actor', character: 'Guest' }],
+      crew: [{ id: 11, name: 'Episode Director', department: 'Directing', job: 'Director' }],
+    };
+    const provider = createTmdbMediaProvider(async url => {
+      requested = url;
+      return json({
+        id: 500,
+        season_number: 1,
+        name: 'Season 1',
+        overview: 'The first season.',
+        air_date: '2008-01-20',
+        poster_path: '/season-1.jpg',
+        episode_count: 2,
+        episodes: [
+          { ...episode, episode_number: 2, id: 7002, name: 'Cat in the Bag' },
+          episode,
+        ],
+      });
+    }, 'read-token');
+
+    const season = await provider.seasonByNumber('1396', 1, signal);
+    expect(new URL(requested).pathname).toBe('/3/tv/1396/season/1');
+    expect(season).toMatchObject({
+      showId: '1396',
+      seasonNumber: 1,
+      name: 'Season 1',
+      episodeCount: 2,
+      episodes: [
+        { episodeNumber: 1, name: 'Pilot', runtimeMinutes: 58, guestStars: [{ name: 'Guest Actor' }] },
+        { episodeNumber: 2, name: 'Cat in the Bag' },
+      ],
+    });
+  });
+
+  it('maps individual TV episode details and validates season and episode numbers', async () => {
+    let requested = '';
+    const provider = createTmdbMediaProvider(async url => {
+      requested = url;
+      return json({
+        id: 7001,
+        episode_number: 1,
+        season_number: 0,
+        name: 'Unaired Pilot',
+        overview: 'A special episode.',
+        air_date: '2007-01-01',
+        runtime: 45,
+        still_path: '/special-still.jpg',
+        vote_average: 7.5,
+        vote_count: 100,
+        production_code: 'SPECIAL',
+        guest_stars: [],
+        crew: [],
+      });
+    }, 'read-token');
+
+    const episode = await provider.episodeByNumber('1396', 0, 1, signal);
+    expect(new URL(requested).pathname).toBe('/3/tv/1396/season/0/episode/1');
+    expect(episode).toMatchObject({
+      id: '7001',
+      seasonNumber: 0,
+      episodeNumber: 1,
+      name: 'Unaired Pilot',
+      stillUrl: 'https://image.tmdb.org/t/p/w780/special-still.jpg',
+    });
+    await expect(provider.seasonByNumber('x', 1, signal)).rejects.toMatchObject({ kind: 'not_found' });
+    await expect(provider.episodeByNumber('1396', -1, 1, signal)).rejects.toMatchObject({ kind: 'not_found' });
   });
 
   it('loads media-type-specific genre lists', async () => {
