@@ -51,6 +51,16 @@ function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function secureUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function mapSummary(raw: unknown, mediaType: MediaType): MediaSummary {
   if (!isObject(raw)) throw new ProviderError('invalid_response', 'TMDB returned an unexpected media record.');
   const id = positiveInt(raw.id);
@@ -247,8 +257,14 @@ export function createTmdbMediaProvider(
       if (query.kind === 'top_rated') params['vote_count.gte'] = '50';
     }
     if (validYear) params[mediaType === 'movie' ? 'primary_release_year' : 'first_air_date_year'] = String(query.year);
-    if (query.kind === 'upcoming') params[field + '.gte'] = today;
-    else if (query.kind !== 'airing_today') params[field + '.lte'] = today;
+    if (query.kind === 'upcoming' && path.startsWith('/discover/')) {
+      params[field + '.gte'] = today;
+    } else if (hasFilters && query.kind === 'airing_today') {
+      params['air_date.gte'] = today;
+      params['air_date.lte'] = today;
+    } else if (hasFilters && query.kind !== 'upcoming') {
+      params[field + '.lte'] = today;
+    }
 
     if (!path) return emptyPage(page);
     const raw = await get(path, params, signal);
@@ -308,12 +324,12 @@ export function createTmdbMediaProvider(
         runtimeMinutes: positiveInt(raw.runtime),
         episodeRuntimeMinutes: episodeRuntime,
         status: asString(raw.status),
-        homepageUrl: asString(raw.homepage),
+        homepageUrl: secureUrl(raw.homepage),
         imdbId: imdb && /^tt\d+$/.test(imdb) ? imdb : null,
         numberOfSeasons: positiveInt(raw.number_of_seasons),
         numberOfEpisodes: positiveInt(raw.number_of_episodes),
         genres: mapGenres(raw.genres, mediaType),
-        productionCountries: mapCountries(mediaType === 'movie' ? raw.production_countries : raw.production_countries),
+        productionCountries: mapCountries(raw.production_countries),
         spokenLanguages: mapLanguages(raw.spoken_languages),
         cast: castRaw.slice(0, 40).flatMap(item => {
           const credit = mapCredit(item, 'cast');
