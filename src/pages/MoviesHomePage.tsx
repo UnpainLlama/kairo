@@ -4,9 +4,9 @@ import { Check, Play, Plus } from 'lucide-react';
 import { apiGet, ApiError } from '../lib/api';
 import { useAccountScope } from '../hooks/useAccountScope';
 import { loadMovieProgress } from '../lib/movieProgress';
-import type { MovieSummary, MoviePage as LegacyMoviePage } from '../lib/movies';
+import type { MovieSummary } from '../lib/movies';
 import type { MediaGenre, MediaPage, MediaQueryType, MediaSummary } from '../lib/media';
-import { mediaHref, mediaTypeLabel } from '../lib/media';
+import { mediaHref } from '../lib/media';
 import { MovieRail, RowSkeleton } from '../components/MovieCard';
 import { MediaRail } from '../components/MediaCard';
 import MediaTypeFilter from '../components/MediaTypeFilter';
@@ -57,7 +57,7 @@ async function loadHome(signal: AbortSignal, type: MediaQueryType): Promise<Home
     const result = results[index];
     return result?.status === 'fulfilled' ? result.value as T : fallback;
   };
-  const genreGroups = value(5, []);
+  const genreGroups = value<{ items: MediaGenre[] }[]>(5, []);
   return {
     trending: value(0, { items: [] }).items,
     popular: value(1, { items: [] }).items,
