@@ -469,10 +469,10 @@ app.get('/api/ready', async (c) => {
     // The main Kairo Worker depends on account and Movies tables, not the Anime schema.
     const result = await c.env.DB.prepare(
       `SELECT name FROM sqlite_master WHERE type = 'table'
-       AND name IN ('user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress')`
+       AND name IN ('user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress')`
     ).all<{ name: string }>();
     const found = new Set((result.results ?? []).map((row) => row.name));
-    const required = ['user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress'];
+    const required = ['user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress'];
     if (required.some((name) => !found.has(name))) {
       logError(c, 'readiness_schema_missing', new Error('required Kairo tables not found'));
       return fail(c, 503, 'DATABASE_SCHEMA_NOT_READY', 'The database is reachable but its Kairo schema is incomplete. Apply migrations.');
@@ -679,6 +679,173 @@ app.delete('/api/v1/me/movies/progress/:providerId/:externalId', async (c) => {
   } catch (error) {
     logError(c, 'movie_progress_delete_failed', error);
     return fail(c, 503, 'MOVIE_PROGRESS_UNAVAILABLE', 'Could not remove movie playback progress.');
+  }
+});
+
+
+function safeTmdbImageUrl(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string' || value.length > 512) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.hostname !== 'image.tmdb.org' ||
+        !url.pathname.startsWith('/t/p/') || url.pathname.includes('..')) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+app.get('/api/v1/me/tv/progress', async (c) => {
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to access your TV playback progress.');
+
+  const showId = c.req.query('showId');
+  const seasonRaw = c.req.query('seasonNumber');
+  const episodeRaw = c.req.query('episodeNumber');
+  const hasFilter = Boolean(showId || seasonRaw !== undefined || episodeRaw !== undefined);
+  let seasonNumber: number | null = null;
+  let episodeNumber: number | null = null;
+  if (hasFilter) {
+    seasonNumber = boundedInt(seasonRaw, -1, 0, 999);
+    episodeNumber = boundedInt(episodeRaw, -1, 0, 9999);
+    if (!showId || !/^\\d{1,12}$/.test(showId) || seasonNumber === null || episodeNumber === null) {
+      return fail(c, 400, 'VALIDATION_ERROR', 'Provide a valid showId, seasonNumber and episodeNumber together.');
+    }
+  }
+
+  const columns = `SELECT provider_id AS providerId, show_external_id AS showId,
+    season_number AS seasonNumber, episode_number AS episodeNumber,
+    show_title AS showTitle, season_name AS seasonName,
+    episode_title AS episodeTitle, poster_url AS posterUrl, still_url AS stillUrl,
+    progress_seconds AS currentTime, duration_seconds AS duration,
+    completed, updated_at AS updatedAt
+    FROM user_tv_episode_watch_progress`;
+  try {
+    const query = hasFilter
+      ? c.env.DB.prepare(columns + `
+          WHERE user_id = ? AND provider_id = ? AND show_external_id = ?
+            AND season_number = ? AND episode_number = ? LIMIT 1
+        `).bind(user.id, 'tmdb', showId, seasonNumber, episodeNumber)
+      : c.env.DB.prepare(columns + `
+          WHERE user_id = ? AND provider_id = ?
+          ORDER BY updated_at DESC LIMIT 100
+        `).bind(user.id, 'tmdb');
+    if (hasFilter) {
+      const item = await query.first();
+      return ok(c, { items: item ? [item] : [] }, { count: item ? 1 : 0 });
+    }
+    const result = await query.all();
+    return ok(c, { items: result.results ?? [] }, { count: result.results?.length ?? 0 });
+  } catch (error) {
+    logError(c, 'tv_episode_progress_read_failed', error);
+    return fail(c, 503, 'TV_PROGRESS_UNAVAILABLE', 'TV playback progress is temporarily unavailable.');
+  }
+});
+
+app.post('/api/v1/me/tv/progress', async (c) => {
+  const origin = c.req.header('Origin');
+  if (origin && origin !== new URL(c.req.url).origin) {
+    return fail(c, 403, 'ORIGIN_FORBIDDEN', 'This request origin is not allowed.');
+  }
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to sync TV playback progress.');
+
+  const body: unknown = await c.req.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return fail(c, 400, 'VALIDATION_ERROR', 'Provide TV episode playback progress.');
+  }
+  const value = body as Record<string, unknown>;
+  const providerId = typeof value.providerId === 'string' ? value.providerId.trim().toLowerCase() : 'tmdb';
+  const showId = typeof value.showId === 'string' ? value.showId.trim() : '';
+  const seasonNumber = Number(value.seasonNumber);
+  const episodeNumber = Number(value.episodeNumber);
+  const showTitle = typeof value.showTitle === 'string' ? value.showTitle.trim() : '';
+  const seasonName = value.seasonName === null || value.seasonName === undefined
+    ? null
+    : typeof value.seasonName === 'string' ? value.seasonName.trim() : undefined;
+  const episodeTitle = typeof value.episodeTitle === 'string' ? value.episodeTitle.trim() : '';
+  const posterUrl = safeTmdbImageUrl(value.posterUrl);
+  const stillUrl = safeTmdbImageUrl(value.stillUrl);
+  const currentTime = Number(value.currentTime);
+  const duration = Number(value.duration);
+  const completed = value.completed === true;
+  const updatedAt = value.updatedAt === undefined ? Date.now() : Number(value.updatedAt);
+  if (
+    providerId !== 'tmdb' || !/^\\d{1,12}$/.test(showId) ||
+    !Number.isInteger(seasonNumber) || seasonNumber < 0 || seasonNumber > 999 ||
+    !Number.isInteger(episodeNumber) || episodeNumber < 0 || episodeNumber > 9999 ||
+    !showTitle || showTitle.length > 200 ||
+    seasonName === undefined || (seasonName !== null && seasonName.length > 200) ||
+    !episodeTitle || episodeTitle.length > 200 ||
+    (value.posterUrl !== null && value.posterUrl !== undefined && value.posterUrl !== '' && posterUrl === null) ||
+    (value.stillUrl !== null && value.stillUrl !== undefined && value.stillUrl !== '' && stillUrl === null) ||
+    !Number.isFinite(currentTime) || currentTime < 0 ||
+    !Number.isFinite(duration) || duration <= 0 || duration > 108000 ||
+    currentTime > duration + 30 ||
+    (value.completed !== undefined && typeof value.completed !== 'boolean') ||
+    !Number.isSafeInteger(updatedAt) || updatedAt <= 0 || updatedAt > Date.now() + 30000
+  ) {
+    return fail(c, 400, 'VALIDATION_ERROR', 'The TV episode playback progress is invalid.');
+  }
+
+  const position = completed ? duration : Math.min(currentTime, duration);
+  try {
+    await c.env.DB.prepare(`
+      INSERT INTO user_tv_episode_watch_progress
+        (user_id, provider_id, show_external_id, season_number, episode_number,
+         show_title, season_name, episode_title, poster_url, still_url,
+         progress_seconds, duration_seconds, completed, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, provider_id, show_external_id, season_number, episode_number) DO UPDATE SET
+        show_title=excluded.show_title,
+        season_name=excluded.season_name,
+        episode_title=excluded.episode_title,
+        poster_url=excluded.poster_url,
+        still_url=excluded.still_url,
+        progress_seconds=excluded.progress_seconds,
+        duration_seconds=excluded.duration_seconds,
+        completed=excluded.completed,
+        updated_at=excluded.updated_at
+      WHERE excluded.updated_at >= user_tv_episode_watch_progress.updated_at
+    `).bind(
+      user.id, providerId, showId, seasonNumber, episodeNumber,
+      showTitle, seasonName, episodeTitle, posterUrl, stillUrl,
+      position, duration, completed ? 1 : 0, updatedAt,
+    ).run();
+    return ok(c, {
+      saved: true, providerId, showId, seasonNumber, episodeNumber,
+      currentTime: position, duration, completed, updatedAt,
+    });
+  } catch (error) {
+    logError(c, 'tv_episode_progress_write_failed', error);
+    return fail(c, 503, 'TV_PROGRESS_UNAVAILABLE', 'Could not save TV episode playback progress.');
+  }
+});
+
+app.delete('/api/v1/me/tv/progress/:showId/:seasonNumber/:episodeNumber', async (c) => {
+  const origin = c.req.header('Origin');
+  if (origin && origin !== new URL(c.req.url).origin) {
+    return fail(c, 403, 'ORIGIN_FORBIDDEN', 'This request origin is not allowed.');
+  }
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to manage TV playback progress.');
+  const showId = c.req.param('showId').trim();
+  const seasonNumber = boundedInt(c.req.param('seasonNumber'), -1, 0, 999);
+  const episodeNumber = boundedInt(c.req.param('episodeNumber'), -1, 0, 9999);
+  if (!/^\\d{1,12}$/.test(showId) || seasonNumber === null || episodeNumber === null) {
+    return fail(c, 400, 'VALIDATION_ERROR', 'The TV episode identifier is invalid.');
+  }
+  try {
+    await c.env.DB.prepare(`
+      DELETE FROM user_tv_episode_watch_progress
+      WHERE user_id = ? AND provider_id = ? AND show_external_id = ?
+        AND season_number = ? AND episode_number = ?
+    `).bind(user.id, 'tmdb', showId, seasonNumber, episodeNumber).run();
+    return ok(c, { removed: true, showId, seasonNumber, episodeNumber });
+  } catch (error) {
+    logError(c, 'tv_episode_progress_delete_failed', error);
+    return fail(c, 503, 'TV_PROGRESS_UNAVAILABLE', 'Could not remove TV episode playback progress.');
   }
 });
 
