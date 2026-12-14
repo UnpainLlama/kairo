@@ -16,5 +16,5 @@ export default function MovieEmbedPlayer({ tmdbId, title, onBack, initialTime = 
     try { return cinesrcMovieEmbedUrl(tmdbId, initialTime); } catch { return null; }
   }, [tmdbId, initialTime]);
 
-  return <CineSrcEmbedPlayer embedUrl={embedUrl} title={title} onBack={onBack} onProgress={onProgress} />;
+  return <CineSrcEmbedPlayer embedUrl={embedUrl} title={title} onBack={onBack} onProgress={onProgress} failureLabel="title" backLabel="Back to movie details" />;
 }
