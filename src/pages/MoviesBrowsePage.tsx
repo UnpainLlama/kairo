@@ -1,23 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { ApiError, apiGet } from '../lib/api';
-import type { MovieGenre, MoviePage as MoviePageData, MovieSummary } from '../lib/movies';
-import { GridSkeleton, MovieGrid, useSentinel } from '../components/MovieCard';
-import { TitleModal } from '../components/TitleDetail';
+import type { MediaGenre, MediaPage, MediaQueryType, MediaSummary, MediaType } from '../lib/media';
+import { MediaGrid } from '../components/MediaCard';
+import MediaTypeFilter from '../components/MediaTypeFilter';
+import { GridSkeleton, useSentinel } from '../components/MovieCard';
 import { NotFoundPage } from './StaticPages';
 import { MyListProvider } from '../lib/useMyList';
 import '../styles-netflix.css';
 
 const CATEGORIES: Record<string, { title: string; kind: string }> = {
   trending: { title: 'Trending Now', kind: 'trending_week' },
-  popular: { title: 'Popular Movies', kind: 'popular' },
+  popular: { title: 'Popular', kind: 'popular' },
   'top-rated': { title: 'Top Rated', kind: 'top_rated' },
   upcoming: { title: 'Coming Soon', kind: 'upcoming' },
   'now-playing': { title: 'New Releases', kind: 'now_playing' },
+  'airing-today': { title: 'Airing Today', kind: 'airing_today' },
+  'on-the-air': { title: 'Currently Airing', kind: 'on_the_air' },
 };
 
-function GenreMenu({ genres, activeId }: { genres: MovieGenre[]; activeId: string | null }) {
+function readType(value: string | null): MediaQueryType {
+  return value === 'movie' || value === 'tv' ? value : 'all';
+}
+
+function GenreMenu({ genres, activeId }: { genres: MediaGenre[]; activeId: string | null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -37,9 +44,14 @@ function GenreMenu({ genres, activeId }: { genres: MovieGenre[]; activeId: strin
       {open && (
         <div className="nf-genre-menu" role="menu">
           <Link role="menuitem" to="/movies/browse/popular" className={!activeId ? 'on' : ''} onClick={() => setOpen(false)}>All Genres</Link>
-          {genres.map(genre => (
-            <Link role="menuitem" key={genre.externalId} to={'/movies/browse/genre-' + genre.externalId} className={genre.externalId === activeId ? 'on' : ''} onClick={() => setOpen(false)}>{genre.name}</Link>
-          ))}
+          {genres.map(genre => {
+            const id = genre.mediaType + ':' + genre.externalId;
+            return (
+              <Link role="menuitem" key={id} to={'/movies/browse/genre-' + genre.mediaType + '-' + genre.externalId} className={id === activeId ? 'on' : ''} onClick={() => setOpen(false)}>
+                {genre.name} <small>{genre.mediaType === 'tv' ? 'TV' : 'Movie'}</small>
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>
@@ -47,13 +59,18 @@ function GenreMenu({ genres, activeId }: { genres: MovieGenre[]; activeId: strin
 }
 
 function BrowseContent({ category }: { category: string }) {
-  const genreRaw = category.startsWith('genre-') ? category.slice(6) : null;
-  const genreId = genreRaw && /^\d{1,8}$/.test(genreRaw) ? genreRaw : null;
-  const invalidGenre = genreRaw !== null && genreId === null;
+  const [params] = useSearchParams();
+  const selectedType = readType(params.get('type'));
+  const genreMatch = category.match(/^genre-(movie|tv)-(\d{1,8})$/);
+  const legacyGenre = category.match(/^genre-(\d{1,8})$/);
+  const genreId = genreMatch?.[2] ?? legacyGenre?.[1] ?? null;
+  const genreType: MediaType | null = genreMatch ? genreMatch[1] as MediaType : legacyGenre ? 'movie' : null;
+  const invalidGenre = category.startsWith('genre-') && !genreId;
   const config = CATEGORIES[category];
-  const activeConfig = config ?? { title: 'Popular Movies', kind: 'popular' };
-  const [items, setItems] = useState<MovieSummary[]>([]);
-  const [genres, setGenres] = useState<MovieGenre[]>([]);
+  const activeConfig = config ?? { title: 'Popular', kind: 'popular' };
+  const mediaType: MediaQueryType = genreType && selectedType === 'all' ? genreType : selectedType;
+  const [items, setItems] = useState<MediaSummary[]>([]);
+  const [genres, setGenres] = useState<MediaGenre[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -62,40 +79,54 @@ function BrowseContent({ category }: { category: string }) {
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
+    setPage(1);
+    setItems([]);
+    setTotalPages(1);
+  }, [category, mediaType]);
+
+  useEffect(() => {
     const controller = new AbortController();
-    apiGet<{ items: MovieGenre[] }>('/movies/genres?language=en-US', controller.signal)
-      .then(result => { if (!controller.signal.aborted) setGenres(result.items); })
-      .catch(() => undefined);
+    const requests = mediaType === 'all'
+      ? [apiGet<{ items: MediaGenre[] }>('/media/genres?type=movie&language=en-US', controller.signal),
+         apiGet<{ items: MediaGenre[] }>('/media/genres?type=tv&language=en-US', controller.signal)]
+      : [apiGet<{ items: MediaGenre[] }>('/media/genres?type=' + mediaType + '&language=en-US', controller.signal)];
+    Promise.allSettled(requests).then(results => {
+      if (controller.signal.aborted) return;
+      setGenres(results.flatMap(result => result.status === 'fulfilled' ? result.value.items : []));
+    });
     return () => controller.abort();
-  }, []);
+  }, [mediaType]);
 
   useEffect(() => {
     if (invalidGenre || (!config && !genreId)) return;
     const controller = new AbortController();
     if (page === 1) setLoading(true); else setMore(true);
     setError(null);
-    const query = new URLSearchParams({ kind: activeConfig.kind, page: String(page) });
+    const kind = category === 'now-playing' && mediaType === 'tv' ? 'on_the_air' : activeConfig.kind;
+    const query = new URLSearchParams({ type: mediaType, kind, page: String(page) });
     if (genreId) query.set('genres', genreId);
-    apiGet<MoviePageData>('/movies/discover?' + query.toString(), controller.signal)
+    apiGet<MediaPage>('/media/discover?' + query.toString(), controller.signal)
       .then(result => {
         if (controller.signal.aborted) return;
         setTotalPages(Math.min(result.totalPages, 500));
         setItems(previous => {
           if (page === 1) return result.items;
-          const seen = new Set(previous.map(item => item.externalId));
-          return [...previous, ...result.items.filter(item => !seen.has(item.externalId))];
+          const seen = new Set(previous.map(item => item.mediaType + ':' + item.externalId));
+          return [...previous, ...result.items.filter(item => !seen.has(item.mediaType + ':' + item.externalId))];
         });
       })
       .catch(caught => {
         if (controller.signal.aborted || (caught instanceof DOMException && caught.name === 'AbortError')) return;
-        setError(caught instanceof ApiError ? caught : new ApiError(0, 'MOVIES_UNAVAILABLE', 'Could not load these movies.'));
+        setError(caught instanceof ApiError ? caught : new ApiError(0, 'MEDIA_UNAVAILABLE', 'Could not load these titles.'));
       })
-      .finally(() => { if (!controller.signal.aborted) { setLoading(false); setMore(false); } });
+      .finally(() => {
+        if (!controller.signal.aborted) { setLoading(false); setMore(false); }
+      });
     return () => controller.abort();
-  }, [activeConfig.kind, config, genreId, invalidGenre, page, retry]);
+  }, [activeConfig.kind, category, config, genreId, invalidGenre, mediaType, page, retry]);
 
-  const genreName = useMemo(() => genres.find(genre => genre.externalId === genreId)?.name, [genres, genreId]);
-  const title = genreId ? (genreName ? genreName + ' Movies' : 'Movies') : activeConfig.title;
+  const genreName = useMemo(() => genres.find(genre => genre.externalId === genreId && genre.mediaType === (genreType ?? mediaType))?.name, [genres, genreId, genreType, mediaType]);
+  const title = genreId ? (genreName ? genreName + (genreType === 'tv' ? ' TV Shows' : ' Movies') : 'Titles') : category === 'now-playing' && mediaType === 'tv' ? 'Currently Airing' : activeConfig.title;
   const sentinel = useSentinel(() => setPage(current => current + 1), !loading && !more && !error && page < totalPages && items.length > 0, items.length);
   if (invalidGenre || (!config && !genreId)) return <NotFoundPage />;
 
@@ -103,7 +134,8 @@ function BrowseContent({ category }: { category: string }) {
     <div className="nf nf-bleed nf-page">
       <header className="nf-page-head">
         <h1>{title}</h1>
-        <GenreMenu genres={genres} activeId={genreId} />
+        <MediaTypeFilter />
+        <GenreMenu genres={genres} activeId={genreId ? (genreType ?? 'movie') + ':' + genreId : null} />
       </header>
 
       {error && (
@@ -114,7 +146,7 @@ function BrowseContent({ category }: { category: string }) {
         </div>
       )}
       {loading && <GridSkeleton />}
-      {!loading && items.length > 0 && <MovieGrid items={items} />}
+      {!loading && items.length > 0 && <MediaGrid items={items} />}
       {!loading && !error && items.length === 0 && (
         <div className="nf-message"><h2>No titles found here.</h2><p>Try another genre or search for a title.</p><Link to="/movies/search" className="nf-btn play">Search</Link></div>
       )}
@@ -126,10 +158,5 @@ function BrowseContent({ category }: { category: string }) {
 
 export default function MoviesBrowsePage() {
   const { category = 'popular' } = useParams();
-  return (
-    <MyListProvider>
-      <BrowseContent key={category} category={category} />
-      <TitleModal />
-    </MyListProvider>
-  );
+  return <MyListProvider><BrowseContent key={category} category={category} /></MyListProvider>;
 }

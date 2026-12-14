@@ -11,6 +11,7 @@ import MoviesBrowsePage from './pages/MoviesBrowsePage';
 import MoviesSearchPage from './pages/MoviesSearchPage';
 import MoviesLibraryPage from './pages/MoviesLibraryPage';
 import MoviesDetailPage from './pages/MoviesDetailPage';
+import MoviesTvDetailPage from './pages/MoviesTvDetailPage';
 import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
@@ -209,6 +210,7 @@ export default function App() {
           <Route path="/movies/library" element={<MoviesLibraryPage />} />
           <Route path="/movies/browse/:category" element={<MoviesBrowsePage />} />
           <Route path="/movies/:externalId/watch" element={<MoviesWatchPage />} />
+          <Route path="/movies/tv/:externalId" element={<MoviesTvDetailPage />} />
           <Route path="/movies/:externalId" element={<MoviesDetailPage />} />
           <Route path="/watch" element={<AnimeAppRedirect to="/anime" />} />
           <Route path="/search" element={<AnimeAppRedirect to="/anime/search" />} />
