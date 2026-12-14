@@ -709,7 +709,7 @@ app.get('/api/v1/me/tv/progress', async (c) => {
   if (hasFilter) {
     seasonNumber = boundedInt(seasonRaw, -1, 0, 999);
     episodeNumber = boundedInt(episodeRaw, -1, 0, 9999);
-    if (!showId || !/^\\d{1,12}$/.test(showId) || seasonNumber === null || episodeNumber === null) {
+    if (!showId || !/^\d{1,12}$/.test(showId) || seasonNumber === null || seasonNumber < 0 || episodeNumber === null || episodeNumber < 0) {
       return fail(c, 400, 'VALIDATION_ERROR', 'Provide a valid showId, seasonNumber and episodeNumber together.');
     }
   }
@@ -772,7 +772,7 @@ app.post('/api/v1/me/tv/progress', async (c) => {
   const completed = value.completed === true;
   const updatedAt = value.updatedAt === undefined ? Date.now() : Number(value.updatedAt);
   if (
-    providerId !== 'tmdb' || !/^\\d{1,12}$/.test(showId) ||
+    providerId !== 'tmdb' || !/^\d{1,12}$/.test(showId) ||
     !Number.isInteger(seasonNumber) || seasonNumber < 0 || seasonNumber > 999 ||
     !Number.isInteger(episodeNumber) || episodeNumber < 0 || episodeNumber > 9999 ||
     !showTitle || showTitle.length > 200 ||
@@ -833,7 +833,7 @@ app.delete('/api/v1/me/tv/progress/:showId/:seasonNumber/:episodeNumber', async 
   const showId = c.req.param('showId').trim();
   const seasonNumber = boundedInt(c.req.param('seasonNumber'), -1, 0, 999);
   const episodeNumber = boundedInt(c.req.param('episodeNumber'), -1, 0, 9999);
-  if (!/^\\d{1,12}$/.test(showId) || seasonNumber === null || episodeNumber === null) {
+  if (!/^\d{1,12}$/.test(showId) || seasonNumber === null || episodeNumber === null) {
     return fail(c, 400, 'VALIDATION_ERROR', 'The TV episode identifier is invalid.');
   }
   try {
