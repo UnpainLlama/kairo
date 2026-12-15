@@ -1,4 +1,4 @@
-# Kairo Movies: catalogue foundation
+# Kairo Movies and TV: catalogue foundation
 
 Movies is a standalone product domain. It does not depend on Anime's `anime`, `episodes`,
 `user_library`, `watch_progress`, AniList, Jikan, HiAnime, or anime episode/playback routes.
@@ -24,13 +24,16 @@ globally discoverable even if it has no availability offers for a user's country
 
 ### Catalogue and metadata
 
-The `MovieCatalogProvider` contract covers discovery, search, detail lookups, and genres.
-The initial TMDB adapter supports:
+The shared `MediaCatalogProvider` contract covers Movies and TV discovery, search, detail
+lookups, genres, seasons, and episodes. The TMDB adapter supports:
 
 - trending today and this week;
-- popular, top-rated, upcoming, and now-playing lists;
+- popular, top-rated, upcoming, now-playing, airing-today and currently-airing lists;
+- a **New TV Shows** discovery query for series whose first-air date falls within the previous
+  90 days, ordered newest first (this is a show premiere date, not a new-season date);
 - search and year/genre/original-language filters;
-- movie details, external IMDb ID, genres, production countries, languages, cast and crew.
+- movie and TV details, external IMDb IDs, genres, production countries, languages, cast and crew;
+- TV season and episode metadata.
 
 The adapter deliberately omits region/watch-region filters from catalogue calls. Locale is
 only used to select display language and does not limit which countries' films are listed.
@@ -48,11 +51,11 @@ The TMDB Read Access Token must be stored as a Cloudflare Worker secret named
 
 ### Playback
 
-CineSrc is Kairo's **only Movie playback provider**. The watch page uses CineSrc's documented
-iframe embed at `https://cinesrc.st/embed/movie/{tmdb_id}`, passing the numeric TMDB movie
-identifier returned by the catalogue. The configured player parameters are autoplay,
-`back=close`, and a grayscale accent color. The client accepts player messages only from
-`https://cinesrc.st` and from the active iframe.
+CineSrc is Kairo's **only Movie and TV episode playback provider**. Movie pages use
+`https://cinesrc.st/embed/movie/{tmdb_id}`; TV episode pages use
+`https://cinesrc.st/embed/tv/{tmdb_id}?s={season}&e={episode}`. Kairo passes the numeric TMDB
+identifier returned by the catalogue and does not extract stream URLs. TV playback enables
+autonext. The shared player accepts messages only from `https://cinesrc.st` and the active iframe.
 
 There is no VidLink integration, alternate Movie player, source switcher, or Kairo-side
 stream resolver. CineSrc manages the sources and availability inside its own player. The
@@ -140,7 +143,8 @@ TV show with the same TMDB numeric ID remain separate items.
 
 The Movies workspace is routed independently in `src/App.tsx`:
 
-- `/movies`: cinematic Noir home with a featured backdrop and horizontal rails for trending, popular, top-rated, upcoming, and now-playing films.
+- `/movies`: cinematic Noir home with a featured backdrop and horizontal rails for trending, popular, top-rated, upcoming and now-playing titles, plus a New TV Shows rail when the filter is All or TV.
+- `/movies/browse/new-shows?type=tv`: paginated TV series that first aired within the previous 90 days; selecting a card opens the existing TMDB show details, seasons and episodes, with CineSrc used for episode playback.
 - `/movies/browse/:category`: paginated collections, including genre-specific discovery.
 - `/movies/search?q=...`: global movie search results.
 - `/movies/:externalId`: movie details, cast, crew and genre links.
