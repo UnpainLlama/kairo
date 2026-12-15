@@ -1,6 +1,6 @@
 # Implementation status
 
-Last reviewed: 2026-12-03.
+Last reviewed: 2026-12-15.
 
 ## Application split
 
@@ -20,8 +20,9 @@ Last reviewed: 2026-12-03.
 
 ## Main Kairo
 
-- Movies frontend routes and TMDB catalogue API remain in the root application.
-- CineSrc remains the only Movie playback integration.
+- Movies and TV frontend routes and the shared TMDB catalogue API remain in the root application.
+- The Movies home includes a New TV Shows rail backed by TMDB first-air dates from the previous 90 days; the paginated browse page reuses existing TV details, seasons and episode routes.
+- CineSrc remains the only Movie and TV episode playback integration.
 - Account identity, Google OAuth and session handling remain in the root Worker.
 - YouTube backend modules and their feature flags remain in the root Worker.
 - Root readiness checks the Kairo account and Movies schema; Anime health and API smoke checks are performed against the dedicated Anime Worker through its Service Binding.
