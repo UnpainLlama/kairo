@@ -1,15 +1,16 @@
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, Plus, ThumbsUp } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Plus, ThumbsUp, X } from 'lucide-react';
 import { mediaHref, mediaYear, type MediaSummary } from '../lib/media';
 import { useMyList } from '../lib/useMyList';
 import { useTvMyList } from '../lib/useTvMyList';
 import '../styles-netflix.css';
 
-export function MediaCard({ media, variant = 'landscape', edge = null }: {
+export function MediaCard({ media, variant = 'landscape', edge = null, onRemove }: {
   media: MediaSummary;
   variant?: 'landscape' | 'poster';
   edge?: 'first' | 'last' | null;
+  onRemove?: () => void;
 }) {
   const list = useMyList();
   const tvList = useTvMyList();
@@ -50,6 +51,7 @@ export function MediaCard({ media, variant = 'landscape', edge = null }: {
                 <ThumbsUp size={14} fill={saved.isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
               </button>
             </>
+            {onRemove && <button type="button" className="nf-round" aria-label={'Remove ' + media.title + ' from My List'} title="Remove from My List" onClick={onRemove}><X size={14} aria-hidden="true" /></button>}
             <span className="nf-box">{kind}</span>
           </div>
           <p className="nf-panel-title">{media.title}</p>
@@ -118,12 +120,12 @@ export function MediaRail({ title, items, to, topTen = false }: { title: string;
   );
 }
 
-export function MediaGrid({ items }: { items: MediaSummary[] }) {
+export function MediaGrid({ items, onRemove }: { items: MediaSummary[]; onRemove?: (media: MediaSummary) => void }) {
   return (
     <div className="nf-grid" role="list">
       {items.map(media => (
         <div role="listitem" className="nf-gcell" key={media.mediaType + ':' + media.providerId + ':' + media.externalId}>
-          <MediaCard media={media} />
+          <MediaCard media={media} onRemove={onRemove ? () => onRemove(media) : undefined} />
         </div>
       ))}
     </div>
