@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Clapperboard, Compass, Tv, UserRound, Settings } from 'lucide-react';
+import { ArrowUpRight, Clapperboard, Tv, UserRound, Settings } from 'lucide-react';
 import { apiGet, isAbort } from '../lib/api';
 import type { PlatformSection, PlatformSectionsResponse } from '../lib/platformSections';
 
@@ -70,7 +70,7 @@ export default function KairoCenterPage() {
         <div className="kc-center-grid">
           {cards.map(({ id, Icon, href }) => {
             const section = sectionFor(id);
-            const status = section?.status ?? (loadState === 'loading' ? 'unavailable' : 'unavailable');
+            const status = section?.status ?? 'unavailable';
             const enabled = section?.enabled ?? true;
             const copy = SECTION_COPY[id];
             const catalogueUnavailable = id === 'movies' && section?.catalogueStatus !== undefined && section.catalogueStatus !== 'enabled';

@@ -108,6 +108,9 @@ app.use('/api/v1/auth/youtube/*', youtubeRouteGuard);
 
 /** Keep Anime independently deployed while exposing its UI and API on Kairo's origin. */
 async function proxyAnimeRequest(c: AppContext, stripUiPrefix = false): Promise<Response> {
+  if (c.env.ANIME_SECTION_ENABLED === 'false') {
+    return fail(c, 503, 'SECTION_DISABLED', 'Anime is disabled by platform configuration.');
+  }
   const service = c.env.ANIME_SERVICE;
   if (!service) return fail(c, 503, 'ANIME_UNAVAILABLE', 'Anime is temporarily unavailable.');
   const target = new URL(c.req.url);
@@ -123,6 +126,17 @@ app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
 registerAuthRoutes(app);
 registerYouTubeMediaRoutes(app);
 registerYouTubeInnerTubeRoutes(app);
+
+const moviesSectionGuard = async (c: AppContext, next: Next) => {
+  if (c.env.MOVIES_SECTION_ENABLED === 'false') {
+    return fail(c, 503, 'SECTION_DISABLED', 'Movies is disabled by platform configuration.');
+  }
+  await next();
+};
+app.use('/api/v1/movies/*', moviesSectionGuard);
+app.use('/api/v1/media/*', moviesSectionGuard);
+app.use('/api/v1/me/movies/*', moviesSectionGuard);
+app.use('/api/v1/me/tv/*', moviesSectionGuard);
 
 function moviesProviderEnabled(c: AppContext): boolean {
   return c.env.MOVIES_TMDB_ENABLED === 'true' && c.env.MOVIES_TMDB_TERMS_APPROVED === 'true';

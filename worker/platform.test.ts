@@ -55,6 +55,38 @@ describe('platform section registry', () => {
     });
   });
 
+  it('blocks direct Anime requests when the section is disabled', async () => {
+    let calls = 0;
+    const response = await app.request(
+      'https://kairo.example/anime/watch/title/1',
+      {},
+      {
+        ANIME_SECTION_ENABLED: 'false',
+        ANIME_SERVICE: {
+          async fetch() {
+            calls += 1;
+            return new Response('should not be called');
+          },
+        },
+      } as never,
+    );
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(response.status).toBe(503);
+    expect(payload.error?.code).toBe('SECTION_DISABLED');
+    expect(calls).toBe(0);
+  });
+
+  it('blocks Movies API requests when the section is disabled', async () => {
+    const response = await app.request(
+      'https://kairo.example/api/v1/movies/discover',
+      {},
+      { MOVIES_SECTION_ENABLED: 'false' } as never,
+    );
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(response.status).toBe(503);
+    expect(payload.error?.code).toBe('SECTION_DISABLED');
+  });
+
   it('does not probe a disabled Anime service', async () => {
     let calls = 0;
     const response = await app.request(
