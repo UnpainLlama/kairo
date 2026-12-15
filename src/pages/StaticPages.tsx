@@ -121,7 +121,7 @@ export function AboutPage() {
       <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       <p>Kairo uses TMDB for Movies discovery and catalogue metadata. Movie playback is provided by CineSrc using the movie's TMDB identifier; TMDB does not supply playable streams.</p>
       <a className="kc-link" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">Visit The Movie Database</a>
-      <p><a className="kc-link" href="https://cinesrc.st/docs" target="_blank" rel="noopener noreferrer">CineSrc movie player documentation</a></p>
+      <p><a className="kc-link" href="https://cinesrc.st/docs" target="_blank" rel="noopener noreferrer">CineSrc player documentation</a></p>
     </section>
   </>;
 }
