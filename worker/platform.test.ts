@@ -72,6 +72,53 @@ describe('platform section registry', () => {
     });
   });
 
+  it('reports YouTube as disabled when the platform flag is off', async () => {
+    const response = await app.request(
+      'https://kairo.example/api/v1/platform/sections',
+      {},
+      { YOUTUBE_ENABLED: 'false', YOUTUBE_DATA_API_KEY: 'must-not-be-returned' } as never,
+    );
+    const payload = await response.json() as {
+      data: { sections: Array<{ id: string; enabled: boolean; status: string }> };
+    };
+    expect(payload.data.sections.find((section) => section.id === 'youtube')).toMatchObject({
+      enabled: false,
+      status: 'disabled',
+    });
+    expect(JSON.stringify(payload)).not.toContain('must-not-be-returned');
+  });
+
+  it('reports YouTube as unavailable until its API key is configured', async () => {
+    const response = await app.request(
+      'https://kairo.example/api/v1/platform/sections',
+      {},
+      { YOUTUBE_ENABLED: 'true' } as never,
+    );
+    const payload = await response.json() as {
+      data: { sections: Array<{ id: string; enabled: boolean; status: string }> };
+    };
+    expect(payload.data.sections.find((section) => section.id === 'youtube')).toMatchObject({
+      enabled: true,
+      status: 'unavailable',
+    });
+  });
+
+  it('reports YouTube as available when its feature flag and server API key are configured', async () => {
+    const response = await app.request(
+      'https://kairo.example/api/v1/platform/sections',
+      {},
+      { YOUTUBE_ENABLED: 'true', YOUTUBE_DATA_API_KEY: 'server-only-key' } as never,
+    );
+    const payload = await response.json() as {
+      data: { sections: Array<{ id: string; enabled: boolean; status: string }> };
+    };
+    expect(payload.data.sections.find((section) => section.id === 'youtube')).toMatchObject({
+      enabled: true,
+      status: 'enabled',
+    });
+    expect(JSON.stringify(payload)).not.toContain('server-only-key');
+  });
+
   it('blocks direct Anime requests when the section is disabled', async () => {
     let calls = 0;
     const response = await app.request(
