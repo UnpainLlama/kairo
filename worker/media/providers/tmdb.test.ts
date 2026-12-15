@@ -108,6 +108,87 @@ describe('TMDB shared media provider', () => {
     expect(tvResult.items.map(item => item.title)).toEqual(['Breaking Bad']);
   });
 
+  it('includes unreleased movie premieres such as Avengers: Doomsday in Coming Soon', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const futureDate = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+    let requested = '';
+    const avengersDoomsday = {
+      ...movieFixture,
+      id: 9999,
+      title: 'Avengers: Doomsday',
+      original_title: 'Avengers: Doomsday',
+      release_date: futureDate,
+      genre_ids: [12, 28],
+    };
+    const provider = createTmdbMediaProvider(async url => {
+      requested = url;
+      return json({
+        page: 1,
+        total_pages: 1,
+        total_results: 3,
+        results: [
+          { ...movieFixture, id: 600, title: 'Previously Released', release_date: '2020-01-01' },
+          avengersDoomsday,
+          avengersDoomsday,
+        ],
+      });
+    }, 'read-token');
+
+    const result = await provider.discover({ type: 'movie', kind: 'upcoming', page: 1 }, signal);
+    const url = new URL(requested);
+    expect(url.pathname).toBe('/3/discover/movie');
+    expect(url.searchParams.get('primary_release_date.gte')).toBe(today);
+    expect(url.searchParams.get('sort_by')).toBe('primary_release_date.asc');
+    expect(result.items.map(item => item.title)).toEqual(['Avengers: Doomsday']);
+  });
+
+  it('excludes unreleased movies from this-week trending and genre discovery', async () => {
+    const futureDate = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+    const avengersDoomsday = {
+      ...movieFixture,
+      id: 9999,
+      title: 'Avengers: Doomsday',
+      original_title: 'Avengers: Doomsday',
+      release_date: futureDate,
+      genre_ids: [12, 28],
+    };
+    let requested: string[] = [];
+    const provider = createTmdbMediaProvider(async url => {
+      requested.push(url);
+      const parsed = new URL(url);
+      return json({
+        page: 1,
+        total_pages: 1,
+        total_results: 2,
+        results: parsed.pathname === '/3/trending/movie/week'
+          ? [avengersDoomsday, movieFixture]
+          : [avengersDoomsday],
+      });
+    }, 'read-token');
+
+    const trending = await provider.discover({ type: 'movie', kind: 'trending_week', page: 1 }, signal);
+    const adventure = await provider.discover({
+      type: 'movie', kind: 'popular', page: 1, genreIds: ['12'],
+    }, signal);
+
+    expect(trending.items.map(item => item.title)).toEqual(['The Matrix']);
+    expect(adventure.items).toEqual([]);
+    expect(new URL(requested[1]).searchParams.get('primary_release_date.lte')).toBe(new Date().toISOString().slice(0, 10));
+  });
+
+  it('deduplicates repeated TMDB movie IDs within a discovery page', async () => {
+    const provider = createTmdbMediaProvider(async () => json({
+      page: 1,
+      total_pages: 1,
+      total_results: 2,
+      results: [movieFixture, movieFixture],
+    }), 'read-token');
+
+    const result = await provider.discover({ type: 'movie', kind: 'popular', page: 1 }, signal);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.externalId).toBe('603');
+  });
+
   it('keeps future TV premieres in the TV Upcoming collection', async () => {
     const futureDate = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
     let requested = '';
