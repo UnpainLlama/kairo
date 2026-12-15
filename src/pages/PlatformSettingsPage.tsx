@@ -62,7 +62,7 @@ export default function PlatformSettingsPage() {
                   {section.status === 'enabled' ? <CheckCircle2 size={15} /> : <CircleAlert size={15} />}
                   {stateLabel(section.status)}
                 </span>
-                {section.enabled && (section.id === 'movies'
+                {section.enabled && section.status === 'enabled' && (section.id === 'movies'
                   ? <Link to={href} aria-label={'Open ' + section.label}><ArrowUpRight size={17} /></Link>
                   : <a href={href} aria-label={'Open ' + section.label}><ArrowUpRight size={17} /></a>)}
               </article>
