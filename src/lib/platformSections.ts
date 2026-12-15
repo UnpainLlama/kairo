@@ -1,7 +1,7 @@
 export type SectionState = 'enabled' | 'disabled' | 'unavailable';
 
 export type PlatformSection = {
-  id: 'movies' | 'anime';
+  id: 'movies' | 'anime' | 'youtube';
   label: string;
   enabled: boolean;
   status: SectionState;
