@@ -21,12 +21,13 @@ type HomeData = {
   popular: MediaSummary[];
   topRated: MediaSummary[];
   upcoming: MediaSummary[];
+  newShows: MediaSummary[];
   nowPlaying: MediaSummary[];
   genres: MediaGenre[];
   failedSections: number;
 };
 
-const EMPTY: HomeData = { trending: [], popular: [], topRated: [], upcoming: [], nowPlaying: [], genres: [], failedSections: 0 };
+const EMPTY: HomeData = { trending: [], popular: [], topRated: [], upcoming: [], newShows: [], nowPlaying: [], genres: [], failedSections: 0 };
 const GENRE_ROWS = 8;
 
 function mediaFilter(value: string | null): MediaQueryType {
@@ -47,6 +48,9 @@ async function loadHome(signal: AbortSignal, type: MediaQueryType): Promise<Home
     apiGet<MediaPage>('/media/discover?' + params('top_rated'), signal),
     apiGet<MediaPage>('/media/discover?' + params('upcoming'), signal),
     apiGet<MediaPage>('/media/discover?' + params('now_playing'), signal),
+    type === 'movie'
+      ? Promise.resolve<MediaPage>({ items: [], page: 1, totalPages: 0, totalResults: 0 })
+      : apiGet<MediaPage>('/media/discover?type=tv&kind=new_shows&page=1', signal),
     Promise.all(genreRequests),
   ]);
   if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -59,7 +63,7 @@ async function loadHome(signal: AbortSignal, type: MediaQueryType): Promise<Home
     const result = results[index];
     return result?.status === 'fulfilled' ? result.value as T : fallback;
   };
-  const genreGroups = value<{ items: MediaGenre[] }[]>(5, []);
+  const genreGroups = value<{ items: MediaGenre[] }[]>(6, []);
   const movieGenres = genreGroups[0]?.items ?? [];
   const tvGenres = genreGroups[1]?.items ?? [];
   const genres = type === 'all'
@@ -72,6 +76,7 @@ async function loadHome(signal: AbortSignal, type: MediaQueryType): Promise<Home
     popular: uniqueMediaSummaries(value(1, { items: [] }).items),
     topRated: uniqueMediaSummaries(value(2, { items: [] }).items),
     upcoming: uniqueMediaSummaries(value(3, { items: [] }).items),
+    newShows: uniqueMediaSummaries(value(5, { items: [] }).items),
     nowPlaying: uniqueMediaSummaries(value(4, { items: [] }).items),
     genres,
     failedSections,
@@ -259,13 +264,14 @@ function HomeContent() {
         {type !== 'movie' && !tvProgressLoading && tvContinueWatching.length > 0 && <TvEpisodeProgressRail items={tvContinueWatching} accountId={accountId} />}
         {type !== 'movie' && tvProgressError && <p className="nf-detail-note" role="status">{tvProgressError} <button type="button" onClick={() => accountError ? retryAccount() : setTvProgressRetry(value => value + 1)}>Retry</button></p>}
         {type !== 'tv' && progressError && <p className="nf-detail-note" role="status">{progressError} <button type="button" onClick={() => accountError ? retryAccount() : setProgressRetry(value => value + 1)}>Retry</button></p>}
-        {loading && [topTenLabel, 'Popular ' + typeLabel, 'Top Rated ' + typeLabel].map(label => <RowSkeleton key={label} title={label} />)}
+        {loading && [topTenLabel, 'Popular ' + typeLabel, 'Top Rated ' + typeLabel, ...(type !== 'movie' ? ['New TV Shows'] : [])].map(label => <RowSkeleton key={label} title={label} />)}
         {!loading && (
           <>
             <MediaRail title={topTenLabel} items={topTenItems} to={browseHref("trending")} topTen />
             <MediaRail title={'Popular ' + typeLabel} items={data.popular} to={browseHref('popular')} />
             <MediaRail title={'Trending ' + typeLabel} items={data.trending.slice(10)} to={browseHref('trending')} />
             <MediaRail title={'Top Rated ' + typeLabel} items={data.topRated} to={browseHref('top-rated')} />
+            {type !== 'movie' && <MediaRail title="New TV Shows" items={data.newShows} to="/movies/browse/new-shows?type=tv" />}
             <MediaRail title={nowPlayingLabel} items={data.nowPlaying} to={browseHref(type === 'tv' ? 'on-the-air' : 'now-playing')} />
             <MediaRail title="Coming Soon" items={data.upcoming} to={browseHref("upcoming")} />
             {data.genres.slice(0, GENRE_ROWS).map(genre => <GenreRow key={genre.mediaType + ':' + genre.externalId} genre={genre} />)}

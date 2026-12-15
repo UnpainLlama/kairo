@@ -10,9 +10,11 @@ All root API endpoints are same-origin under `/api`. JSON responses use the stan
 |---|---|---|
 | GET | `/api/health` | Main Kairo Worker liveness |
 | GET | `/api/ready` | Main Kairo D1 and schema readiness |
+| GET | `/api/v1/platform/sections` | Public, read-only section registry with Movies catalogue, Anime service, and YouTube feature/key status |
 | GET | `/api/v1/me` | Current signed-in account |
 | POST | `/api/v1/auth/logout` | Revoke current session |
 | GET | `/api/v1/movies/discover` | Provider-backed Movies discovery |
+| GET | `/api/v1/media/discover` | Unified TMDB Movies/TV discovery, including `kind=new_shows` for recently premiered TV series |
 | GET | `/api/v1/movies/search` | Provider-backed Movies search |
 | GET | `/api/v1/movies/genres` | Movies genre metadata |
 | GET | `/api/v1/movies/:externalId` | Movie details |
@@ -38,6 +40,11 @@ The root Worker forwards these paths without implementing Anime business logic:
 The destination is the dedicated Worker configured as `ANIME_SERVICE` in the root `wrangler.jsonc`. Its endpoint contracts and provider boundaries are documented in [apps/anime/README.md](../apps/anime/README.md).
 
 ## Shared response and safety rules
+
+- `/api/v1/platform/sections` is public and read-only. It reports Movies, Anime and YouTube section states separately from provider/service readiness and never returns credentials. YouTube is available only when `YOUTUBE_ENABLED=true` and the server-side `YOUTUBE_DATA_API_KEY` is configured.
+- `/api/v1/media/discover?type=tv&kind=new_shows&page=1` returns TV series with first-air dates in the previous 90 days, newest first. `type=all` also resolves this kind to TV only.
+- `MOVIES_SECTION_ENABLED` and `ANIME_SECTION_ENABLED` are platform section switches; they are independent of `MOVIES_TMDB_ENABLED` and `MOVIES_TMDB_TERMS_APPROVED`.
+- Disabled Movies and Anime sections are rejected by their respective root Worker API/proxy boundaries. A provider outage does not automatically disable the other section or Kairo Center.
 
 - Validate and bound every externally supplied ID, query value and pagination parameter.
 - Use parameterized SQL for all D1 queries.

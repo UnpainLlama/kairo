@@ -92,15 +92,16 @@ export function AccountPage({ title }: { title: string }) {
     missing_identity: 'Google did not return an account identity. Please try again.',
     failed: 'Google account linking could not be completed. Please try again.',
   };
+  const isAccountSettings = title === 'Settings' || title === 'Account';
   return <>
     <header className="kc-page-head"><h1>{title}</h1></header>
-    {title === 'Settings' && loaded && user ? <section className="kc-account-panel">
+    {isAccountSettings && loaded && user ? <section className="kc-account-panel">
       <h2>Account</h2><p>Signed in as <strong>{user.displayName}</strong> · {user.email}</p>
       <h3>Connected sign-in methods</h3>
       <p>Connect Google as an additional way to sign in. You may be asked to authenticate again.</p>
       <a className="kc-auth-google" href="/api/v1/auth/google?intent=link"><span aria-hidden="true">G</span>Connect Google</a>
       {googleStatus && <p role="status" className="kc-auth-copy">{googleMessages[googleStatus] ?? 'Google account linking status updated.'}</p>}
-    </section> : title === 'Settings' && loaded ? <section className="kc-account-panel">
+    </section> : isAccountSettings && loaded ? <section className="kc-account-panel">
       <h2>Sign in to manage your account</h2><Link className="kc-link" to="/login">Sign in</Link>
     </section> : <section className="kc-account-panel">
       <h2>{title} is not available here</h2><p>Use the Movies library or the dedicated Anime section for media activity.</p>
@@ -120,7 +121,7 @@ export function AboutPage() {
       <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       <p>Kairo uses TMDB for Movies discovery and catalogue metadata. Movie playback is provided by CineSrc using the movie's TMDB identifier; TMDB does not supply playable streams.</p>
       <a className="kc-link" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">Visit The Movie Database</a>
-      <p><a className="kc-link" href="https://cinesrc.st/docs" target="_blank" rel="noopener noreferrer">CineSrc movie player documentation</a></p>
+      <p><a className="kc-link" href="https://cinesrc.st/docs" target="_blank" rel="noopener noreferrer">CineSrc player documentation</a></p>
     </section>
   </>;
 }
@@ -128,6 +129,6 @@ export function AboutPage() {
 export function NotFoundPage() {
   return <>
     <header className="kc-page-head"><h1>Page not found</h1></header>
-    <section className="kc-account-panel"><p>That page does not exist.</p><Link className="kc-link" to="/">Go to the Movies home page</Link></section>
+    <section className="kc-account-panel"><p>That page does not exist.</p><Link className="kc-link" to="/">Go to Kairo Center</Link></section>
   </>;
 }

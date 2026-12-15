@@ -15,6 +15,7 @@ const CATEGORIES: Record<string, { title: string; kind: string }> = {
   popular: { title: 'Popular', kind: 'popular' },
   'top-rated': { title: 'Top Rated', kind: 'top_rated' },
   upcoming: { title: 'Coming Soon', kind: 'upcoming' },
+  'new-shows': { title: 'New TV Shows', kind: 'new_shows' },
   'now-playing': { title: 'New Releases', kind: 'now_playing' },
   'airing-today': { title: 'Airing Today', kind: 'airing_today' },
   'on-the-air': { title: 'Currently Airing', kind: 'on_the_air' },
@@ -68,7 +69,7 @@ function BrowseContent({ category }: { category: string }) {
   const invalidGenre = category.startsWith('genre-') && !genreId;
   const config = CATEGORIES[category];
   const activeConfig = config ?? { title: 'Popular', kind: 'popular' };
-  const mediaType: MediaQueryType = genreType && selectedType === 'all' ? genreType : selectedType;
+  const mediaType: MediaQueryType = category === 'new-shows' ? 'tv' : genreType && selectedType === 'all' ? genreType : selectedType;
   const [items, setItems] = useState<MediaSummary[]>([]);
   const [genres, setGenres] = useState<MediaGenre[]>([]);
   const [page, setPage] = useState(1);
@@ -130,7 +131,9 @@ function BrowseContent({ category }: { category: string }) {
     <div className="nf nf-bleed nf-page">
       <header className="nf-page-head">
         <h1>{title}</h1>
-        <MediaTypeFilter />
+        {category === 'new-shows'
+          ? <p className="nf-detail-note">TV series whose first episode premiered within the last 90 days.</p>
+          : <MediaTypeFilter />}
         <GenreMenu genres={genres} activeId={genreId ? (genreType ?? 'movie') + ':' + genreId : null} />
       </header>
 

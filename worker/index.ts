@@ -45,6 +45,9 @@ interface Bindings {
   METADATA_CACHE?: KVNamespace;
   /** TMDB API Read Access Token stored as a Cloudflare Worker secret. */
   TMDB_ACCESS_TOKEN?: string;
+  /** Platform-level section switches; independent from provider switches. */
+  MOVIES_SECTION_ENABLED?: string;
+  ANIME_SECTION_ENABLED?: string;
   /** Enable TMDB-powered Movies discovery/search only after credentials and provider terms are approved. */
   MOVIES_TMDB_ENABLED?: string;
   /** Explicit owner approval for the provider's applicable licence, caching, and attribution terms. */
@@ -105,6 +108,9 @@ app.use('/api/v1/auth/youtube/*', youtubeRouteGuard);
 
 /** Keep Anime independently deployed while exposing its UI and API on Kairo's origin. */
 async function proxyAnimeRequest(c: AppContext, stripUiPrefix = false): Promise<Response> {
+  if (c.env.ANIME_SECTION_ENABLED === 'false') {
+    return fail(c, 503, 'SECTION_DISABLED', 'Anime is disabled by platform configuration.');
+  }
   const service = c.env.ANIME_SERVICE;
   if (!service) return fail(c, 503, 'ANIME_UNAVAILABLE', 'Anime is temporarily unavailable.');
   const target = new URL(c.req.url);
@@ -121,9 +127,73 @@ registerAuthRoutes(app);
 registerYouTubeMediaRoutes(app);
 registerYouTubeInnerTubeRoutes(app);
 
+const moviesSectionGuard = async (c: AppContext, next: Next) => {
+  if (c.env.MOVIES_SECTION_ENABLED === 'false') {
+    return fail(c, 503, 'SECTION_DISABLED', 'Movies is disabled by platform configuration.');
+  }
+  await next();
+};
+app.use('/api/v1/movies/*', moviesSectionGuard);
+app.use('/api/v1/media/*', moviesSectionGuard);
+app.use('/api/v1/me/movies/*', moviesSectionGuard);
+app.use('/api/v1/me/tv/*', moviesSectionGuard);
+
 function moviesProviderEnabled(c: AppContext): boolean {
   return c.env.MOVIES_TMDB_ENABLED === 'true' && c.env.MOVIES_TMDB_TERMS_APPROVED === 'true';
 }
+
+/** Public, read-only platform inventory. It never returns provider credentials. */
+app.get('/api/v1/platform/sections', async (c) => {
+  c.header('Cache-Control', 'public, max-age=30');
+  const moviesEnabled = c.env.MOVIES_SECTION_ENABLED !== 'false';
+  const moviesProviderIsEnabled = moviesProviderEnabled(c);
+  const moviesProviderConfigured = moviesProviderIsEnabled && Boolean(c.env.TMDB_ACCESS_TOKEN?.trim());
+  const moviesCatalogueStatus = !moviesProviderIsEnabled ? 'disabled' : moviesProviderConfigured ? 'enabled' : 'unavailable';
+
+  const youtubeEnabled = c.env.YOUTUBE_ENABLED === 'true';
+  const youtubeConfigured = Boolean(c.env.YOUTUBE_DATA_API_KEY?.trim());
+  const youtubeStatus = !youtubeEnabled ? 'disabled' : youtubeConfigured ? 'enabled' : 'unavailable';
+
+  const animeEnabled = c.env.ANIME_SECTION_ENABLED !== 'false';
+  let animeAvailable = false;
+  if (animeEnabled && c.env.ANIME_SERVICE) {
+    try {
+      const response = await c.env.ANIME_SERVICE.fetch(new Request('https://anime.internal/api/health', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }));
+      const payload = await response.json().catch(() => null) as { success?: boolean; data?: { status?: string } } | null;
+      animeAvailable = response.ok && payload?.success === true && payload.data?.status === 'ok';
+    } catch {
+      animeAvailable = false;
+    }
+  }
+
+  return ok(c, {
+    sections: [
+      {
+        id: 'movies',
+        label: 'Movies',
+        enabled: moviesEnabled,
+        status: moviesEnabled ? 'enabled' : 'disabled',
+        catalogueLabel: 'TMDB catalogue',
+        catalogueStatus: !moviesEnabled ? 'disabled' : moviesCatalogueStatus,
+      },
+      {
+        id: 'anime',
+        label: 'Anime',
+        enabled: animeEnabled,
+        status: !animeEnabled ? 'disabled' : animeAvailable ? 'enabled' : 'unavailable',
+      },
+      {
+        id: 'youtube',
+        label: 'YouTube',
+        enabled: youtubeEnabled,
+        status: youtubeStatus,
+      },
+    ],
+  });
+});
 
 function movieCatalog(c: AppContext) {
   const provider = createTmdbMovieProvider(fetch, c.env.TMDB_ACCESS_TOKEN);
@@ -228,7 +298,7 @@ app.get('/api/v1/movies/genres', async (c) => {
 const MEDIA_TYPES: MediaQueryType[] = ['all', 'movie', 'tv'];
 const MEDIA_LIST_KINDS: MediaListKind[] = [
   'trending_day', 'trending_week', 'popular', 'top_rated',
-  'upcoming', 'now_playing', 'airing_today', 'on_the_air',
+  'upcoming', 'new_shows', 'now_playing', 'airing_today', 'on_the_air',
 ];
 
 function mediaTypeParam(value: string | undefined): MediaQueryType | null {
@@ -256,7 +326,7 @@ app.get('/api/v1/media/discover', async (c) => {
   const kindRaw = c.req.query('kind') ?? 'trending_week';
   if (!type) return fail(c, 400, 'VALIDATION_ERROR', 'type must be all, movie, or tv.');
   if (!MEDIA_LIST_KINDS.includes(kindRaw as MediaListKind)) {
-    return fail(c, 400, 'VALIDATION_ERROR', 'kind must be trending_day, trending_week, popular, top_rated, upcoming, now_playing, airing_today, or on_the_air.');
+    return fail(c, 400, 'VALIDATION_ERROR', 'kind must be trending_day, trending_week, popular, top_rated, upcoming, new_shows, now_playing, airing_today, or on_the_air.');
   }
   const page = boundedInt(c.req.query('page'), 1, 1, 500);
   const yearRaw = c.req.query('year');
