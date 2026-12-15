@@ -6,6 +6,7 @@ export type MediaListKind =
   | 'popular'
   | 'top_rated'
   | 'upcoming'
+  | 'new_shows'
   | 'now_playing'
   | 'airing_today'
   | 'on_the_air';
