@@ -129,6 +129,6 @@ export function AboutPage() {
 export function NotFoundPage() {
   return <>
     <header className="kc-page-head"><h1>Page not found</h1></header>
-    <section className="kc-account-panel"><p>That page does not exist.</p><Link className="kc-link" to="/">Go to the Movies home page</Link></section>
+    <section className="kc-account-panel"><p>That page does not exist.</p><Link className="kc-link" to="/">Go to Kairo Center</Link></section>
   </>;
 }

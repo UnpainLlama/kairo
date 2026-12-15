@@ -41,7 +41,7 @@ function TvDetailContent() {
   if (error || !detail) {
     return (
       <div className="nf nf-detail-page">
-        <Link to="/" className="nf-back">Back to Movies</Link>
+        <Link to="/movies" className="nf-back">Back to Movies</Link>
         <div className="nf-detail-error"><h2>TV show unavailable</h2><p>{error?.message ?? 'This TV show could not be found.'}</p><button type="button" className="nf-btn play" onClick={() => setRetry(value => value + 1)}>Try again</button></div>
       </div>
     );
@@ -56,7 +56,7 @@ function TvDetailContent() {
 
   return (
     <div className="nf nf-detail-page">
-      <Link to="/" className="nf-back">Back to Movies</Link>
+      <Link to="/movies" className="nf-back">Back to Movies</Link>
       <article className="nf-modal">
         <div className="nf-detail">
           <div className="nf-detail-hero">
