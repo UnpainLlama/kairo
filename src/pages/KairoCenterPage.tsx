@@ -73,7 +73,7 @@ export default function KairoCenterPage() {
             const status = section?.status ?? 'unavailable';
             const available = section
               ? section.enabled && section.status === 'enabled'
-              : loadState !== 'ready';
+              : loadState === 'error';
             const copy = SECTION_COPY[id];
             const catalogueUnavailable = id === 'movies' && section?.catalogueStatus !== undefined && section.catalogueStatus !== 'enabled';
             const content = (
