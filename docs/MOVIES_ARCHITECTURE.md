@@ -116,6 +116,15 @@ when signed in and an isolated browser-storage namespace for guests.
 - The existing `/movies/library` route and My List navigation destination include both
   movies and TV shows. No separate Series workspace or navigation item is added.
 
+## Unified Movies and TV library
+
+The existing `/movies/library` page presents saved Movies and TV shows in one mixed grid.
+Items are ordered by their most recent library or playback update and retain their
+media-type-specific detail and playback actions. Movie playback progress remains available
+on Movie cards; TV episode progress continues to use the existing episode-level Continue
+Watching rail. The media identity includes type, provider and external ID, so a Movie and
+TV show with the same TMDB numeric ID remain separate items.
+
 ## Persistence rules
 
 - Generate Kairo-owned IDs for `movies.id`; do not use a bare provider ID as the primary key.
