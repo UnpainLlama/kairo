@@ -45,6 +45,9 @@ interface Bindings {
   METADATA_CACHE?: KVNamespace;
   /** TMDB API Read Access Token stored as a Cloudflare Worker secret. */
   TMDB_ACCESS_TOKEN?: string;
+  /** Platform-level section switches; independent from provider switches. */
+  MOVIES_SECTION_ENABLED?: string;
+  ANIME_SECTION_ENABLED?: string;
   /** Enable TMDB-powered Movies discovery/search only after credentials and provider terms are approved. */
   MOVIES_TMDB_ENABLED?: string;
   /** Explicit owner approval for the provider's applicable licence, caching, and attribution terms. */
@@ -124,6 +127,47 @@ registerYouTubeInnerTubeRoutes(app);
 function moviesProviderEnabled(c: AppContext): boolean {
   return c.env.MOVIES_TMDB_ENABLED === 'true' && c.env.MOVIES_TMDB_TERMS_APPROVED === 'true';
 }
+
+/** Public, read-only platform inventory. It never returns provider credentials. */
+app.get('/api/v1/platform/sections', async (c) => {
+  c.header('Cache-Control', 'public, max-age=30');
+  const moviesEnabled = c.env.MOVIES_SECTION_ENABLED !== 'false';
+  const moviesProviderConfigured = moviesProviderEnabled(c) && Boolean(c.env.TMDB_ACCESS_TOKEN?.trim());
+
+  const animeEnabled = c.env.ANIME_SECTION_ENABLED !== 'false';
+  let animeAvailable = false;
+  if (animeEnabled && c.env.ANIME_SERVICE) {
+    try {
+      const response = await c.env.ANIME_SERVICE.fetch(new Request('https://anime.internal/api/health', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }));
+      const payload = await response.json().catch(() => null) as { success?: boolean; data?: { status?: string } } | null;
+      animeAvailable = response.ok && payload?.success === true && payload.data?.status === 'ok';
+    } catch {
+      animeAvailable = false;
+    }
+  }
+
+  return ok(c, {
+    sections: [
+      {
+        id: 'movies',
+        label: 'Movies',
+        enabled: moviesEnabled,
+        status: moviesEnabled ? 'enabled' : 'disabled',
+        catalogueLabel: 'TMDB catalogue',
+        catalogueStatus: !moviesEnabled ? 'disabled' : moviesProviderConfigured ? 'enabled' : 'unavailable',
+      },
+      {
+        id: 'anime',
+        label: 'Anime',
+        enabled: animeEnabled,
+        status: !animeEnabled ? 'disabled' : animeAvailable ? 'enabled' : 'unavailable',
+      },
+    ],
+  });
+});
 
 function movieCatalog(c: AppContext) {
   const provider = createTmdbMovieProvider(fetch, c.env.TMDB_ACCESS_TOKEN);

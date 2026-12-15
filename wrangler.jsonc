@@ -23,6 +23,8 @@
     "APP_ENV": "development",
     "YOUTUBE_ENABLED": "true",
     "APP_BASE_URL": "http://localhost:5173",
+    "MOVIES_SECTION_ENABLED": "true",
+    "ANIME_SECTION_ENABLED": "true",
     "MOVIES_TMDB_ENABLED": "false",
     "MOVIES_TMDB_TERMS_APPROVED": "false",
     "MOVIES_INGESTION_ENABLED": "false"
@@ -71,6 +73,8 @@
       "vars": {
         "APP_ENV": "staging",
         "YOUTUBE_ENABLED": "false",
+        "MOVIES_SECTION_ENABLED": "true",
+        "ANIME_SECTION_ENABLED": "true",
         "APP_BASE_URL": "https://kairo.unpainllama.workers.dev",
         "GOOGLE_CLIENT_ID": "805356560035-p3ooq75mvr5cn02s0u98dv7k3vspt49k.apps.googleusercontent.com",
         "MOVIES_TMDB_ENABLED": "true",
@@ -100,6 +104,8 @@
       "vars": {
         "APP_ENV": "production",
         "YOUTUBE_ENABLED": "false",
+        "MOVIES_SECTION_ENABLED": "true",
+        "ANIME_SECTION_ENABLED": "true",
         "MOVIES_TMDB_ENABLED": "false",
         "MOVIES_TMDB_TERMS_APPROVED": "false",
         "MOVIES_INGESTION_ENABLED": "false"

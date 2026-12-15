@@ -2,6 +2,12 @@
 
 Kairo is a React, TypeScript, Vite and Cloudflare Workers media-discovery application for Anime, Movies and YouTube.
 
+## Platform entry points
+
+- **Kairo Center (`/`):** the platform homepage and entry point for the independent media sections.
+- **Movies (`/movies`):** the root application's Movies and TV workspace.
+- **Anime (`/anime`):** the separately deployed Anime application, forwarded through the root Worker's `ANIME_SERVICE` binding.
+
 ## Project areas
 
 - **Anime:** a separate React/Vite application and Cloudflare Worker in `apps/anime/`, integrated at `/anime` through the main Kairo Worker's `ANIME_SERVICE` binding.

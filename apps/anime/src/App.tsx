@@ -116,10 +116,16 @@ function SectionSwitcher() {
       >
         <div className="kc-orb-options">
           <a href="/" className="kc-orb-option">
-            <span className="kc-orb-copy"><b>Movies</b></span>
+            <span className="kc-orb-number">00</span>
+            <span className="kc-orb-copy"><b>Kairo Center</b><small>Your media spaces</small></span>
+          </a>
+          <a href="/movies" className="kc-orb-option">
+            <span className="kc-orb-number">01</span>
+            <span className="kc-orb-copy"><b>Movies</b><small>Films and television</small></span>
           </a>
           <a href="/anime" className="kc-orb-option active" aria-current="page">
-            <span className="kc-orb-copy"><b>Anime</b></span>
+            <span className="kc-orb-number">02</span>
+            <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
           </a>
         </div>
       </nav>
@@ -150,7 +156,7 @@ function AppHeader() {
       </header>
       <SectionSwitcher />
       <aside className="miruro-rail" aria-label="Anime navigation">
-        <span className="miruro-rail__logo" aria-label="Miruro">M</span>
+        <a className="miruro-rail__logo" href="/" aria-label="Kairo Center">K</a>
         <nav className="miruro-rail__primary">
           {primaryNavigation.map(({ to, label, Icon, matches }) => (
             <Link key={to} className={"miruro-rail__item" + (matches(location.pathname) ? " is-active" : "")} to={to} aria-label={label} title={label}>

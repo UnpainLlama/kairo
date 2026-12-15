@@ -19,11 +19,13 @@ import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
 import { AboutPage, AccountPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
+import KairoCenterPage from './pages/KairoCenterPage';
+import PlatformSettingsPage from './pages/PlatformSettingsPage';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
 
 const moviesNavItems: NavItem[] = [
-  { to: '/', label: 'Home', icon: Clapperboard, end: true },
+  { to: '/movies', label: 'Home', icon: Clapperboard, end: true },
   { to: '/movies/browse/trending', label: 'Trending', icon: Flame },
   { to: '/movies/browse/popular', label: 'Discover', icon: Compass },
   { to: '/movies/search', label: 'Search', icon: Search },
@@ -58,6 +60,8 @@ function LegacyAnimeWatchRedirect() {
 
 export default function App() {
   const { pathname, search } = useLocation();
+  const isCenterMode = pathname === '/';
+  const isMoviesMode = pathname.startsWith('/movies');
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
   const activeNavItems = moviesNavItems;
   const activeMobileItems = [
@@ -119,7 +123,7 @@ export default function App() {
     <div className={`kc-app mv-app${isMoviesWatchMode ? ' mv-watch-app' : ''}`}>
       <a className="kc-skip" href="#main">Skip to content</a>
 
-      <aside className="kc-rail" aria-label="Primary">
+      {!isCenterMode && <aside className="kc-rail" aria-label="Primary">
         <Link to="/" className="kc-brand" aria-label="Kairo home"><img src="/kairo-k.svg" alt="" width="22" height="26" /></Link>
         <nav className="kc-rail-links" aria-label="Main navigation">
           {activeNavItems.map((item) => <RailLink key={item.label} {...item} />)}
@@ -128,11 +132,11 @@ export default function App() {
           <RailLink to="/settings" label="Settings" icon={Settings} />
           <RailLink to={currentUser ? "/profile" : "/login"} label={currentUser ? "Account" : "Login"} icon={currentUser ? UserRound : LogIn} active={false} />
         </div>
-      </aside>
+      </aside>}
 
       <header className="kc-topbar">
         <div className="kc-topbar-inner">
-          <SearchBar mode="movies" />
+          {isMoviesMode ? <SearchBar mode="movies" /> : <Link className="kc-topbar-home" to="/">KAIRO</Link>}
           <div className={`kc-menu-wrap${menuOpen ? ' open' : ''}`} ref={menuRef}>
             <button
               ref={menuTriggerRef}
@@ -161,17 +165,29 @@ export default function App() {
                 <Link
                   ref={(element) => { orbLinksRef.current[0] = element; }}
                   to="/"
-                  className="kc-orb-option active"
-                  aria-current="page"
+                  className={`kc-orb-option${isCenterMode ? ' active' : ''}`}
+                  aria-current={isCenterMode ? 'page' : undefined}
+                  onClick={closeMenu}
+                >
+                  <span className="kc-orb-number">00</span>
+                  <span className="kc-orb-icon"><Compass size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                  <span className="kc-orb-copy"><b>Kairo Center</b><small>Your media spaces</small></span>
+                  <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
+                </Link>
+                <Link
+                  ref={(element) => { orbLinksRef.current[1] = element; }}
+                  to="/movies"
+                  className={`kc-orb-option${isMoviesMode ? ' active' : ''}`}
+                  aria-current={isMoviesMode ? 'page' : undefined}
                   onClick={closeMenu}
                 >
                   <span className="kc-orb-number">01</span>
                   <span className="kc-orb-icon"><Clapperboard size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-                  <span className="kc-orb-copy"><b>Movies</b><small>Films and collections</small></span>
+                  <span className="kc-orb-copy"><b>Movies</b><small>Films and television</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                 </Link>
                 <a
-                  ref={(element) => { orbLinksRef.current[1] = element; }}
+                  ref={(element) => { orbLinksRef.current[2] = element; }}
                   href="/anime"
                   className="kc-orb-option"
                   onClick={closeMenu}
@@ -205,10 +221,10 @@ export default function App() {
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route path="/verify-email" element={<AuthPage mode="register" />} />
-          <Route path="/" element={<MoviesHomePage />} />
+          <Route path="/" element={<KairoCenterPage />} />
+          <Route path="/movies" element={<MoviesHomePage />} />
           <Route path="/youtube" element={<Navigate to="/" replace />} />
           <Route path="/youtube/*" element={<Navigate to="/" replace />} />
-          <Route path="/movies" element={<Navigate to="/" replace />} />
           <Route path="/movies/search" element={<MoviesSearchPage />} />
           <Route path="/movies/library" element={<MoviesLibraryPage />} />
           <Route path="/movies/browse/:category" element={<MoviesBrowsePage />} />
@@ -220,7 +236,7 @@ export default function App() {
           <Route path="/movies/:externalId" element={<MoviesDetailPage />} />
           <Route path="/watch" element={<AnimeAppRedirect to="/anime" />} />
           <Route path="/search" element={<AnimeAppRedirect to="/anime/search" />} />
-          <Route path="/browse/movies" element={<Navigate to="/" replace />} />
+          <Route path="/browse/movies" element={<Navigate to="/movies" replace />} />
           <Route path="/browse/anime" element={<AnimeAppRedirect to="/anime" />} />
           <Route path="/browse" element={<AnimeAppRedirect to="/anime/browse" />} />
           <Route path="/browse/:category" element={<LegacyAnimeBrowseRedirect />} />
@@ -229,19 +245,19 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/library" element={<AccountPage title="My Library" />} />
           <Route path="/favorites" element={<AccountPage title="Favorites" />} />
-          <Route path="/settings" element={<AccountPage title="Settings" />} />
+          <Route path="/settings" element={<PlatformSettingsPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
 
-      <nav className="kc-mobile-nav" aria-label="Primary navigation">
+      {!isCenterMode && <nav className="kc-mobile-nav" aria-label="Primary navigation">
         {activeMobileItems.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={label} to={to} end={end}>
             <Icon size={19} aria-hidden="true" /><span>{label}</span>
           </NavLink>
         ))}
-      </nav>
+      </nav>}
     </div>
   );
 }
