@@ -158,10 +158,10 @@ types use the independent Movies API contracts in `src/lib/movies.ts`.
 
 ## Current boundary
 
-The Movies catalogue API and frontend are independent of Anime and YouTube. TMDB remains
-the catalogue/discovery and metadata source; CineSrc is the single Movie playback provider.
-The player embeds CineSrc directly using the TMDB movie ID, with no alternate provider or
-stream extraction fallback. Staging's TMDB discovery opt-in remains subject to the owner's
+The Movies/TV catalogue API and frontend are independent of Anime and YouTube. TMDB remains
+the catalogue/discovery and metadata source; CineSrc is the single Movie and TV episode playback
+provider. The player embeds CineSrc directly using a TMDB movie ID or TV show ID plus
+season/episode numbers, with no alternate provider or stream extraction fallback. Staging's TMDB discovery opt-in remains subject to the owner's
 confirmed personal, non-commercial use and TMDB attribution; production stays disabled until
 separately approved. Movie ingestion remains disabled pending a separate review of durable
 metadata retention.
