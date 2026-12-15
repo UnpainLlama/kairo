@@ -96,6 +96,16 @@ function mapSummary(raw: unknown, mediaType: MediaType): MediaSummary {
   };
 }
 
+function uniqueMediaSummaries(items: MediaSummary[]): MediaSummary[] {
+  const seen = new Set<string>();
+  return items.filter(item => {
+    const key = item.mediaType + ':' + item.providerId + ':' + item.externalId;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function mapCredit(raw: unknown, kind: 'cast' | 'crew'): MediaCredit | null {
   if (!isObject(raw)) return null;
   const name = asString(raw.name);
@@ -203,7 +213,7 @@ function mapPage(raw: unknown, mediaType: MediaType, releaseWindow: 'released' |
     throw new ProviderError('invalid_response', 'TMDB returned an unexpected media page.');
   }
   const today = todayUtc();
-  const items = raw.results.flatMap(item => {
+  const items = uniqueMediaSummaries(raw.results.flatMap(item => {
     try {
       const media = mapSummary(item, mediaType);
       if (releaseWindow === 'future') return media.releaseDate && media.releaseDate > today ? [media] : [];
@@ -211,7 +221,7 @@ function mapPage(raw: unknown, mediaType: MediaType, releaseWindow: 'released' |
     } catch {
       return [];
     }
-  });
+  }));
   return {
     items,
     page: positiveInt(raw.page) ?? 1,
@@ -225,7 +235,7 @@ function mergePages(
   page: number,
   sortBy: 'popularity' | 'rating' | 'releaseDate' = 'popularity',
 ): MediaPage {
-  const items = pages.flatMap(result => result.items).sort((a, b) => {
+  const items = uniqueMediaSummaries(pages.flatMap(result => result.items)).sort((a, b) => {
     if (sortBy === 'rating') return (b.voteAverage ?? 0) - (a.voteAverage ?? 0) || b.voteCount - a.voteCount;
     if (sortBy === 'releaseDate') return (a.releaseDate ?? '9999-12-31').localeCompare(b.releaseDate ?? '9999-12-31');
     return b.popularity - a.popularity || b.voteCount - a.voteCount;
@@ -295,7 +305,7 @@ function discoverPath(mediaType: MediaType, kind: MediaDiscoverQuery['kind']): s
       trending_week: '/trending/movie/week',
       popular: '/movie/popular',
       top_rated: '/movie/top_rated',
-      upcoming: '/movie/upcoming',
+      upcoming: '/discover/movie',
       now_playing: '/movie/now_playing',
       airing_today: '',
       on_the_air: '',
@@ -352,9 +362,9 @@ export function createTmdbMediaProvider(
     const field = dateField(mediaType);
     const today = todayUtc();
     const hasFilters = Boolean(validYear || validGenres.length || validLanguage || includeAdult);
-    const path = hasFilters ? `/discover/${mediaType}` : discoverPath(mediaType, query.kind);
+    const path = hasFilters || query.kind === 'upcoming' ? `/discover/${mediaType}` : discoverPath(mediaType, query.kind);
 
-    if (hasFilters) {
+    if (hasFilters || query.kind === 'upcoming') {
       const sortBy = query.kind === 'top_rated' ? 'vote_average.desc'
         : query.kind === 'upcoming' ? `${field}.asc` : 'popularity.desc';
       params.include_adult = String(includeAdult);
@@ -362,7 +372,7 @@ export function createTmdbMediaProvider(
       if (query.kind === 'top_rated') params['vote_count.gte'] = '50';
     }
     if (validYear) params[mediaType === 'movie' ? 'primary_release_year' : 'first_air_date_year'] = String(query.year);
-    if (query.kind === 'upcoming' && path.startsWith('/discover/')) {
+    if (query.kind === 'upcoming') {
       params[field + '.gte'] = today;
     } else if (hasFilters && query.kind === 'airing_today') {
       params['air_date.gte'] = today;
