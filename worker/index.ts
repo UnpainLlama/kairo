@@ -288,7 +288,7 @@ app.get('/api/v1/movies/genres', async (c) => {
 const MEDIA_TYPES: MediaQueryType[] = ['all', 'movie', 'tv'];
 const MEDIA_LIST_KINDS: MediaListKind[] = [
   'trending_day', 'trending_week', 'popular', 'top_rated',
-  'upcoming', 'now_playing', 'airing_today', 'on_the_air',
+  'upcoming', 'new_shows', 'now_playing', 'airing_today', 'on_the_air',
 ];
 
 function mediaTypeParam(value: string | undefined): MediaQueryType | null {
@@ -316,7 +316,7 @@ app.get('/api/v1/media/discover', async (c) => {
   const kindRaw = c.req.query('kind') ?? 'trending_week';
   if (!type) return fail(c, 400, 'VALIDATION_ERROR', 'type must be all, movie, or tv.');
   if (!MEDIA_LIST_KINDS.includes(kindRaw as MediaListKind)) {
-    return fail(c, 400, 'VALIDATION_ERROR', 'kind must be trending_day, trending_week, popular, top_rated, upcoming, now_playing, airing_today, or on_the_air.');
+    return fail(c, 400, 'VALIDATION_ERROR', 'kind must be trending_day, trending_week, popular, top_rated, upcoming, new_shows, now_playing, airing_today, or on_the_air.');
   }
   const page = boundedInt(c.req.query('page'), 1, 1, 500);
   const yearRaw = c.req.query('year');
