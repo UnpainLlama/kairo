@@ -10,6 +10,14 @@ Last reviewed: 2026-12-03.
 - The legacy root Anime UI and root Anime catalogue/episode/playback backend are retired by the cleanup branch. The standalone Anime application and its independent deployment workflow are retained.
 - Existing Anime-related D1 migrations are retained for compatibility and data preservation. They are not a reason to keep the old root API implementation.
 
+## Platform entry points (2026-12-15 implementation branch)
+
+- `/` is Kairo Center; the existing Movies homepage is served at `/movies`.
+- Existing `/movies/*` detail, library, browse and playback routes remain under the Movies section.
+- `/anime` remains the independently deployed Anime app behind the root `ANIME_SERVICE` binding.
+- `/api/v1/platform/sections` reports the independent Movies/Anime section and provider/service states. The root `/settings` route now has Account and Sections views.
+- This implementation does not claim combined cross-device Anime activity: the current Anime app's watch history and My List remain browser-local pending a separate account-sync implementation.
+
 ## Main Kairo
 
 - Movies frontend routes and TMDB catalogue API remain in the root application.
