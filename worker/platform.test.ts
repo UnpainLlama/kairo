@@ -31,6 +31,23 @@ describe('platform section registry', () => {
     expect(JSON.stringify(payload)).not.toContain('must-not-be-returned');
   });
 
+  it('reports an enabled TMDB integration with a missing token as unavailable', async () => {
+    const response = await app.request(
+      'https://kairo.example/api/v1/platform/sections',
+      {},
+      {
+        MOVIES_SECTION_ENABLED: 'true',
+        MOVIES_TMDB_ENABLED: 'true',
+        MOVIES_TMDB_TERMS_APPROVED: 'true',
+      } as never,
+    );
+    const payload = await response.json() as {
+      data: { sections: Array<{ id: string; catalogueStatus?: string }> };
+    };
+    expect(response.status).toBe(200);
+    expect(payload.data.sections.find((section) => section.id === 'movies')?.catalogueStatus).toBe('unavailable');
+  });
+
   it('reports disabled sections and an unconfigured Anime service without failing Kairo Center', async () => {
     const response = await app.request(
       'https://kairo.example/api/v1/platform/sections',

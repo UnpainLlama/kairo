@@ -146,7 +146,9 @@ function moviesProviderEnabled(c: AppContext): boolean {
 app.get('/api/v1/platform/sections', async (c) => {
   c.header('Cache-Control', 'public, max-age=30');
   const moviesEnabled = c.env.MOVIES_SECTION_ENABLED !== 'false';
-  const moviesProviderConfigured = moviesProviderEnabled(c) && Boolean(c.env.TMDB_ACCESS_TOKEN?.trim());
+  const moviesProviderIsEnabled = moviesProviderEnabled(c);
+  const moviesProviderConfigured = moviesProviderIsEnabled && Boolean(c.env.TMDB_ACCESS_TOKEN?.trim());
+  const moviesCatalogueStatus = !moviesProviderIsEnabled ? 'disabled' : moviesProviderConfigured ? 'enabled' : 'unavailable';
 
   const animeEnabled = c.env.ANIME_SECTION_ENABLED !== 'false';
   let animeAvailable = false;
@@ -171,7 +173,7 @@ app.get('/api/v1/platform/sections', async (c) => {
         enabled: moviesEnabled,
         status: moviesEnabled ? 'enabled' : 'disabled',
         catalogueLabel: 'TMDB catalogue',
-        catalogueStatus: !moviesEnabled ? 'disabled' : moviesProviderConfigured ? 'enabled' : 'unavailable',
+        catalogueStatus: !moviesEnabled ? 'disabled' : moviesCatalogueStatus,
       },
       {
         id: 'anime',
