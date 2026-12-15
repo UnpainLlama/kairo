@@ -10,6 +10,8 @@ import { isMediaReleased, mediaHref, uniqueMediaSummaries } from '../lib/media';
 import { MovieRail, RowSkeleton } from '../components/MovieCard';
 import { MediaRail } from '../components/MediaCard';
 import MediaTypeFilter from '../components/MediaTypeFilter';
+import TvEpisodeProgressRail from '../components/TvEpisodeProgressRail';
+import { loadTvEpisodeProgress, type TvEpisodeProgressEntry } from '../lib/tvEpisodeProgress';
 import { TitleModal } from '../components/TitleDetail';
 import { MyListProvider, useMyList } from '../lib/useMyList';
 import '../styles-netflix.css';
@@ -157,6 +159,10 @@ function HomeContent() {
   const [progressLoading, setProgressLoading] = useState(true);
   const [progressError, setProgressError] = useState('');
   const [progressRetry, setProgressRetry] = useState(0);
+  const [tvContinueWatching, setTvContinueWatching] = useState<TvEpisodeProgressEntry[]>([]);
+  const [tvProgressLoading, setTvProgressLoading] = useState(true);
+  const [tvProgressError, setTvProgressError] = useState('');
+  const [tvProgressRetry, setTvProgressRetry] = useState(0);
 
   const load = useCallback((signal: AbortSignal) => {
     setLoading(true);
@@ -200,6 +206,30 @@ function HomeContent() {
     return () => controller.abort();
   }, [accountId, accountResolved, accountError, progressRetry, type]);
 
+  useEffect(() => {
+    if (!accountResolved) return;
+    const controller = new AbortController();
+    setTvProgressLoading(true);
+    setTvProgressError('');
+    if (accountError || type === 'movie') {
+      setTvContinueWatching([]);
+      if (accountError) setTvProgressError('Account status could not be verified, so synced TV episode progress is unavailable.');
+      setTvProgressLoading(false);
+      return () => controller.abort();
+    }
+    loadTvEpisodeProgress(accountId, controller.signal, 24, true)
+      .then(entries => {
+        if (!controller.signal.aborted) setTvContinueWatching(entries);
+      })
+      .catch(caught => {
+        if (!controller.signal.aborted) {
+          setTvProgressError(caught instanceof Error ? caught.message : 'Could not load Continue Watching episodes.');
+        }
+      })
+      .finally(() => { if (!controller.signal.aborted) setTvProgressLoading(false); });
+    return () => controller.abort();
+  }, [accountId, accountResolved, accountError, tvProgressRetry, type]);
+
   const featured = data.trending.find(media => media.backdropUrl) ?? data.popular.find(media => media.backdropUrl) ?? null;
   const disabled = error?.code === 'MOVIES_DISABLED';
   const typeLabel = type === 'tv' ? 'TV Shows' : type === 'movie' ? 'Movies' : 'Titles';
@@ -225,6 +255,9 @@ function HomeContent() {
         {data.failedSections > 0 && !loading && <p className="nf-detail-note" role="status">{data.failedSections} Movies/TV sections could not load. Other sections remain available.</p>}
         {type !== 'tv' && progressLoading && <RowSkeleton title="Continue Watching" />}
         {type !== 'tv' && !progressLoading && continueWatching.length > 0 && <MovieRail title="Continue Watching" items={continueWatching} to="/movies/library" />}
+        {type !== 'movie' && tvProgressLoading && <RowSkeleton title="Continue Watching Episodes" />}
+        {type !== 'movie' && !tvProgressLoading && tvContinueWatching.length > 0 && <TvEpisodeProgressRail items={tvContinueWatching} accountId={accountId} />}
+        {type !== 'movie' && tvProgressError && <p className="nf-detail-note" role="status">{tvProgressError} <button type="button" onClick={() => accountError ? retryAccount() : setTvProgressRetry(value => value + 1)}>Retry</button></p>}
         {type !== 'tv' && progressError && <p className="nf-detail-note" role="status">{progressError} <button type="button" onClick={() => accountError ? retryAccount() : setProgressRetry(value => value + 1)}>Retry</button></p>}
         {loading && [topTenLabel, 'Popular ' + typeLabel, 'Top Rated ' + typeLabel].map(label => <RowSkeleton key={label} title={label} />)}
         {!loading && (
