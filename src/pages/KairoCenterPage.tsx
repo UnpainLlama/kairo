@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Clapperboard, Tv, UserRound, Settings } from 'lucide-react';
+import { ArrowUpRight, Clapperboard, Tv, Youtube, UserRound, Settings } from 'lucide-react';
 import { apiGet, isAbort } from '../lib/api';
 import type { PlatformSection, PlatformSectionsResponse } from '../lib/platformSections';
 
@@ -14,6 +14,10 @@ const SECTION_COPY = {
   anime: {
     description: 'Find series, explore seasonal releases and follow the latest episodes.',
     action: 'Explore Anime',
+  },
+  youtube: {
+    description: 'Discover videos and creators, save videos for later and build a personal feed.',
+    action: 'Explore YouTube',
   },
 } as const;
 
@@ -46,6 +50,7 @@ export default function KairoCenterPage() {
   const cards = [
     { id: 'movies' as const, Icon: Clapperboard, href: '/movies' },
     { id: 'anime' as const, Icon: Tv, href: '/anime' },
+    { id: 'youtube' as const, Icon: Youtube, href: '/youtube' },
   ];
 
   return (
@@ -89,9 +94,9 @@ export default function KairoCenterPage() {
               </>
             );
             return available ? (
-              id === 'movies'
-                ? <Link className="kc-center-card" key={id} to={href}>{content}</Link>
-                : <a className="kc-center-card" key={id} href={href}>{content}</a>
+              id === 'anime'
+                ? <a className="kc-center-card" key={id} href={href}>{content}</a>
+                : <Link className="kc-center-card" key={id} to={href}>{content}</Link>
             ) : (
               <article className="kc-center-card is-disabled" key={id} aria-disabled="true">{content}</article>
             );
