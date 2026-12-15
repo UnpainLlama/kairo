@@ -93,6 +93,8 @@ function LegacyAnimeWatchRedirect() {
 
 export default function App() {
   const { pathname, search } = useLocation();
+  const [animeAvailable, setAnimeAvailable] = useState(false);
+  const [youtubeAvailable, setYoutubeAvailable] = useState<boolean | null>(null);
   const isCenterMode = pathname === '/';
   const isMoviesMode = pathname.startsWith('/movies');
   const isYouTubeMode = pathname.startsWith('/youtube');
@@ -106,8 +108,6 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useKairoAccount();
   const currentUser = account.status === 'signed-in' ? { displayName: account.displayName ?? 'Account', email: account.email } : null;
-  const [animeAvailable, setAnimeAvailable] = useState(false);
-  const [youtubeAvailable, setYoutubeAvailable] = useState<boolean | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => {
