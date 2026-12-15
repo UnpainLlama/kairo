@@ -209,6 +209,52 @@ describe('TMDB shared media provider', () => {
     expect(result.items[0]?.title).toBe('Breaking Bad');
   });
 
+  it('discovers recently premiered TV shows newest-first within a rolling 90-day window', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const earliestDate = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const newerShow = {
+      ...tvFixture,
+      id: 1501,
+      name: 'Newer series',
+      original_name: 'Newer series',
+      first_air_date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    };
+    const olderShow = {
+      ...tvFixture,
+      id: 1502,
+      name: 'Older series',
+      original_name: 'Older series',
+      first_air_date: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    };
+    let requested = '';
+    const provider = createTmdbMediaProvider(async url => {
+      requested = url;
+      return json({ page: 1, total_pages: 1, total_results: 2, results: [newerShow, olderShow] });
+    }, 'read-token');
+
+    const result = await provider.discover({ type: 'tv', kind: 'new_shows', page: 1 }, signal);
+    const url = new URL(requested);
+    expect(url.pathname).toBe('/3/discover/tv');
+    expect(url.searchParams.get('first_air_date.gte')).toBe(earliestDate);
+    expect(url.searchParams.get('first_air_date.lte')).toBe(today);
+    expect(url.searchParams.get('sort_by')).toBe('first_air_date.desc');
+    expect(result.items.map(item => item.title)).toEqual(['Newer series', 'Older series']);
+  });
+
+  it('keeps New TV Shows TV-only when the media filter is All or Movies', async () => {
+    const requested: string[] = [];
+    const provider = createTmdbMediaProvider(async url => {
+      requested.push(new URL(url).pathname);
+      return json({ page: 1, total_pages: 1, total_results: 1, results: [tvFixture] });
+    }, 'read-token');
+
+    const all = await provider.discover({ type: 'all', kind: 'new_shows', page: 1 }, signal);
+    const movies = await provider.discover({ type: 'movie', kind: 'new_shows', page: 1 }, signal);
+    expect(requested).toEqual(['/3/discover/tv']);
+    expect(all.items.map(item => item.mediaType)).toEqual(['tv']);
+    expect(movies.items).toEqual([]);
+  });
+
   it('searches TV shows by name and excludes future premieres', async () => {
     let requested = '';
     const provider = createTmdbMediaProvider(async url => {
