@@ -34,7 +34,9 @@ The user-facing Anime application is served at `/anime` on the Kairo origin. The
 - `/movies` owns the Movies homepage; all existing `/movies/*` detail, browse, library and playback routes remain within the Movies domain.
 - `/anime` remains a separately deployed application behind `ANIME_SERVICE`.
 - `/profile` and `/settings` are root-owned global account destinations.
-- The public section registry at `/api/v1/platform/sections` reports section enablement separately from catalogue/service availability. It does not expose provider credentials.
+- The public section registry at `/api/v1/platform/sections` reports Movies, Anime and YouTube section enablement separately from catalogue/service availability. It does not expose provider credentials.
+- YouTube UI routes (`/youtube`, `/youtube/search`, `/youtube/channels`, `/youtube/recommendations`, `/youtube/watch/:videoId`, `/youtube/history`, `/youtube/watch-later`) are served by the root app only when the YouTube feature flag and server-side Data API key are configured. Disabled direct visits show an availability page rather than redirecting to Kairo Center.
+- Production Anime remains explicitly disabled until its own production Worker and Service Binding have been provisioned; do not point the production Kairo Worker at the staging Anime Worker.
 
 ## Application ownership
 
