@@ -377,7 +377,7 @@ export function createTmdbMediaProvider(
     } else if (hasFilters && query.kind === 'airing_today') {
       params['air_date.gte'] = today;
       params['air_date.lte'] = today;
-    } else if (hasFilters && query.kind !== 'upcoming') {
+    } else if (hasFilters) {
       params[field + '.lte'] = today;
     }
 
