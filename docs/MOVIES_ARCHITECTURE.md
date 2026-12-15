@@ -7,10 +7,10 @@ Only shared account identity and low-level application infrastructure may be reu
 ## Current foundation
 
 - D1 migration: `0012_movies_catalogue.sql`.
-- Provider-neutral contracts: `worker/movies/types.ts`.
-- Initial catalogue adapter: `worker/movies/providers/tmdb.ts`.
-- Adapter tests: `worker/movies/providers/tmdb.test.ts`.
-- Sole playback integration: `src/lib/moviePlayback.ts` and `src/components/MovieEmbedPlayer.tsx` (CineSrc).
+- Persisted Movie catalogue contracts and adapter: `worker/movies/types.ts` and `worker/movies/providers/tmdb.ts`.
+- Shared Movies/TV metadata contract and TMDB adapter: `worker/media/types.ts` and `worker/media/providers/tmdb.ts`.
+- Shared metadata adapter tests: `worker/media/providers/tmdb.test.ts`.
+- Sole playback integration: `src/lib/moviePlayback.ts` and `src/components/CineSrcEmbedPlayer.tsx` (CineSrc).
 - Cached request orchestration: `worker/movies/service.ts`.
 - D1 upsert and local search: `worker/movies/repository.ts`.
 - API routes: `worker/index.ts` under `/api/v1/movies/*`.
@@ -78,9 +78,10 @@ response schema/contract has been reviewed.
 
 ## Global search and ingestion
 
-The Movies API now exposes:
+The Movie catalogue and shared Movies/TV metadata APIs expose:
 
-- `GET /api/v1/movies/discover?kind=trending_week&page=1` for global discovery.
+- `GET /api/v1/movies/discover?kind=trending_week&page=1` for the persisted Movie catalogue's provider-backed discovery.
+- `GET /api/v1/media/discover?type=tv&kind=new_shows&page=1` for New TV Shows (first-air dates within the previous 90 days, newest first).
 - `GET /api/v1/movies/search?q=dune&page=1` for provider-backed global search.
 - `GET /api/v1/movies/genres?language=en-US` for genre metadata.
 - `GET /api/v1/movies/:externalId` for detail metadata.
@@ -141,7 +142,7 @@ TV show with the same TMDB numeric ID remain separate items.
 
 ## Noir frontend
 
-The Movies workspace is routed independently in `src/App.tsx`:
+The Movies and TV workspace is routed independently in `src/App.tsx`:
 
 - `/movies`: cinematic Noir home with a featured backdrop and horizontal rails for trending, popular, top-rated, upcoming and now-playing titles, plus a New TV Shows rail when the filter is All or TV.
 - `/movies/browse/new-shows?type=tv`: paginated TV series that first aired within the previous 90 days; selecting a card opens the existing TMDB show details, seasons and episodes, with CineSrc used for episode playback.
