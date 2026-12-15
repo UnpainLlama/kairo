@@ -78,7 +78,7 @@ export default function KairoCenterPage() {
             const status = section?.status ?? 'unavailable';
             const available = section
               ? section.enabled && section.status === 'enabled'
-              : loadState === 'error';
+              : id === 'movies' && loadState === 'error';
             const copy = SECTION_COPY[id];
             const catalogueUnavailable = id === 'movies' && section?.catalogueStatus !== undefined && section.catalogueStatus !== 'enabled';
             const content = (
@@ -87,7 +87,7 @@ export default function KairoCenterPage() {
                   <span className="kc-center-card-icon"><Icon size={27} strokeWidth={1.7} aria-hidden="true" /></span>
                   <span className={'kc-center-badge is-' + status}>{statusLabel(status)}</span>
                 </div>
-                <h3>{id === 'movies' ? 'Movies' : 'Anime'}</h3>
+                <h3>{id === 'movies' ? 'Movies' : id === 'anime' ? 'Anime' : 'YouTube'}</h3>
                 <p>{copy.description}</p>
                 {catalogueUnavailable && <p className="kc-center-card-note">The Movies catalogue provider is not currently enabled. The section remains available.</p>}
                 <span className="kc-center-card-action">{available ? copy.action : status === 'disabled' ? 'Section disabled' : 'Temporarily unavailable'} <ArrowUpRight size={17} /></span>
@@ -102,7 +102,7 @@ export default function KairoCenterPage() {
             );
           })}
         </div>
-        {loadState === 'error' && <p className="kc-center-footnote">Kairo Center is still available. Section status could not be checked, so the entry points remain visible.</p>}
+        {loadState === 'error' && <p className="kc-center-footnote">Kairo Center and Movies remain available. Other section links are disabled until their status can be checked.</p>}
       </section>
 
       <section className="kc-center-footer" aria-label="Kairo account links">
