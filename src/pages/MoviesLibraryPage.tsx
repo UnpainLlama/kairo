@@ -5,13 +5,18 @@ import { apiGet } from '../lib/api';
 import { readMovieLibrary, removeMovieFromLibrary } from '../lib/movieLibraryStorage';
 import { readMovieProgress, writeMovieProgress } from '../lib/movieProgressStorage';
 import type { MovieDetail, MovieProgressEntry, MovieSummary, MovieWatchProgress } from '../lib/movies';
+import type { MediaDetail, MediaSummary } from '../lib/media';
+import { cacheTvShowSummary, readTvShowLibrary, type TvShowLibraryEntry } from '../lib/tvShowLibraryStorage';
+import { useTvMyList } from '../lib/useTvMyList';
 import { MyListProvider, useMyList } from '../lib/useMyList';
 import { GridSkeleton, MovieGrid } from '../components/MovieCard';
+import { MediaGrid } from '../components/MediaCard';
 import { TitleModal } from '../components/TitleDetail';
 import '../styles-netflix.css';
 
 type Filter = 'all' | 'continue' | 'watchlist' | 'watched' | 'liked';
 type RemoteEntry = { providerId: string; externalId: string };
+type TvRemoteEntry = { providerId: string; externalId: string };
 type RemoteProgress = RemoteEntry & {
   currentTime: number;
   duration: number;
@@ -49,6 +54,33 @@ function identity(entry: RemoteEntry): string {
   return entry.providerId + ':' + entry.externalId;
 }
 
+async function loadRemoteTvShows(
+  items: TvRemoteEntry[],
+  signal: AbortSignal,
+  cached: TvShowLibraryEntry[],
+): Promise<{ shows: MediaSummary[]; missing: number }> {
+  const unique = new Map<string, TvRemoteEntry>();
+  items.filter(item => item.providerId === 'tmdb' && /^\d{1,12}$/.test(item.externalId))
+    .forEach(item => unique.set(identity(item), item));
+  const refs = [...unique.values()].slice(0, 100);
+  const cachedById = new Map(cached.map(item => [identity(item), item]));
+  const shows: MediaSummary[] = [];
+  for (let offset = 0; offset < refs.length; offset += 8) {
+    const loaded = await Promise.all(refs.slice(offset, offset + 8).map(async ref => {
+      const saved = cachedById.get(identity(ref));
+      if (saved) return saved;
+      try {
+        return await apiGet<MediaDetail>('/media/tv/' + encodeURIComponent(ref.externalId), signal);
+      } catch {
+        return null;
+      }
+    }));
+    shows.push(...loaded.filter((show): show is MediaSummary => show !== null));
+    if (signal.aborted) break;
+  }
+  return { shows, missing: refs.length - shows.length };
+}
+
 async function loadRemoteMovies(items: RemoteEntry[], signal: AbortSignal, cached: MovieProgressEntry[]): Promise<{ movies: MovieSummary[]; missing: number }> {
   const unique = new Map<string, RemoteEntry>();
   items.filter(item => item.providerId === 'tmdb' && /^\d{1,12}$/.test(item.externalId)).forEach(item => unique.set(identity(item), item));
@@ -74,7 +106,11 @@ async function loadRemoteMovies(items: RemoteEntry[], signal: AbortSignal, cache
 function LibraryContent() {
   const { accountId, resolved, error, retry } = useAccountScope();
   const list = useMyList();
+  const tvList = useTvMyList();
   const [movies, setMovies] = useState<MovieSummary[]>([]);
+  const [tvShows, setTvShows] = useState<MediaSummary[]>([]);
+  const [tvLoading, setTvLoading] = useState(true);
+  const [tvLoadError, setTvLoadError] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -175,6 +211,53 @@ function LibraryContent() {
     return () => controller.abort();
   }, [accountId, resolved, error]);
 
+  useEffect(() => {
+    if (!resolved || error) return;
+    const controller = new AbortController();
+    setTvShows([]);
+    setTvLoading(true);
+    setTvLoadError('');
+    const load = async () => {
+      const cached = readTvShowLibrary(accountId);
+      let refs: TvRemoteEntry[] = cached.map(show => ({ providerId: show.providerId, externalId: show.externalId }));
+      let sourceError = '';
+      if (accountId) {
+        const response = await fetch('/api/v1/me/tv/library', {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal: controller.signal,
+        }).catch(() => null);
+        if (response?.ok) {
+          const payload = await response.json().catch(() => null);
+          if (payload?.success && Array.isArray(payload?.data?.items)) {
+            refs = payload.data.items as TvRemoteEntry[];
+          } else {
+            sourceError = payload?.error?.message ?? 'Your saved TV list could not be refreshed.';
+          }
+        } else {
+          sourceError = 'Your saved TV list could not be reached. Showing locally cached titles when available.';
+        }
+        if (sourceError) refs = cached.map(show => ({ providerId: show.providerId, externalId: show.externalId }));
+      }
+      const result = await loadRemoteTvShows(refs, controller.signal, cached);
+      if (controller.signal.aborted) return;
+      result.shows.forEach(show => cacheTvShowSummary(accountId, show));
+      setTvShows(result.shows);
+      const messages = [
+        sourceError,
+        result.missing > 0 ? result.missing + ' saved TV show(s) could not be loaded right now.' : '',
+      ].filter(Boolean);
+      if (messages.length) setTvLoadError(messages.join(' '));
+    };
+    void load()
+      .catch(caught => {
+        if (!controller.signal.aborted) setTvLoadError(caught instanceof Error ? caught.message : 'Could not load your TV list.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setTvLoading(false); });
+    return () => controller.abort();
+  }, [accountId, resolved, error]);
+
   const removeMovie = async (movie: MovieSummary) => {
     setLoadError('');
     try {
@@ -208,6 +291,18 @@ function LibraryContent() {
     if (filter === 'continue') return Boolean(progress && !progress.completed && progress.currentTime >= 5);
     return true;
   }), [saved, filter, list]);
+  const tvSaved = useMemo(() => tvShows.filter(show => {
+    const state = tvList.get(show);
+    return state.status !== null || state.isFavorite;
+  }), [tvShows, tvList]);
+  const tvVisible = useMemo(() => tvSaved.filter(show => {
+    const state = tvList.get(show);
+    if (filter === 'watchlist') return state.status === 'watchlist';
+    if (filter === 'watched') return state.status === 'watched';
+    if (filter === 'liked') return state.isFavorite;
+    if (filter === 'continue') return false;
+    return true;
+  }), [tvSaved, filter, tvList]);
 
   return (
     <div className="nf nf-bleed nf-page">
@@ -225,15 +320,23 @@ function LibraryContent() {
           <button type="button" className="nf-btn play" onClick={retry}>Try again</button>
         </div>
       )}
-      {(!resolved && !error) || (loading && !error) ? <GridSkeleton count={12} /> : null}
+      {(!resolved && !error) || ((loading || tvLoading) && !error) ? <GridSkeleton count={12} /> : null}
       {list.error && <p className="nf-detail-note" role="alert">{list.error} <button type="button" onClick={list.retry}>Retry</button></p>}
       {loadError && <p className="nf-detail-note" role="alert">{loadError}</p>}
+      {tvLoadError && <p className="nf-detail-note" role="alert">{tvLoadError}</p>}
+      {tvList.error && <p className="nf-detail-note" role="alert">{tvList.error} <button type="button" onClick={tvList.retry}>Retry</button></p>}
 
       {resolved && !error && !loading && visible.length > 0 && <MovieGrid items={visible} onRemove={movie => void removeMovie(movie)} />}
-      {resolved && !error && !loading && !loadError && visible.length === 0 && (
+      {resolved && !error && !tvLoading && tvVisible.length > 0 && (
+        <section className="nf-library-tv" aria-labelledby="nf-library-tv-title">
+          <h2 id="nf-library-tv-title" className="nf-detail-h2">TV Shows</h2>
+          <MediaGrid items={tvVisible} />
+        </section>
+      )}
+      {resolved && !error && !loading && !tvLoading && !loadError && !tvLoadError && visible.length === 0 && tvVisible.length === 0 && (
         <div className="nf-message">
-          <h2>{saved.length === 0 ? "You haven't added or watched any titles yet." : 'Nothing here yet.'}</h2>
-          <p>{saved.length === 0 ? 'Add titles to My List or start watching a movie to keep your progress here.' : 'Pick another filter, or browse more titles.'}</p>
+          <h2>{saved.length === 0 && tvSaved.length === 0 ? "You haven't added or watched any titles yet." : 'Nothing here yet.'}</h2>
+          <p>{saved.length === 0 && tvSaved.length === 0 ? 'Add titles to My List or start watching to keep them here.' : 'Pick another filter, or browse more titles.'}</p>
           <Link to="/movies" className="nf-btn play">Browse titles</Link>
         </div>
       )}

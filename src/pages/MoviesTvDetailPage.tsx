@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiGet } from '../lib/api';
+import { Check, Plus } from 'lucide-react';
+import { MyListProvider } from '../lib/useMyList';
+import { useTvMyList } from '../lib/useTvMyList';
 import type { MediaDetail } from '../lib/media';
 import { mediaYear } from '../lib/media';
 import '../styles-netflix.css';
@@ -11,9 +14,10 @@ function dateLabel(value: string | null): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
-export default function MoviesTvDetailPage() {
+function TvDetailContent() {
   const { externalId = '' } = useParams();
   const navigate = useNavigate();
+  const list = useTvMyList();
   const [detail, setDetail] = useState<MediaDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -47,6 +51,8 @@ export default function MoviesTvDetailPage() {
   const firstAirDate = dateLabel(detail.releaseDate);
   const cast = detail.cast.slice(0, 8);
   const creators = detail.crew.filter(person => /creator|writer/i.test(person.job ?? '') || /writing/i.test(person.department ?? '')).slice(0, 4);
+  const saved = list.get(detail);
+  const inList = saved.status !== null;
 
   return (
     <div className="nf nf-detail-page">
@@ -59,9 +65,19 @@ export default function MoviesTvDetailPage() {
             <div className="nf-detail-head">
               <p className="nf-bb-tag">TV SHOW</p>
               <h1>{detail.title}</h1>
-              <div className="nf-detail-actions"><span className="nf-box">TV SHOW</span></div>
+              <div className="nf-detail-actions">
+                <span className="nf-box">TV SHOW</span>
+                <button type="button" className="nf-btn list" aria-pressed={inList} disabled={!list.ready || list.busy} onClick={() => void list.update(detail, { status: inList ? null : 'watchlist' })}>
+                  {inList ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+                  {inList ? 'In My List' : 'Add to My List'}
+                </button>
+                <button type="button" className="nf-btn list" aria-pressed={saved.status === 'watched'} disabled={!list.ready || list.busy} onClick={() => void list.update(detail, { status: saved.status === 'watched' ? null : 'watched' })}>
+                  <Check size={18} aria-hidden="true" /> {saved.status === 'watched' ? 'Watched' : 'Mark watched'}
+                </button>
+              </div>
             </div>
           </div>
+          {list.error && <p className="nf-detail-note" role="alert">{list.error} <button type="button" onClick={list.retry}>Retry</button></p>}
           <div className="nf-detail-pad">
             <div className="nf-detail-cols">
               <div>
@@ -132,4 +148,8 @@ export default function MoviesTvDetailPage() {
       </article>
     </div>
   );
+}
+
+export default function MoviesTvDetailPage() {
+  return <MyListProvider><TvDetailContent /></MyListProvider>;
 }
