@@ -1,7 +1,7 @@
 {
   "name": "KAIRO",
   "short_name": "KAIRO",
-  "description": "Discover your next anime universe.",
+  "description": "Discover Movies, TV and Anime in one place.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f0f11",
