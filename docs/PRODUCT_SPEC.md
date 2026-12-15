@@ -148,15 +148,11 @@ Settings:
 - Respect user privacy and provider terms.
 
 
-## Movies playback provider
+## Movies and TV catalogue and playback providers
 
-- TMDB supplies the Movies catalogue, discovery, search and title metadata. Its numeric movie
-  ID is the identifier passed to the player.
-- CineSrc is the only Movie playback provider. Embed the official
-  `https://cinesrc.st/embed/movie/{tmdb_id}` iframe and validate messages by exact origin
-  and active iframe source.
-- Do not add VidLink, a secondary Movie player, a provider switcher, a direct-stream resolver
-  or a silent playback fallback. Show a clear unavailable/error state when CineSrc cannot
-  play a title.
+- TMDB supplies Movies and TV discovery, search, show/movie details, season and episode metadata.
+- The Movies home includes a New TV Shows discovery rail for TV series whose first-air date is within the previous 90 days, ordered newest first. This means a show's first episode premiere, not a new season of an existing show.
+- CineSrc is the only Movie and TV episode playback provider. Embed `https://cinesrc.st/embed/movie/{tmdb_id}` for films and `https://cinesrc.st/embed/tv/{tmdb_id}?s={season}&e={episode}` for TV episodes. Validate messages by exact origin and active iframe source.
+- Do not add VidLink, a secondary player, a provider switcher, a direct-stream resolver or a silent playback fallback. Show a clear unavailable/error state when CineSrc cannot play a title.
 - CineSrc embed configuration and event handling are documented in
   [CineSrc setup](CINESRC_SETUP.md).
