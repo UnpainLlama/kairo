@@ -96,8 +96,9 @@ export default function App() {
   const isCenterMode = pathname === '/';
   const isMoviesMode = pathname.startsWith('/movies');
   const isYouTubeMode = pathname.startsWith('/youtube');
+  const isYouTubeAvailableMode = isYouTubeMode && youtubeAvailable === true;
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
-  const activeNavItems = isYouTubeMode ? youtubeNavItems : moviesNavItems;
+  const activeNavItems = isYouTubeAvailableMode ? youtubeNavItems : moviesNavItems;
   const activeMobileItems = [
     ...activeNavItems,
     { to: '/settings', label: 'Settings', icon: Settings },
@@ -193,7 +194,7 @@ export default function App() {
 
       <header className="kc-topbar">
         <div className="kc-topbar-inner">
-          {isMoviesMode ? <SearchBar mode="movies" /> : isYouTubeMode ? <SearchBar mode="youtube" /> : <Link className="kc-topbar-home" to="/">KAIRO</Link>}
+          {isMoviesMode ? <SearchBar mode="movies" /> : isYouTubeAvailableMode ? <SearchBar mode="youtube" /> : <Link className="kc-topbar-home" to="/">KAIRO</Link>}
           <div className={`kc-menu-wrap${menuOpen ? ' open' : ''}`} ref={menuRef}>
             <button
               ref={menuTriggerRef}
