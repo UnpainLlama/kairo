@@ -101,6 +101,21 @@ per request, and one detail record per request. It is not a TMDB database mirror
 background crawler. Search itself is live and cached; it does not silently persist search
 results. This keeps provider retention and data-licence review separate from read-only search.
 
+## TV show My List
+
+TV show watchlist, watched and favorite state is stored separately from movie library refs
+in `user_tv_show_library_refs`. This is intentional: TMDB movie and TV IDs occupy separate
+namespaces and can share the same numeric value. The TV list uses the authenticated account
+when signed in and an isolated browser-storage namespace for guests.
+
+- `GET /api/v1/me/tv/library` reads the signed-in account's TV show list.
+- `POST /api/v1/me/tv/library` adds or updates watchlist, watched and favorite state.
+- `DELETE /api/v1/me/tv/library/:providerId/:externalId` removes one TV show reference.
+- Display metadata remains provider-backed and is cached in the user's browser; it is not
+  copied into the account library table.
+- The existing `/movies/library` route and My List navigation destination include both
+  movies and TV shows. No separate Series workspace or navigation item is added.
+
 ## Persistence rules
 
 - Generate Kairo-owned IDs for `movies.id`; do not use a bare provider ID as the primary key.

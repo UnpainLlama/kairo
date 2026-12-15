@@ -469,10 +469,10 @@ app.get('/api/ready', async (c) => {
     // The main Kairo Worker depends on account and Movies tables, not the Anime schema.
     const result = await c.env.DB.prepare(
       `SELECT name FROM sqlite_master WHERE type = 'table'
-       AND name IN ('user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress')`
+       AND name IN ('user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress', 'user_tv_show_library_refs')`
     ).all<{ name: string }>();
     const found = new Set((result.results ?? []).map((row) => row.name));
-    const required = ['user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress'];
+    const required = ['user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress', 'user_tv_show_library_refs'];
     if (required.some((name) => !found.has(name))) {
       logError(c, 'readiness_schema_missing', new Error('required Kairo tables not found'));
       return fail(c, 503, 'DATABASE_SCHEMA_NOT_READY', 'The database is reachable but its Kairo schema is incomplete. Apply migrations.');
@@ -571,6 +571,88 @@ app.delete('/api/v1/me/movies/library/:providerId/:externalId', async (c) => {
   } catch (error) {
     logError(c, 'movie_library_delete_failed', error);
     return fail(c, 503, 'MOVIE_LIBRARY_UNAVAILABLE', 'Could not remove this movie from your account.');
+  }
+});
+
+app.get('/api/v1/me/tv/library', async (c) => {
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to access your TV list.');
+  try {
+    const result = await c.env.DB.prepare(`
+      SELECT provider_id AS providerId, show_external_id AS externalId, status,
+             is_favorite AS isFavorite, added_at AS addedAt, updated_at AS updatedAt
+      FROM user_tv_show_library_refs WHERE user_id = ? AND provider_id = ?
+      ORDER BY updated_at DESC LIMIT 200
+    `).bind(user.id, 'tmdb').all();
+    return ok(c, { items: result.results ?? [] }, { count: result.results?.length ?? 0 });
+  } catch (error) {
+    logError(c, 'tv_show_library_read_failed', error);
+    return fail(c, 503, 'TV_LIBRARY_UNAVAILABLE', 'Your TV list is temporarily unavailable.');
+  }
+});
+
+app.post('/api/v1/me/tv/library', async (c) => {
+  const origin = c.req.header('Origin');
+  if (origin && origin !== new URL(c.req.url).origin) {
+    return fail(c, 403, 'ORIGIN_FORBIDDEN', 'This request origin is not allowed.');
+  }
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to sync your TV list.');
+  const body: unknown = await c.req.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return fail(c, 400, 'VALIDATION_ERROR', 'Provide a TV show library entry.');
+  }
+  const value = body as Record<string, unknown>;
+  const providerId = typeof value.providerId === 'string' ? value.providerId.trim().toLowerCase() : '';
+  const externalId = typeof value.externalId === 'string' ? value.externalId.trim() : '';
+  const status = value.status === null || value.status === 'watchlist' || value.status === 'watched' ? value.status : undefined;
+  const isFavorite = value.isFavorite;
+  if (providerId !== 'tmdb' || !/^\d{1,12}$/.test(externalId) ||
+      status === undefined || typeof isFavorite !== 'boolean') {
+    return fail(c, 400, 'VALIDATION_ERROR', 'The TV show library entry is invalid.');
+  }
+  const now = Date.now();
+  try {
+    if (status === null && !isFavorite) {
+      await c.env.DB.prepare(
+        'DELETE FROM user_tv_show_library_refs WHERE user_id = ? AND provider_id = ? AND show_external_id = ?'
+      ).bind(user.id, providerId, externalId).run();
+      return ok(c, { removed: true, providerId, externalId });
+    }
+    await c.env.DB.prepare(`
+      INSERT INTO user_tv_show_library_refs
+        (user_id, provider_id, show_external_id, status, is_favorite, added_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, provider_id, show_external_id) DO UPDATE SET
+        status=excluded.status, is_favorite=excluded.is_favorite, updated_at=excluded.updated_at
+    `).bind(user.id, providerId, externalId, status, isFavorite ? 1 : 0, now, now).run();
+    return ok(c, { saved: true, providerId, externalId, status, isFavorite, updatedAt: now });
+  } catch (error) {
+    logError(c, 'tv_show_library_write_failed', error);
+    return fail(c, 503, 'TV_LIBRARY_UNAVAILABLE', 'Could not save this TV show to your account.');
+  }
+});
+
+app.delete('/api/v1/me/tv/library/:providerId/:externalId', async (c) => {
+  const origin = c.req.header('Origin');
+  if (origin && origin !== new URL(c.req.url).origin) {
+    return fail(c, 403, 'ORIGIN_FORBIDDEN', 'This request origin is not allowed.');
+  }
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to manage your TV list.');
+  const providerId = c.req.param('providerId').trim().toLowerCase();
+  const externalId = c.req.param('externalId').trim();
+  if (providerId !== 'tmdb' || !/^\d{1,12}$/.test(externalId)) {
+    return fail(c, 400, 'VALIDATION_ERROR', 'The TV show identifier is invalid.');
+  }
+  try {
+    await c.env.DB.prepare(
+      'DELETE FROM user_tv_show_library_refs WHERE user_id = ? AND provider_id = ? AND show_external_id = ?'
+    ).bind(user.id, providerId, externalId).run();
+    return ok(c, { removed: true, providerId, externalId });
+  } catch (error) {
+    logError(c, 'tv_show_library_delete_failed', error);
+    return fail(c, 503, 'TV_LIBRARY_UNAVAILABLE', 'Could not remove this TV show from your account.');
   }
 });
 

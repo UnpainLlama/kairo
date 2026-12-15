@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useAccountScope } from '../hooks/useAccountScope';
 import { readMovieLibrary, updateMovieLibraryEntry, type MovieLibraryPatch, type MovieLibraryStatus } from './movieLibraryStorage';
 import type { MovieSummary } from './movies';
+import { TvMyListProvider } from './useTvMyList';
 
 type Saved = { status: MovieLibraryStatus | null; isFavorite: boolean };
 type RemoteRow = { providerId: string; externalId: string; status: MovieLibraryStatus | null; isFavorite: boolean | number };
@@ -111,5 +112,5 @@ export function MyListProvider({ children }: { children: ReactNode }) {
     get, update,
   }), [accountError, busy, error, get, ready, retry, update]);
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}><TvMyListProvider>{children}</TvMyListProvider></Ctx.Provider>;
 }
