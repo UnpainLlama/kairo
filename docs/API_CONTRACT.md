@@ -10,7 +10,7 @@ All root API endpoints are same-origin under `/api`. JSON responses use the stan
 |---|---|---|
 | GET | `/api/health` | Main Kairo Worker liveness |
 | GET | `/api/ready` | Main Kairo D1 and schema readiness |
-| GET | `/api/v1/platform/sections` | Public, read-only section registry with independent Movies catalogue and Anime service status |
+| GET | `/api/v1/platform/sections` | Public, read-only section registry with Movies catalogue, Anime service, and YouTube feature/key status |
 | GET | `/api/v1/me` | Current signed-in account |
 | POST | `/api/v1/auth/logout` | Revoke current session |
 | GET | `/api/v1/movies/discover` | Provider-backed Movies discovery |
@@ -41,7 +41,7 @@ The destination is the dedicated Worker configured as `ANIME_SERVICE` in the roo
 
 ## Shared response and safety rules
 
-- `/api/v1/platform/sections` is public and read-only. It reports platform section switches separately from provider/service readiness and never returns credentials.
+- `/api/v1/platform/sections` is public and read-only. It reports Movies, Anime and YouTube section states separately from provider/service readiness and never returns credentials. YouTube is available only when `YOUTUBE_ENABLED=true` and the server-side `YOUTUBE_DATA_API_KEY` is configured.
 - `/api/v1/media/discover?type=tv&kind=new_shows&page=1` returns TV series with first-air dates in the previous 90 days, newest first. `type=all` also resolves this kind to TV only.
 - `MOVIES_SECTION_ENABLED` and `ANIME_SECTION_ENABLED` are platform section switches; they are independent of `MOVIES_TMDB_ENABLED` and `MOVIES_TMDB_TERMS_APPROVED`.
 - Disabled Movies and Anime sections are rejected by their respective root Worker API/proxy boundaries. A provider outage does not automatically disable the other section or Kairo Center.
