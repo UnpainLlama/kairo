@@ -6,7 +6,7 @@ import { readMovieLibrary, removeMovieFromLibrary } from '../lib/movieLibrarySto
 import { readMovieProgress, writeMovieProgress } from '../lib/movieProgressStorage';
 import type { MovieDetail, MovieProgressEntry, MovieSummary, MovieWatchProgress } from '../lib/movies';
 import type { MediaDetail, MediaSummary } from '../lib/media';
-import { cacheTvShowSummary, readTvShowLibrary, type TvShowLibraryEntry } from '../lib/tvShowLibraryStorage';
+import { cacheTvShowSummary, readTvShowLibrary } from '../lib/tvShowLibraryStorage';
 import { useTvMyList } from '../lib/useTvMyList';
 import { MyListProvider, useMyList } from '../lib/useMyList';
 import { GridSkeleton, MovieGrid } from '../components/MovieCard';
