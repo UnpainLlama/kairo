@@ -105,7 +105,8 @@
         "APP_ENV": "production",
         "YOUTUBE_ENABLED": "false",
         "MOVIES_SECTION_ENABLED": "true",
-        "ANIME_SECTION_ENABLED": "true",
+        // Enable only after a dedicated production Anime Worker and ANIME_SERVICE binding exist.
+        "ANIME_SECTION_ENABLED": "false",
         "MOVIES_TMDB_ENABLED": "false",
         "MOVIES_TMDB_TERMS_APPROVED": "false",
         "MOVIES_INGESTION_ENABLED": "false"
