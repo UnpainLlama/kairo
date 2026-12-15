@@ -6,17 +6,21 @@ import { readMovieLibrary, removeMovieFromLibrary } from '../lib/movieLibrarySto
 import { readMovieProgress, writeMovieProgress } from '../lib/movieProgressStorage';
 import type { MovieDetail, MovieProgressEntry, MovieSummary, MovieWatchProgress } from '../lib/movies';
 import type { MediaDetail, MediaSummary } from '../lib/media';
-import { cacheTvShowSummary, readTvShowLibrary } from '../lib/tvShowLibraryStorage';
+import { cacheTvShowSummary, readTvShowLibrary, removeTvShowFromLibrary } from '../lib/tvShowLibraryStorage';
+import { mergeMediaLibraryItems } from '../lib/mediaLibrary';
 import { useTvMyList } from '../lib/useTvMyList';
 import { MyListProvider, useMyList } from '../lib/useMyList';
-import { GridSkeleton, MovieGrid } from '../components/MovieCard';
-import { MediaGrid } from '../components/MediaCard';
+import MovieCard, { GridSkeleton } from '../components/MovieCard';
+import { MediaCard } from '../components/MediaCard';
 import { TitleModal } from '../components/TitleDetail';
 import '../styles-netflix.css';
 
 type Filter = 'all' | 'continue' | 'watchlist' | 'watched' | 'liked';
-type RemoteEntry = { providerId: string; externalId: string };
-type TvRemoteEntry = { providerId: string; externalId: string };
+type LibraryMovie = MovieSummary & { mediaType: 'movie'; updatedAt: number };
+type LibraryTvShow = MediaSummary & { mediaType: 'tv'; updatedAt: number };
+type LibraryItem = LibraryMovie | LibraryTvShow;
+type RemoteEntry = { providerId: string; externalId: string; updatedAt?: number };
+type TvRemoteEntry = { providerId: string; externalId: string; updatedAt?: number };
 type RemoteProgress = RemoteEntry & {
   currentTime: number;
   duration: number;
@@ -103,12 +107,34 @@ async function loadRemoteMovies(items: RemoteEntry[], signal: AbortSignal, cache
   return { movies, missing: refs.length - movies.length };
 }
 
+function LibraryGrid({
+  items,
+  onRemoveMovie,
+  onRemoveTvShow,
+}: {
+  items: LibraryItem[];
+  onRemoveMovie: (movie: LibraryMovie) => void;
+  onRemoveTvShow: (show: LibraryTvShow) => void;
+}) {
+  return (
+    <div className="nf-grid" role="list">
+      {items.map(item => (
+        <div role="listitem" className="nf-gcell" key={item.mediaType + ':' + item.providerId + ':' + item.externalId}>
+          {item.mediaType === 'movie'
+            ? <MovieCard movie={item} onRemove={() => onRemoveMovie(item)} />
+            : <MediaCard media={item} onRemove={() => onRemoveTvShow(item)} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function LibraryContent() {
   const { accountId, resolved, error, retry } = useAccountScope();
   const list = useMyList();
   const tvList = useTvMyList();
-  const [movies, setMovies] = useState<MovieSummary[]>([]);
-  const [tvShows, setTvShows] = useState<MediaSummary[]>([]);
+  const [movies, setMovies] = useState<LibraryMovie[]>([]);
+  const [tvShows, setTvShows] = useState<LibraryTvShow[]>([]);
   const [tvLoading, setTvLoading] = useState(true);
   const [tvLoadError, setTvLoadError] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -127,11 +153,19 @@ function LibraryContent() {
         if (!accountId) {
           const saved = readMovieLibrary(null);
           const progress = readMovieProgress(null);
-          const merged = new Map<string, MovieSummary>();
-          saved.forEach(movie => merged.set(identity(movie), movie));
+          const merged = new Map<string, LibraryMovie>();
+          saved.forEach(movie => merged.set(identity(movie), {
+            ...movie,
+            mediaType: 'movie',
+            updatedAt: movie.updatedAt,
+          }));
           progress.forEach(entry => {
             const previous = merged.get(identity(entry));
-            merged.set(identity(entry), { ...(previous ?? entry), watchProgress: entry.watchProgress });
+            merged.set(identity(entry), {
+              ...(previous ?? { ...entry, mediaType: 'movie' as const, updatedAt: 0 }),
+              watchProgress: entry.watchProgress,
+              updatedAt: Math.max(previous?.updatedAt ?? 0, entry.watchProgress.updatedAt),
+            });
           });
           if (!controller.signal.aborted) setMovies([...merged.values()]);
           return;
@@ -168,12 +202,16 @@ function LibraryContent() {
           partialProgressError = 'Playback progress could not be refreshed. Showing locally cached progress.';
         }
 
+        const updatedAtById = new Map<string, number>();
+        libraryRefs.forEach(row => updatedAtById.set(identity(row), Number(row.updatedAt) || 0));
         const progressById = new Map(localProgress.map(entry => [identity(entry), entry.watchProgress]));
+        localProgress.forEach(entry => updatedAtById.set(identity(entry), Math.max(updatedAtById.get(identity(entry)) ?? 0, entry.watchProgress.updatedAt)));
         progressRows.forEach(row => {
           const id = identity(row);
           const progress = progressOf(row);
           if (!progress) return;
           const previous = progressById.get(id);
+          updatedAtById.set(id, Math.max(updatedAtById.get(id) ?? 0, progress.updatedAt));
           if (!previous || previous.updatedAt <= progress.updatedAt) {
             progressById.set(id, progress);
             const cached = localProgress.find(entry => identity(entry) === id);
@@ -187,9 +225,14 @@ function LibraryContent() {
         ];
         const result = await loadRemoteMovies(refs, controller.signal, localProgress);
         if (controller.signal.aborted) return;
-        const enriched = result.movies.map(movie => {
+        const enriched: LibraryMovie[] = result.movies.map(movie => {
           const progress = progressById.get(identity(movie));
-          return progress ? { ...movie, watchProgress: progress } : movie;
+          return {
+            ...movie,
+            mediaType: 'movie',
+            updatedAt: Math.max(updatedAtById.get(identity(movie)) ?? 0, progress?.updatedAt ?? 0),
+            ...(progress ? { watchProgress: progress } : {}),
+          };
         });
         enriched.forEach(movie => {
           if (movie.watchProgress) writeMovieProgress(accountId, movie, movie.watchProgress);
@@ -219,7 +262,7 @@ function LibraryContent() {
     setTvLoadError('');
     const load = async () => {
       const cached = readTvShowLibrary(accountId);
-      let refs: TvRemoteEntry[] = cached.map(show => ({ providerId: show.providerId, externalId: show.externalId }));
+      let refs: TvRemoteEntry[] = cached.map(show => ({ providerId: show.providerId, externalId: show.externalId, updatedAt: show.updatedAt }));
       let sourceError = '';
       if (accountId) {
         const response = await fetch('/api/v1/me/tv/library', {
@@ -238,12 +281,19 @@ function LibraryContent() {
         } else {
           sourceError = 'Your saved TV list could not be reached. Showing locally cached titles when available.';
         }
-        if (sourceError) refs = cached.map(show => ({ providerId: show.providerId, externalId: show.externalId }));
+        if (sourceError) refs = cached.map(show => ({ providerId: show.providerId, externalId: show.externalId, updatedAt: show.updatedAt }));
       }
       const result = await loadRemoteTvShows(refs, controller.signal, cached);
       if (controller.signal.aborted) return;
-      result.shows.forEach(show => cacheTvShowSummary(accountId, show));
-      setTvShows(result.shows);
+      const cachedById = new Map(cached.map(show => [identity(show), show]));
+      const updatedAtById = new Map(refs.map(show => [identity(show), Number(show.updatedAt) || 0]));
+      const enriched: LibraryTvShow[] = result.shows.map(show => ({
+        ...show,
+        mediaType: 'tv',
+        updatedAt: Math.max(updatedAtById.get(identity(show)) ?? 0, cachedById.get(identity(show))?.updatedAt ?? 0),
+      }));
+      enriched.forEach(show => cacheTvShowSummary(accountId, show));
+      setTvShows(enriched);
       const messages = [
         sourceError,
         result.missing > 0 ? result.missing + ' saved TV show(s) could not be loaded right now.' : '',
@@ -258,7 +308,26 @@ function LibraryContent() {
     return () => controller.abort();
   }, [accountId, resolved, error]);
 
-  const removeMovie = async (movie: MovieSummary) => {
+  const removeTvShow = async (show: LibraryTvShow) => {
+    setTvLoadError('');
+    try {
+      if (accountId) {
+        const response = await fetch('/api/v1/me/tv/library/tmdb/' + encodeURIComponent(show.externalId), {
+          method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json' },
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.success) {
+          throw new Error(payload?.error?.message ?? 'Could not remove this TV show from your list.');
+        }
+      }
+      removeTvShowFromLibrary(accountId, show.externalId);
+      setTvShows(current => current.filter(item => identity(item) !== identity(show)));
+    } catch (caught) {
+      setTvLoadError(caught instanceof Error ? caught.message : 'Could not remove this TV show.');
+    }
+  };
+
+  const removeMovie = async (movie: LibraryMovie) => {
     setLoadError('');
     try {
       if (accountId) {
@@ -303,6 +372,7 @@ function LibraryContent() {
     if (filter === 'continue') return false;
     return true;
   }), [tvSaved, filter, tvList]);
+  const visibleItems = useMemo(() => mergeMediaLibraryItems([...visible, ...tvVisible]), [visible, tvVisible]);
 
   return (
     <div className="nf nf-bleed nf-page">
@@ -326,12 +396,12 @@ function LibraryContent() {
       {tvLoadError && <p className="nf-detail-note" role="alert">{tvLoadError}</p>}
       {tvList.error && <p className="nf-detail-note" role="alert">{tvList.error} <button type="button" onClick={tvList.retry}>Retry</button></p>}
 
-      {resolved && !error && !loading && visible.length > 0 && <MovieGrid items={visible} onRemove={movie => void removeMovie(movie)} />}
-      {resolved && !error && !tvLoading && tvVisible.length > 0 && (
-        <section className="nf-library-tv" aria-labelledby="nf-library-tv-title">
-          <h2 id="nf-library-tv-title" className="nf-detail-h2">TV Shows</h2>
-          <MediaGrid items={tvVisible} />
-        </section>
+      {resolved && !error && !loading && !tvLoading && visibleItems.length > 0 && (
+        <LibraryGrid
+          items={visibleItems}
+          onRemoveMovie={movie => void removeMovie(movie)}
+          onRemoveTvShow={show => void removeTvShow(show)}
+        />
       )}
       {resolved && !error && !loading && !tvLoading && !loadError && !tvLoadError && visible.length === 0 && tvVisible.length === 0 && (
         <div className="nf-message">
