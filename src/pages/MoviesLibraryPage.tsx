@@ -57,7 +57,7 @@ function identity(entry: RemoteEntry): string {
 async function loadRemoteTvShows(
   items: TvRemoteEntry[],
   signal: AbortSignal,
-  cached: TvShowLibraryEntry[],
+  cached: MediaSummary[],
 ): Promise<{ shows: MediaSummary[]; missing: number }> {
   const unique = new Map<string, TvRemoteEntry>();
   items.filter(item => item.providerId === 'tmdb' && /^\d{1,12}$/.test(item.externalId))
