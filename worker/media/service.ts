@@ -63,7 +63,7 @@ export function createMediaCatalogService(
 
   return {
     discover(query: MediaDiscoverQuery) {
-      return resolve<MediaPage>(`discover:${hash(JSON.stringify(query))}`, 20 * 60, 24 * 60 * 60,
+      return resolve<MediaPage>(`discover:v2:${hash(JSON.stringify(query))}`, 20 * 60, 24 * 60 * 60,
         signal => provider.discover(query, signal));
     },
     search(query: MediaSearchQuery) {

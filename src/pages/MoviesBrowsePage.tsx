@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { ApiError, apiGet } from '../lib/api';
-import type { MediaGenre, MediaPage, MediaQueryType, MediaSummary, MediaType } from '../lib/media';
+import { uniqueMediaSummaries, type MediaGenre, type MediaPage, type MediaQueryType, type MediaSummary, type MediaType } from '../lib/media';
 import { MediaGrid } from '../components/MediaCard';
 import MediaTypeFilter from '../components/MediaTypeFilter';
 import { GridSkeleton, useSentinel } from '../components/MovieCard';
@@ -109,11 +109,7 @@ function BrowseContent({ category }: { category: string }) {
       .then(result => {
         if (controller.signal.aborted) return;
         setTotalPages(Math.min(result.totalPages, 500));
-        setItems(previous => {
-          if (page === 1) return result.items;
-          const seen = new Set(previous.map(item => item.mediaType + ':' + item.externalId));
-          return [...previous, ...result.items.filter(item => !seen.has(item.mediaType + ':' + item.externalId))];
-        });
+        setItems(previous => uniqueMediaSummaries(page === 1 ? result.items : [...previous, ...result.items]));
       })
       .catch(caught => {
         if (controller.signal.aborted || (caught instanceof DOMException && caught.name === 'AbortError')) return;

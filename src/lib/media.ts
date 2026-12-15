@@ -102,3 +102,22 @@ export function mediaYear(media: Pick<MediaSummary, 'releaseYear' | 'releaseDate
 export function mediaTypeLabel(type: MediaQueryType): string {
   return type === 'all' ? 'Movies & TV Shows' : type === 'tv' ? 'TV Shows' : 'Movies';
 }
+
+/** Stable media identity prevents duplicate cards when providers repeat a record across pages. */
+export function uniqueMediaSummaries(items: MediaSummary[]): MediaSummary[] {
+  const seen = new Set<string>();
+  return items.filter(item => {
+    const key = item.mediaType + ':' + item.providerId + ':' + item.externalId;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Top-ten ranking only includes titles with a confirmed release or first-air date today or earlier. */
+export function isMediaReleased(
+  media: Pick<MediaSummary, 'releaseDate'>,
+  today = new Date().toISOString().slice(0, 10),
+): boolean {
+  return Boolean(media.releaseDate && media.releaseDate <= today);
+}

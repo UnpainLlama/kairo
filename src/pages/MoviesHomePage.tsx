@@ -6,7 +6,7 @@ import { useAccountScope } from '../hooks/useAccountScope';
 import { loadMovieProgress } from '../lib/movieProgress';
 import type { MovieSummary } from '../lib/movies';
 import type { MediaGenre, MediaPage, MediaQueryType, MediaSummary } from '../lib/media';
-import { mediaHref } from '../lib/media';
+import { isMediaReleased, mediaHref, uniqueMediaSummaries } from '../lib/media';
 import { MovieRail, RowSkeleton } from '../components/MovieCard';
 import { MediaRail } from '../components/MediaCard';
 import MediaTypeFilter from '../components/MediaTypeFilter';
@@ -68,11 +68,11 @@ async function loadHome(signal: AbortSignal, type: MediaQueryType): Promise<Home
         .filter((genre): genre is MediaGenre => Boolean(genre))
     : genreGroups.flatMap(group => group.items);
   return {
-    trending: value(0, { items: [] }).items,
-    popular: value(1, { items: [] }).items,
-    topRated: value(2, { items: [] }).items,
-    upcoming: value(3, { items: [] }).items,
-    nowPlaying: value(4, { items: [] }).items,
+    trending: uniqueMediaSummaries(value(0, { items: [] }).items),
+    popular: uniqueMediaSummaries(value(1, { items: [] }).items),
+    topRated: uniqueMediaSummaries(value(2, { items: [] }).items),
+    upcoming: uniqueMediaSummaries(value(3, { items: [] }).items),
+    nowPlaying: uniqueMediaSummaries(value(4, { items: [] }).items),
     genres,
     failedSections,
   };
@@ -105,7 +105,7 @@ function GenreRow({ genre }: { genre: MediaGenre }) {
       genres: genre.externalId,
     });
     apiGet<MediaPage>('/media/discover?' + query.toString(), controller.signal)
-      .then(page => { if (!controller.signal.aborted) setItems(page.items); })
+      .then(page => { if (!controller.signal.aborted) setItems(uniqueMediaSummaries(page.items)); })
       .catch(() => { if (!controller.signal.aborted) setItems([]); });
     return () => controller.abort();
   }, [visible, genre.externalId, genre.mediaType]);
@@ -236,6 +236,7 @@ function HomeContent() {
   const nowPlayingLabel = type === 'tv' ? 'Currently Airing' : type === 'movie' ? 'New Releases' : 'New Releases & Airing';
   const browseHref = (category: string) => '/movies/browse/' + category + (type === 'all' ? '' : '?type=' + type);
   const topTenLabel = type === 'tv' ? 'Top 10 TV Shows This Week' : type === 'movie' ? 'Top 10 Movies This Week' : 'Top 10 This Week';
+  const topTenItems = uniqueMediaSummaries(data.trending.filter(media => isMediaReleased(media))).slice(0, 10);
 
   return (
     <div className="nf nf-bleed nf-home">
@@ -261,7 +262,7 @@ function HomeContent() {
         {loading && [topTenLabel, 'Popular ' + typeLabel, 'Top Rated ' + typeLabel].map(label => <RowSkeleton key={label} title={label} />)}
         {!loading && (
           <>
-            <MediaRail title={topTenLabel} items={data.trending.slice(0, 10)} to={browseHref("trending")} topTen />
+            <MediaRail title={topTenLabel} items={topTenItems} to={browseHref("trending")} topTen />
             <MediaRail title={'Popular ' + typeLabel} items={data.popular} to={browseHref('popular')} />
             <MediaRail title={'Trending ' + typeLabel} items={data.trending.slice(10)} to={browseHref('trending')} />
             <MediaRail title={'Top Rated ' + typeLabel} items={data.topRated} to={browseHref('top-rated')} />
