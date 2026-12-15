@@ -20,6 +20,20 @@ The Netflx Web reference contains useful product behavior for:
 
 The reference repository is built on a different stack and its profile PIN implementation is not safe to copy. Kairo already has its own catalogue, playback, account, persistence, and deployment architecture. Keep those boundaries and port only the missing product behavior.
 
+### Scope clarification — Netflix Web parity applies to the entire Movies experience
+
+The target is not to preserve Kairo's current Movies pages, in-section navigation or route taxonomy. Those are explicitly in scope for redesign. The implementation should reproduce the useful Netflix Web Movies product structure and user flows while retaining Kairo's own platform shell, grayscale/Noir visual identity, React/Vite/React Router + Hono Worker + D1 architecture, CineSrc playback boundary, account system and separate Anime application.
+
+This means:
+- Rework the Movies home, Movies catalogue, TV Shows catalogue, New & Popular and My List pages to match the source information architecture and interaction patterns.
+- Replace the current Movies-only rail destinations and labels with the source's Movies-section destinations: Home, TV Shows, Movies, New & Popular and My List. Keep Kairo's outer platform rail/topbar/mobile shell and the existing Movies/Anime section switcher itself unchanged.
+- Adopt the source route names as the canonical Movies-section paths where they fit Kairo: `/`, `/tv-shows`, `/movies`, `/new-and-popular`, `/my-list`, `/profiles`, `/profiles/add`, `/profiles/:profileId`, `/account`, `/account/reset-pin/:profileId`, `/account/users/:userId` and `/help-center`.
+- Use the source's show-detail modal pattern for card selection, adapted to Kairo components and URL/history state. Keep direct URLs for individual show, season, episode and playback pages where required by the Kairo product brief; these are deep-link routes, not competing top-level navigation destinations.
+- Move the current `/movies/library` destination to canonical `/my-list`. Provide a temporary redirect or alias during rollout so existing bookmarks and links do not break.
+- Keep Kairo branding and grayscale/Noir styling. Do not import Netflix logos, red styling, Next.js components or the source's navigation implementation.
+
+The existing Kairo Movies routes/pages are a starting codebase to reuse selectively, not a design or route contract that must remain unchanged. Phase 2 protects the *platform shell*; it does not freeze the Movies product surface.
+
 The best existing implementation candidate for the Movies/TV work is feature/phase-6-unified-media-library: its commit history contains the Phase 2 catalogue, Phase 3 seasons/episodes, Phase 4 episode playback/progress, Phase 5 TV My List, and Phase 6 combined library work. It is still not part of the current main ancestry and must be reviewed file-by-file before reintroduction.
 
 **Phase 1 status:** Static audit and implementation map complete. Product/security decisions and implementation approval remain pending. No code implementation is authorised by this document.
@@ -75,7 +89,7 @@ That branch changes the platform surface beyond the Movies/Anime boundary specif
 | Area | Current Kairo implementation | Rule for this migration |
 |---|---|---|
 | Root shell and routes | React 19, Vite, React Router in src/App.tsx | Preserve the existing application and route ownership. |
-| Navigation | Kairo navigation rail, top bar, mobile nav and Movies/Anime section switcher in src/App.tsx and src/styles-menu.css | Do not replace, redesign or expand the section switcher as part of the Movies/TV work. |
+| Platform shell and section switcher | Kairo navigation rail, top bar, mobile nav and Movies/Anime switcher in src/App.tsx and src/styles-menu.css | Preserve the shell layout and existing Movies/Anime switcher exactly. The Movies-section destinations, labels, pages and route paths are in scope to change to Netflix Web parity. |
 | Anime | Separate app under apps/anime/ with its own src, Worker and wrangler configuration; root Worker has an ANIME_SERVICE binding | Keep Anime in its separate application and Worker. Do not move Anime data or routes into the Movies domain. |
 | Movies styling | src/styles-netflix.css, selectors scoped under .nf | Keep Movies styles scoped to .nf. Do not add global selectors or alter Anime styles. |
 | API | Hono routes in the root Cloudflare Worker | Add Movie/TV endpoints to Kairo's existing Worker boundary. |
@@ -104,21 +118,44 @@ The source is the public UnpainLlama/netflx-web repository, a Next.js/T3 Netflix
 | Actual title playback | No equivalent movie/episode streaming implementation was found; ReactPlayer is used for YouTube trailer preview | Retain Kairo CineSrc for actual Movie and TV playback. |
 | Subscriptions | Stripe plans, billing and webhook routes | Excluded unless separately approved. |
 
+### Netflix Web route and page target
+
+The source's `siteConfig.mainNav` defines the Movies product navigation as Home, TV Shows, Movies, New & Popular and My List. The authenticated profile dropdown includes Manage Profiles, Exit Profile, Account and Help Center. Its route/page inventory is:
+
+| Netflix Web path | Kairo canonical target | Kairo treatment |
+|---|---|---|
+| `/` | `/` | Movies home remains the Kairo default entry when Movies is selected; redesign its content and interactions to match the source home experience. |
+| `/tv-shows` | `/tv-shows` | Dedicated TV Shows browse page with genre/category rails. |
+| `/movies` | `/movies` | Dedicated Movies browse page with genre/category rails. It must no longer redirect to `/`. |
+| `/new-and-popular` | `/new-and-popular` | Combined new and popular Movies/TV rows. |
+| `/my-list` | `/my-list` | Unified saved Movies and TV library; signed-in/profile-gated behavior follows the approved Kairo account/profile design. |
+| `/profiles` | `/profiles` | Household viewing-profile selection/management entry. |
+| `/profiles/add` | `/profiles/add` | Add a viewing profile. |
+| `/profiles/:profileId` | `/profiles/:profileId` | Edit a viewing profile. |
+| `/account` | `/account` | Kairo account management, distinct from the active viewing profile. |
+| `/account/reset-pin/:profileId` | `/account/reset-pin/:profileId` | Secure profile PIN reset flow, subject to Phase 8 security design. |
+| `/account/users/:userId` | `/account/users/:userId` | Include only if the Kairo account/product permissions require this source account-management surface. |
+| `/help-center` | `/help-center` | Kairo-native help page or redirect to the existing Kairo help/about information. |
+
+The source opens title details in a modal rather than defining a separate top-level details destination. Kairo should adopt that interaction for normal catalogue-card selection. Keep direct show/season/episode/playback URLs as deep links because the Kairo brief explicitly requires individual TV URLs and episode playback navigation. Keep existing deep links working during route transition; in particular, redirect `/movies/library` to `/my-list` and retain current Movie/TV detail and watch URLs as compatibility/deep-link routes.
+
+Stripe plans and billing routes are excluded. The source's account/profile paths are reference behavior; every endpoint and profile action must be implemented through Kairo auth, Worker and D1 ownership rules.
+
 ### Source feature inventory and Kairo gap
 
 | Source surface / behavior | Current Kairo main | Finding |
 |---|---|---|
-| Home hero and content rails | Movie billboard and Movie rails | Movie behavior exists. |
-| Movies browse and search | Movie discovery, genres, filters, pagination and search | Movie behavior exists. |
-| TV shows browse/search | No TV catalogue in main | Missing from main; candidate implementation exists on feature branches. |
+| Home hero and content rails | Movie billboard and Movie rails | Data and basic rails exist; redesign the page structure, category ordering, card/modal interactions and content density to the Netflix Web home pattern. |
+| Movies browse and search | Movie discovery, genres, filters, pagination and search | Provider/search foundations exist; build the dedicated Netflix Web-style `/movies` page and integrate search into the new Movies navigation/header experience. |
+| TV shows browse/search | No TV catalogue in main | Missing from main; implement a dedicated Netflix Web-style `/tv-shows` page using the recovered TV catalogue. |
 | TV show details | No TV route in main | Missing from main; candidate implementation exists. |
 | Seasons and episodes | No season/episode route or TV metadata adapter in main | Missing from main; candidate implementation exists. |
-| Movie title details | Movie detail page and URL-addressable title modal | Existing Kairo behavior should be retained. |
+| Movie title details | Movie detail page and URL-addressable title modal | Rework normal card selection to match the Netflix Web modal flow; preserve direct URL/deep-link support through Kairo routing. |
 | Movie playback | CineSrc Movie player | Existing Kairo capability; preserve. |
 | TV episode playback | No TV player route in main | Missing from main; candidate implementation uses CineSrc. |
 | Movie watch progress | Browser/account progress implementation and migration 0014 | Existing Kairo capability; preserve. |
 | TV episode progress | No TV progress module or migration in main | Missing from main; candidate implementation exists. |
-| Movie library / My List | Existing account-scoped library and UI | Existing Kairo capability; preserve. |
+| Movie library / My List | Existing account-scoped library and UI | Preserve the data/store capability but redesign the page and move the canonical destination to `/my-list`; old `/movies/library` becomes a compatibility redirect. |
 | TV show My List | No TV library endpoint or table in main | Missing from main; candidate implementation exists. |
 | Combined Movies/TV library | No TV items to combine in main | Missing from main; candidate implementation exists. |
 | Multiple household viewing profiles | No separate viewing-profile model or selector in main | Genuine source-only product gap. |
@@ -164,7 +201,7 @@ These candidate migration files are not present on main. Before any migration is
 **Complete in this branch.** Record current main, source repository, branch state, source-only gaps and the implementation map. No product code or database changes.
 
 ### Phase 2 — Protect the Kairo shell
-Freeze the root shell, navigation rail, mobile navigation, Movies/Anime switcher, Anime application/Worker boundary and .nf stylesheet ownership. Add regression checks before merging feature code. Use current main as the boundary baseline. Do not take the broader shell changes from phase-1/netflx-web-audit.
+Freeze the root shell layout, rail/topbar/mobile shell structure, existing Movies/Anime section switcher, Anime application/Worker boundary and .nf stylesheet ownership. Add regression checks before merging feature code. Use current main as the boundary baseline. The Movies-specific nav destinations, page layouts, catalogue screens, modal interactions and canonical paths are intentionally allowed to change to Netflix Web parity; only the outer Kairo shell and the Movies/Anime switcher behavior are protected. Do not take the broader shell changes from phase-1/netflx-web-audit.
 
 ### Phase 3 — Unified Movies and TV catalogue
 **Candidate:** feature/phase-2-unified-movies-tv-catalogue and the cumulative feature/phase-6-unified-media-library branch.
@@ -228,7 +265,7 @@ Review:
 - TV library endpoints in worker/index.ts;
 - the mixed-media identity/order helpers and tests.
 
-Keep TV library rows separate from Movie library rows, but render both in the existing /movies/library page. Retain All, Continue Watching, My List, Watched and Liked filters and keep playback progress independent from library membership. Preserve guest/account isolation and account authorization.
+Keep TV library rows separate from Movie library rows, but render both in the Netflix Web-style unified `/my-list` page. Retain All, Continue Watching, My List, Watched and Liked filters and keep playback progress independent from library membership. Preserve guest/account isolation and account authorization. Redirect the previous `/movies/library` path during migration.
 
 ### Phase 8 — Multiple viewing profiles
 **Source reference:** Netflx Web profile management, profile icons and per-profile lists. No Kairo implementation candidate was found.
@@ -247,7 +284,7 @@ Run typecheck, unit tests and production builds on the reconciled branch. Test M
 
 | Phase | Principal Kairo files / areas expected to change |
 |---|---|
-| 2 | src/App.tsx, src/styles.css, src/styles-menu.css, src/styles-netflix.css, apps/anime/ boundary, Worker service-binding configuration; add shell regression tests where practical. |
+| 2 | src/App.tsx, src/styles.css, src/styles-menu.css, src/styles-netflix.css, Movies-specific nav configuration/components, apps/anime/ boundary and Worker service-binding configuration; add shell/switcher regression tests where practical. Movies page/routes/nav content may change, but outer shell geometry and switcher behavior stay fixed. |
 | 3 | src/lib/media.ts; src/components/MediaCard.tsx and MediaTypeFilter.tsx; MoviesHomePage, MoviesBrowsePage, MoviesSearchPage; worker/media/types.ts, providers/tmdb.ts, service.ts, worker/index.ts; provider/service tests; scoped styles. |
 | 4 | MoviesTvDetailPage, MoviesTvSeasonPage, MoviesTvEpisodePage; src/App.tsx nested TV routes; worker/media types/provider/service and worker/index.ts season/episode endpoints; route/provider tests. |
 | 5 | CineSrcEmbedPlayer.tsx, MovieEmbedPlayer.tsx, MoviesTvWatchPage.tsx, moviePlayback helpers/tests; playback route integration. |
@@ -277,4 +314,4 @@ Not performed:
 - No Worker deployment, secret inspection or environment change.
 - GitHub combined commit status returned no status entries for the audited main commit or the inspected Phase 6 head; no pull-request-event workflow runs were returned for that Phase 6 head. This does not establish that tests fail; it means a green run was not independently verified in this audit.
 
-**Exit decision:** Static audit and dependency/file map are complete. Phase 2 may begin after review of this baseline. The Phase 2–6 candidate code should be recovered from the existing branches through file-by-file review and tested against current main; it is not currently part of the active main baseline. Phase 8 PIN/profile security and the optional Phase 9 trailer scope remain design decisions.
+**Exit decision:** Static audit and dependency/file map are complete. Phase 2 may begin after review of this baseline. The Phase 2–6 candidate code should be recovered from the existing branches through file-by-file review and tested against current main; it is not currently part of the active main baseline. The entire Movies product surface—pages, in-section navigation and canonical route paths—is in scope for Netflix Web parity. The outer Kairo shell and existing Movies/Anime switcher are not. Phase 8 PIN/profile security and the optional Phase 9 trailer scope remain design decisions.
