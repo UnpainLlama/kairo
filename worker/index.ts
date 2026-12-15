@@ -150,6 +150,10 @@ app.get('/api/v1/platform/sections', async (c) => {
   const moviesProviderConfigured = moviesProviderIsEnabled && Boolean(c.env.TMDB_ACCESS_TOKEN?.trim());
   const moviesCatalogueStatus = !moviesProviderIsEnabled ? 'disabled' : moviesProviderConfigured ? 'enabled' : 'unavailable';
 
+  const youtubeEnabled = c.env.YOUTUBE_ENABLED === 'true';
+  const youtubeConfigured = Boolean(c.env.YOUTUBE_DATA_API_KEY?.trim());
+  const youtubeStatus = !youtubeEnabled ? 'disabled' : youtubeConfigured ? 'enabled' : 'unavailable';
+
   const animeEnabled = c.env.ANIME_SECTION_ENABLED !== 'false';
   let animeAvailable = false;
   if (animeEnabled && c.env.ANIME_SERVICE) {
@@ -180,6 +184,12 @@ app.get('/api/v1/platform/sections', async (c) => {
         label: 'Anime',
         enabled: animeEnabled,
         status: !animeEnabled ? 'disabled' : animeAvailable ? 'enabled' : 'unavailable',
+      },
+      {
+        id: 'youtube',
+        label: 'YouTube',
+        enabled: youtubeEnabled,
+        status: youtubeStatus,
       },
     ],
   });
