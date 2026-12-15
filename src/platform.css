@@ -48,3 +48,5 @@ a.kc-center-card:hover{border-color:rgba(255,255,255,.36);transform:translateY(-
 .kc-topbar-home:focus-visible,.kc-center-card:focus-visible,.kc-center-footer a:focus-visible,.kc-settings-tabs button:focus-visible{outline:2px solid #fff;outline-offset:4px}
 @media(max-width:640px){.kc-center-grid{grid-template-columns:1fr}.kc-center-card{min-height:235px}.kc-center-section-heading{align-items:flex-start;flex-direction:column}.kc-center-footer{align-items:flex-start;flex-direction:column}.kc-settings-section-row{gap:.6rem;flex-wrap:wrap}.kc-settings-state{margin-left:auto}.kc-settings-section-copy{flex-basis:calc(100% - 60px)}}
 @media(prefers-reduced-motion:reduce){.kc-center-card{transition:none}}
+
+.kc-orb-option.is-disabled{opacity:.45;cursor:not-allowed}
