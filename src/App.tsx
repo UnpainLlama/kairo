@@ -73,7 +73,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useKairoAccount();
   const currentUser = account.status === 'signed-in' ? { displayName: account.displayName ?? 'Account', email: account.email } : null;
-  const [animeAvailable, setAnimeAvailable] = useState<boolean | null>(null);
+  const [animeAvailable, setAnimeAvailable] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export default function App() {
         if (!controller.signal.aborted) setAnimeAvailable(Boolean(anime?.enabled && anime.status === 'enabled'));
       })
       .catch((error: unknown) => {
-        if (!isAbort(error) && !controller.signal.aborted) setAnimeAvailable(null);
+        if (!isAbort(error) && !controller.signal.aborted) setAnimeAvailable(true);
       });
     return () => controller.abort();
   }, []);
