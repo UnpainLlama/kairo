@@ -55,14 +55,7 @@ export function TvMyListProvider({ children }: { children: ReactNode }) {
     };
     const onChange = () => {
       if (!active) return;
-      const local = fromLocal();
-      setSaved(previous => {
-        const next = new Map(previous);
-        local.forEach((entry, id) => {
-          if (entry.status !== null || entry.isFavorite) next.set(id, entry);
-        });
-        return next;
-      });
+      setSaved(fromLocal());
     };
     window.addEventListener(TV_SHOW_LIBRARY_CHANGE, onChange);
 
