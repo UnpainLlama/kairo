@@ -301,3 +301,27 @@
   .nf-tv-episode-overview{font-size:.8rem}
   .nf-tv-episode-navigation .nf-btn{font-size:.88rem;padding:.5em .8em}
 }
+
+
+/* TV episode Continue Watching cards */
+.nf-tv-progress-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.8rem}
+.nf-tv-progress-card{position:relative;min-width:0;overflow:hidden;border-radius:4px;background:#242424}
+.nf-tv-progress-card:hover{background:#303030}
+.nf-tv-progress-link{display:flex;min-width:0;gap:.8rem;padding:.65rem;color:#fff}
+.nf-tv-progress-art{position:relative;display:grid;place-items:center;flex:0 0 8.25rem;aspect-ratio:16/9;overflow:hidden;border-radius:3px;background:#333;color:#aaa;font-size:.75rem;text-align:center}
+.nf-tv-progress-art img{width:100%;height:100%;object-fit:cover}
+.nf-tv-progress-bar{position:absolute;right:0;bottom:0;left:0;height:3px;background:rgba(255,255,255,.35)}
+.nf-tv-progress-bar i{display:block;height:100%;background:#e50914}
+.nf-tv-progress-copy{display:flex;min-width:0;flex:1;flex-direction:column;justify-content:center;gap:.3rem;padding-right:1.5rem}
+.nf-tv-progress-copy small{overflow:hidden;color:#aaa;font-size:.72rem;text-overflow:ellipsis;white-space:nowrap}
+.nf-tv-progress-copy b{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:.88rem;line-height:1.3}
+.nf-tv-progress-copy span{color:#aaa;font-size:.72rem}
+.nf-tv-progress-remove{position:absolute;top:.45rem;right:.45rem;display:grid;place-items:center;width:1.65rem;height:1.65rem;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;opacity:0}
+.nf-tv-progress-card:hover .nf-tv-progress-remove,.nf-tv-progress-remove:focus-visible{opacity:1}
+.nf-tv-progress-remove:disabled{cursor:wait;opacity:.5}
+.nf-tv-progress-remove:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:600px){
+  .nf-tv-progress-grid{grid-template-columns:1fr}
+  .nf-tv-progress-remove{opacity:1}
+  .nf-tv-progress-art{flex-basis:7.25rem}
+}
