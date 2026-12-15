@@ -71,7 +71,9 @@ export default function KairoCenterPage() {
           {cards.map(({ id, Icon, href }) => {
             const section = sectionFor(id);
             const status = section?.status ?? 'unavailable';
-            const enabled = section?.enabled ?? true;
+            const available = section
+              ? section.enabled && section.status === 'enabled'
+              : loadState !== 'ready';
             const copy = SECTION_COPY[id];
             const catalogueUnavailable = id === 'movies' && section?.catalogueStatus !== undefined && section.catalogueStatus !== 'enabled';
             const content = (
@@ -83,10 +85,10 @@ export default function KairoCenterPage() {
                 <h3>{id === 'movies' ? 'Movies' : 'Anime'}</h3>
                 <p>{copy.description}</p>
                 {catalogueUnavailable && <p className="kc-center-card-note">The Movies catalogue provider is not currently enabled. The section remains available.</p>}
-                <span className="kc-center-card-action">{enabled ? copy.action : 'Section disabled'} <ArrowUpRight size={17} /></span>
+                <span className="kc-center-card-action">{available ? copy.action : status === 'disabled' ? 'Section disabled' : 'Temporarily unavailable'} <ArrowUpRight size={17} /></span>
               </>
             );
-            return enabled ? (
+            return available ? (
               id === 'movies'
                 ? <Link className="kc-center-card" key={id} to={href}>{content}</Link>
                 : <a className="kc-center-card" key={id} href={href}>{content}</a>
