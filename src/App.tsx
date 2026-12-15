@@ -19,6 +19,8 @@ import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
 import { AboutPage, AccountPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
+import { apiGet, isAbort } from './lib/api';
+import type { PlatformSectionsResponse } from './lib/platformSections';
 import KairoCenterPage from './pages/KairoCenterPage';
 import PlatformSettingsPage from './pages/PlatformSettingsPage';
 
@@ -71,7 +73,21 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useKairoAccount();
   const currentUser = account.status === 'signed-in' ? { displayName: account.displayName ?? 'Account', email: account.email } : null;
+  const [animeAvailable, setAnimeAvailable] = useState<boolean | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiGet<PlatformSectionsResponse>('/platform/sections', controller.signal)
+      .then((response) => {
+        const anime = response.sections.find((section) => section.id === 'anime');
+        if (!controller.signal.aborted) setAnimeAvailable(Boolean(anime?.enabled && anime.status === 'enabled'));
+      })
+      .catch((error: unknown) => {
+        if (!isAbort(error) && !controller.signal.aborted) setAnimeAvailable(null);
+      });
+    return () => controller.abort();
+  }, []);
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
@@ -100,14 +116,15 @@ export default function App() {
         return;
       }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-      const focusedIndex = orbLinksRef.current.indexOf(document.activeElement as HTMLAnchorElement);
-      const count = orbLinksRef.current.length;
+      const links = orbLinksRef.current.filter((link): link is HTMLAnchorElement => link !== null);
+      const focusedIndex = links.indexOf(document.activeElement as HTMLAnchorElement);
+      const count = links.length;
       if (!count) return;
       event.preventDefault();
       const nextIndex = focusedIndex < 0
         ? (event.key === 'ArrowDown' ? 0 : count - 1)
         : (focusedIndex + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
-      orbLinksRef.current[nextIndex]?.focus();
+      links[nextIndex]?.focus();
     };
     document.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
@@ -186,17 +203,26 @@ export default function App() {
                   <span className="kc-orb-copy"><b>Movies</b><small>Films and television</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                 </Link>
-                <a
-                  ref={(element) => { orbLinksRef.current[2] = element; }}
-                  href="/anime"
-                  className="kc-orb-option"
-                  onClick={closeMenu}
-                >
-                  <span className="kc-orb-number">02</span>
-                  <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-                  <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
-                  <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
-                </a>
+                {animeAvailable === false ? (
+                  <span className="kc-orb-option is-disabled" aria-disabled="true" title="Anime is temporarily unavailable">
+                    <span className="kc-orb-number">02</span>
+                    <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                    <span className="kc-orb-copy"><b>Anime</b><small>Temporarily unavailable</small></span>
+                    <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <a
+                    ref={(element) => { orbLinksRef.current[2] = element; }}
+                    href="/anime"
+                    className="kc-orb-option"
+                    onClick={closeMenu}
+                  >
+                    <span className="kc-orb-number">02</span>
+                    <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                    <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
+                    <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
+                  </a>
+                )}
               </div>
               <div className="kc-orb-footer">
                 <Link to={currentUser ? '/profile' : '/login'} onClick={closeMenu}>
