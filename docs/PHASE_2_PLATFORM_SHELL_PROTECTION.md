@@ -17,8 +17,10 @@ This phase establishes preservation rules and regression checks. It does not red
 |---|---|---|
 | Root React entry and providers | `src/main.tsx` | Preserve `AccountProvider`, `BrowserRouter`, and global stylesheet loading |
 | Root app shell and route ownership | `src/App.tsx` | Do not replace the root app or nest a second router/application shell inside Movies |
-| Section switcher trigger and panel | `src/App.tsx` | Preserve the existing `kc-menu-wrap`, `kc-menu-trigger`, `kc-orb-panel` and its route links |
-| Switcher visuals and responsive behavior | `src/styles-menu.css` | Treat as protected; do not restyle or replace during the Netflix Web port |
+| Root-app section switcher trigger and panel | `src/App.tsx` | Preserve the existing `kc-menu-wrap`, `kc-menu-trigger`, `kc-orb-panel` and its route links |
+| Root-app switcher visuals and responsive behavior | `src/styles-menu.css` | Treat as protected; do not restyle or replace during the Netflix Web port |
+| Anime-app section switcher and AppHeader | `apps/anime/src/App.tsx` | Preserve the Anime app's own `SectionSwitcher`, `AppHeader` placement and its links back to Kairo Center and Movies |
+| Anime-app switcher styling | `apps/anime/src/miruro-overrides.css` | Preserve the current `.kc-menu-*` and `.kc-orb-*` rules; do not replace the Anime stylesheet or copy root CSS over it |
 | Global tokens, fixed rail, topbar and mobile shell | `src/styles.css`, `src/platform.css` | Do not allow Movies styles to rewrite global shell behavior |
 | Section availability detection | `src/App.tsx` and `GET /api/v1/platform/sections` | Keep section availability separate from Movies catalogue availability |
 | Anime UI/API routing | `worker/index.ts` and `ANIME_SERVICE` | Keep forwarding to the dedicated Anime Worker |
@@ -26,16 +28,16 @@ This phase establishes preservation rules and regression checks. It does not red
 
 ## 2. Section-switcher contract
 
-The current switcher is a platform-level control in the root topbar. Preserve its existing appearance, labels, interaction and destination behavior.
+Kairo has two coordinated switcher instances because Anime is a separately deployed application. The root app has its switcher in the Kairo topbar; the Anime app has its own `SectionSwitcher()` mounted by `AppHeader()`. Both are part of the existing cross-section menu experience and must be preserved. They intentionally use separate app/router contexts and separate CSS ownership. Do not consolidate them into one imported component as part of the Movies feature port.
 
 | Entry | Destination | Required behavior |
 |---|---|---|
 | Kairo Center | `/` | Return to the Kairo Center |
 | Movies | `/movies` | Open the Kairo Movies/TV workspace |
 | Anime | `/anime` | Open the separately deployed Anime application when available; otherwise retain the current unavailable state |
-| YouTube | `/youtube` | Open YouTube when enabled; otherwise retain the current unavailable state |
+| YouTube | `/youtube` | Root-app switcher entry: open YouTube when enabled; otherwise retain the current unavailable state. The Anime-app switcher currently does not include YouTube; leave its current three-entry menu unchanged in Phase 2 |
 
-The Anime entry is rendered as a normal same-origin anchor to `/anime`, because it is served by the independent Anime Worker. Movies and Kairo Center use the existing React Router links.
+The root-app switcher renders Anime as a same-origin anchor to `/anime`, because it is served by the independent Anime Worker; Movies and Kairo Center use React Router links. The Anime app is built with `BrowserRouter basename="/anime"` and uses full same-origin anchors back to `/` and `/movies`, plus an active `/anime` item. Preserve those cross-app navigation semantics; do not convert the links to routes that stay inside the Anime basename.
 
 The current switcher also includes:
 - An accessible trigger label and `aria-expanded` state.
@@ -102,7 +104,8 @@ Kairo's existing design direction remains the reference. This migration must reu
 | Stylesheet | Ownership | Rule |
 |---|---|---|
 | `src/styles.css` | Global Kairo shell and shared components | Protected global layout/tokens; edit only for a demonstrated platform-wide need |
-| `src/styles-menu.css` | Section switcher | Protected; no changes during feature port |
+| `src/styles-menu.css` | Root-app section switcher | Protected; no changes during feature port |
+| `apps/anime/src/miruro-overrides.css` | Anime-app switcher and Anime presentation overrides | Preserve its existing `.kc-menu-*` / `.kc-orb-*` section; do not replace or globally import this stylesheet into the root app |
 | `src/platform.css` | Shared platform presentation | Keep section-neutral |
 | `src/styles-netflix.css` | Movies/TV Noir surfaces | Keep Movies selectors scoped under `.nf` |
 
@@ -133,13 +136,16 @@ A future strict-grayscale pass may neutralize the existing red progress fills in
 Run these checks after any later phase that touches app shell, root routes, navigation or styles. These are acceptance checks; they were not browser-executed during this static protection phase.
 
 ### Section switcher
-- [ ] The switcher remains visible in the topbar on Movies pages and on non-Center sections.
+- [ ] The root-app switcher remains visible in the root topbar on Movies pages and other root-app sections.
+- [ ] The Anime-app switcher remains visible in its existing Anime header on `/anime` and Anime deep links.
 - [ ] Kairo Center entry navigates to `/`.
 - [ ] Movies entry navigates to `/movies`.
 - [ ] Anime entry opens `/anime` when its service is available.
 - [ ] Anime remains visibly unavailable when the section is disabled or its service is unhealthy.
 - [ ] YouTube availability behavior remains unchanged.
-- [ ] The menu still opens/closes by pointer and keyboard, dismisses on outside click/Escape, and restores focus correctly.
+- [ ] The root-app menu still opens/closes by pointer and keyboard, dismisses on outside click/Escape, and restores focus/focus-cycling correctly.
+- [ ] The Anime-app menu still opens/closes, dismisses on outside pointer/Escape, restores focus to its trigger on Escape, and marks Anime active.
+- [ ] From the Anime app, the menu's Kairo Center and Movies links navigate to `/` and `/movies` on the same Kairo origin.
 - [ ] Account, Settings and Sign out actions remain available in the menu footer as currently configured.
 
 ### Route preservation
@@ -163,8 +169,8 @@ Run these checks after any later phase that touches app shell, root routes, navi
 
 ## 8. Phase 2 completion record
 
-Phase 2 is a shell protection/documentation phase. The code inspection verified that the current switcher, root route ownership, Anime service forwarding and Movies CSS isolation already exist.
+Phase 2 is a shell protection/documentation phase. The code inspection verified that both existing switcher instances (root Kairo app and Anime app), root route ownership, Anime service forwarding and Movies CSS isolation already exist.
 
-**No runtime code was changed in this phase.** No route, menu item, style, Worker binding, secret, environment flag, D1 schema or Anime application was modified.
+**No runtime code was changed in this phase.** No route, menu item, style, Worker binding, secret, environment flag, D1 schema or Anime application was modified. This includes both `src/App.tsx` / `src/styles-menu.css` and `apps/anime/src/App.tsx` / `apps/anime/src/miruro-overrides.css`.
 
 The contract above is the acceptance baseline for later implementation phases. The regression checklist has not yet been executed in a browser or build environment; it must be run when later changes are made and before release.
