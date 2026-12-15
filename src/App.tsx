@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  Bookmark, ChevronRight, Clapperboard, Compass, Flame,
-  LogIn, LogOut, Search, Settings, Tv, UserRound,
+  Bookmark, ChevronRight, Clapperboard, Compass, Flame, History,
+  LogIn, LogOut, Search, Settings, Tv, UserRound, Users, Youtube,
   type LucideIcon,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
@@ -23,8 +23,22 @@ import { apiGet, isAbort } from './lib/api';
 import type { PlatformSectionsResponse } from './lib/platformSections';
 import KairoCenterPage from './pages/KairoCenterPage';
 import PlatformSettingsPage from './pages/PlatformSettingsPage';
+import YouTubeFeedPage from './pages/YouTubeFeedPage';
+import YouTubeSearchPage from './pages/YouTubeSearchPage';
+import YouTubeChannelsPage from './pages/YouTubeChannelsPage';
+import YouTubeRecommendationsPage from './pages/YouTubeRecommendationsPage';
+import YouTubeWatchPage from './pages/YouTubeWatchPage';
+import { YouTubeHistoryPage, YouTubeWatchLaterPage } from './pages/YouTubeLibraryPages';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
+
+const youtubeNavItems: NavItem[] = [
+  { to: '/youtube', label: 'Home', icon: Youtube, end: true },
+  { to: '/youtube/search', label: 'Search', icon: Search },
+  { to: '/youtube/channels', label: 'Creators', icon: Users },
+  { to: '/youtube/watch-later', label: 'Watch Later', icon: Bookmark },
+  { to: '/youtube/history', label: 'History', icon: History },
+];
 
 const moviesNavItems: NavItem[] = [
   { to: '/movies', label: 'Home', icon: Clapperboard, end: true },
@@ -55,6 +69,23 @@ function LegacyAnimeBrowseRedirect() {
   return <AnimeAppRedirect to={`/anime/browse/${encodeURIComponent(category)}`} />;
 }
 
+function YouTubeSectionGate({ available, children }: { available: boolean | null; children: ReactNode }) {
+  if (available === null) {
+    return <section className="yt-page yt-empty" role="status"><h1>Checking YouTube availability…</h1><p>Checking the section configuration.</p></section>;
+  }
+  if (!available) {
+    return (
+      <section className="yt-page yt-empty">
+        <Youtube size={30} aria-hidden="true" />
+        <h1>YouTube is not available</h1>
+        <p>This section is disabled or its server-side YouTube Data API key is not configured.</p>
+        <Link to="/" className="yt-button yt-button-primary">Return to Kairo Center</Link>
+      </section>
+    );
+  }
+  return <>{children}</>;
+}
+
 function LegacyAnimeWatchRedirect() {
   const { slug = '', episodeNumber = '1' } = useParams();
   return <AnimeAppRedirect to={`/anime/watch/${encodeURIComponent(slug)}/${encodeURIComponent(episodeNumber)}`} />;
@@ -64,16 +95,18 @@ export default function App() {
   const { pathname, search } = useLocation();
   const isCenterMode = pathname === '/';
   const isMoviesMode = pathname.startsWith('/movies');
+  const isYouTubeMode = pathname.startsWith('/youtube');
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
-  const activeNavItems = moviesNavItems;
+  const activeNavItems = isYouTubeMode ? youtubeNavItems : moviesNavItems;
   const activeMobileItems = [
-    ...moviesNavItems,
+    ...activeNavItems,
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useKairoAccount();
   const currentUser = account.status === 'signed-in' ? { displayName: account.displayName ?? 'Account', email: account.email } : null;
   const [animeAvailable, setAnimeAvailable] = useState(false);
+  const [youtubeAvailable, setYoutubeAvailable] = useState<boolean | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => {
@@ -81,10 +114,17 @@ export default function App() {
     apiGet<PlatformSectionsResponse>('/platform/sections', controller.signal)
       .then((response) => {
         const anime = response.sections.find((section) => section.id === 'anime');
-        if (!controller.signal.aborted) setAnimeAvailable(Boolean(anime?.enabled && anime.status === 'enabled'));
+        const youtube = response.sections.find((section) => section.id === 'youtube');
+        if (!controller.signal.aborted) {
+          setAnimeAvailable(Boolean(anime?.enabled && anime.status === 'enabled'));
+          setYoutubeAvailable(Boolean(youtube?.enabled && youtube.status === 'enabled'));
+        }
       })
       .catch((error: unknown) => {
-        if (!isAbort(error) && !controller.signal.aborted) setAnimeAvailable(true);
+        if (!isAbort(error) && !controller.signal.aborted) {
+          setAnimeAvailable(false);
+          setYoutubeAvailable(false);
+        }
       });
     return () => controller.abort();
   }, []);
@@ -153,7 +193,7 @@ export default function App() {
 
       <header className="kc-topbar">
         <div className="kc-topbar-inner">
-          {isMoviesMode ? <SearchBar mode="movies" /> : <Link className="kc-topbar-home" to="/">KAIRO</Link>}
+          {isMoviesMode ? <SearchBar mode="movies" /> : isYouTubeMode ? <SearchBar mode="youtube" /> : <Link className="kc-topbar-home" to="/">KAIRO</Link>}
           <div className={`kc-menu-wrap${menuOpen ? ' open' : ''}`} ref={menuRef}>
             <button
               ref={menuTriggerRef}
@@ -176,7 +216,7 @@ export default function App() {
             >
               <div className="kc-orb-heading">
                 <small>SWITCH YOUR SPACE</small>
-                <strong>One Kairo. Two worlds.</strong>
+                <strong>One Kairo. Three spaces.</strong>
               </div>
               <div className="kc-orb-options">
                 <Link
@@ -203,14 +243,7 @@ export default function App() {
                   <span className="kc-orb-copy"><b>Movies</b><small>Films and television</small></span>
                   <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                 </Link>
-                {animeAvailable === false ? (
-                  <span className="kc-orb-option is-disabled" aria-disabled="true" title="Anime is temporarily unavailable">
-                    <span className="kc-orb-number">02</span>
-                    <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-                    <span className="kc-orb-copy"><b>Anime</b><small>Temporarily unavailable</small></span>
-                    <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
-                  </span>
-                ) : (
+                {animeAvailable ? (
                   <a
                     ref={(element) => { orbLinksRef.current[2] = element; }}
                     href="/anime"
@@ -222,6 +255,33 @@ export default function App() {
                     <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
                     <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
                   </a>
+                ) : (
+                  <span className="kc-orb-option is-disabled" aria-disabled="true" title="Anime is not available in this environment">
+                    <span className="kc-orb-number">02</span>
+                    <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                    <span className="kc-orb-copy"><b>Anime</b><small>Temporarily unavailable</small></span>
+                    <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
+                  </span>
+                )}
+                {youtubeAvailable ? (
+                  <Link
+                    ref={(element) => { orbLinksRef.current[3] = element; }}
+                    to="/youtube"
+                    className="kc-orb-option"
+                    onClick={closeMenu}
+                  >
+                    <span className="kc-orb-number">03</span>
+                    <span className="kc-orb-icon"><Youtube size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                    <span className="kc-orb-copy"><b>YouTube</b><small>Videos and creators</small></span>
+                    <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <span className="kc-orb-option is-disabled" aria-disabled="true" title="YouTube is disabled or its API key is not configured">
+                    <span className="kc-orb-number">03</span>
+                    <span className="kc-orb-icon"><Youtube size={20} strokeWidth={1.8} aria-hidden="true" /></span>
+                    <span className="kc-orb-copy"><b>YouTube</b><small>{youtubeAvailable === null ? 'Checking availability…' : 'Temporarily unavailable'}</small></span>
+                    <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
+                  </span>
                 )}
               </div>
               <div className="kc-orb-footer">
@@ -249,8 +309,14 @@ export default function App() {
           <Route path="/verify-email" element={<AuthPage mode="register" />} />
           <Route path="/" element={<KairoCenterPage />} />
           <Route path="/movies" element={<MoviesHomePage />} />
-          <Route path="/youtube" element={<Navigate to="/" replace />} />
-          <Route path="/youtube/*" element={<Navigate to="/" replace />} />
+          <Route path="/youtube" element={<YouTubeSectionGate available={youtubeAvailable}><YouTubeFeedPage /></YouTubeSectionGate>} />
+          <Route path="/youtube/search" element={<YouTubeSectionGate available={youtubeAvailable}><YouTubeSearchPage /></YouTubeSectionGate>} />
+          <Route path="/youtube/channels" element={<YouTubeSectionGate available={youtubeAvailable}><YouTubeChannelsPage /></YouTubeSectionGate>} />
+          <Route path="/youtube/recommendations" element={<YouTubeSectionGate available={youtubeAvailable}><YouTubeRecommendationsPage /></YouTubeSectionGate>} />
+          <Route path="/youtube/watch/:videoId" element={<YouTubeSectionGate available={youtubeAvailable}><YouTubeWatchPage /></YouTubeSectionGate>} />
+          <Route path="/youtube/history" element={<YouTubeSectionGate available={youtubeAvailable}><YouTubeHistoryPage /></YouTubeSectionGate>} />
+          <Route path="/youtube/watch-later" element={<YouTubeSectionGate available={youtubeAvailable}><YouTubeWatchLaterPage /></YouTubeSectionGate>} />
+          <Route path="/youtube/*" element={<YouTubeSectionGate available={youtubeAvailable}><NotFoundPage /></YouTubeSectionGate>} />
           <Route path="/movies/search" element={<MoviesSearchPage />} />
           <Route path="/movies/library" element={<MoviesLibraryPage />} />
           <Route path="/movies/browse/:category" element={<MoviesBrowsePage />} />
