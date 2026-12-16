@@ -2,59 +2,64 @@
 
 ## Goal
 
-Add multiple viewing profiles to a single Kairo account. Account authentication remains account-wide; Movies and TV library state and playback progress become profile-scoped. Each profile can have its own display name, avatar and optional PIN. A profile PIN is a viewing-profile lock, not a replacement for account sign-in.
+Add multiple viewing profiles to one Kairo account. Account authentication remains account-wide; Movies and TV library state and playback progress are isolated by the active viewing profile. Profiles have independent names, avatars and optional PINs. A profile PIN is a viewing-profile lock, not a replacement for account sign-in.
 
 ## Boundaries
 
-- Keep `user_profiles` as the Kairo account/authentication identity. Viewing profiles live in the separate `user_viewing_profiles` table.
-- Keep Google/email identities, account settings, sessions, provider connections and YouTube account connections account-wide.
-- Scope Movies and TV My List, Favorites and movie/episode watch progress by the active viewing profile.
-- Preserve the existing default Movie/TV library and progress by migrating it into one default viewing profile per account.
+- `user_profiles` remains the Kairo account/authentication identity; viewing profiles live in `user_viewing_profiles`.
+- Google/email identities, account settings, provider connections and YouTube account connections remain account-wide.
+- Movies and TV My List, Favorites, Movie playback progress and TV episode progress are scoped by the active viewing profile.
 - Anime remains its separately deployed app and Worker. This phase does not move Anime tables or alter Anime profile/history behavior.
-- Do not accept a client-supplied account ID or profile ownership claim. The active profile comes from the authenticated server-side session; profile selection must verify that the target profile belongs to that session's account.
+- The active profile is derived from the authenticated server-side session. Client-supplied account IDs and profile ownership claims are not trusted.
 
 ## Profile rules
 
-- Up to five viewing profiles per account, including the default profile.
-- Profile names are 2–24 characters and unique within an account, case-insensitively.
-- Each profile has a validated avatar identifier and an optional numeric PIN (4–8 digits). Age-based content restrictions are not part of this phase.
-- The default profile cannot be deleted. A profile cannot be switched to without verifying its PIN when one is configured.
-- Profile deletion removes only that profile's Movies/TV saved state and progress. Account authentication and other profiles remain intact.
-- PIN attempts must be rate-limited server-side using hashed account/profile/IP bucket keys. Do not store raw PINs or raw IP addresses.
+- Up to five viewing profiles per account, including the default profile. The limit is enforced by one conditional INSERT so concurrent requests cannot exceed it.
+- Names are 2–24 characters and unique within an account, case-insensitively.
+- Avatars are validated against the supported profile avatar identifiers.
+- Optional numeric PINs contain 4–8 digits. Only a salted PBKDF2 verifier is stored; raw PINs are never written to D1.
+- A PIN-protected profile requires verification before the active session can switch into it.
+- The default profile cannot be deleted. Deleting another profile moves sessions using it to the default and cascades only that profile's Movies/TV data.
+- PIN failures are limited independently per profile and per IP, using hashed rate-limit bucket keys. Each bucket allows at most eight attempts per 15-minute window. No raw IP address is stored.
+- This phase does not add kids/age-rating restrictions; the UI does not present a kids mode.
 
 ## Data model and migration
 
-`migrations/0017_viewing_profiles.sql` is the initial schema slice:
+`migrations/0017_viewing_profiles.sql`:
 
-1. Create `user_viewing_profiles`, distinct from account-level `user_profiles`.
-2. Create a default viewing profile for every existing account, preserving a readable account display name (truncated to the profile-name limit).
-3. Bind existing sessions to their account's default viewing profile. A composite foreign key prevents a session from referencing another account's profile.
-4. Rebuild `user_movie_library_refs`, `user_movie_watch_progress` and `user_tv_episode_watch_progress` with a `profile_id` and a composite account/profile foreign key.
-5. Copy every existing saved Movie, TV and progress row to the corresponding default profile without changing the content identifiers or progress timestamps.
+1. Creates `user_viewing_profiles`, distinct from account-level `user_profiles`.
+2. Creates one default viewing profile for every existing account, using the account display name truncated to the 24-character limit.
+3. Rebuilds `sessions` with `active_profile_id` and a composite account/profile foreign key. Existing sessions are backfilled to their account's default profile.
+4. Rebuilds `user_movie_library_refs`, `user_movie_watch_progress` and `user_tv_episode_watch_progress` with `profile_id` and a composite account/profile foreign key.
+5. Copies existing saved Movies, TV and playback rows to each account's default viewing profile without changing provider IDs, content IDs or progress timestamps.
 
-The migration was validated against a local SQLite fixture with two accounts, overlapping Movie/TV TMDB identifiers, saved-library rows, playback rows and existing sessions. The fixture retained all rows, assigned them to the right default profile and passed `PRAGMA foreign_key_check`. Cross-account profile references were rejected by the composite foreign keys.
+The migration was validated against a local SQLite fixture with two accounts, overlapping Movie/TV TMDB IDs, sessions, library rows and playback records. All records were preserved under the correct default profile; `PRAGMA foreign_key_check` returned no violations; and a cross-account profile foreign-key reference was rejected.
 
-The migration is not applied to staging or production by this draft PR. It must not be applied until the complete API and UI implementation is reviewed and the final Phase 8 PR is ready.
+## Application implementation
 
-## PIN hashing
+- Session creation ensures new email/Google accounts have a default viewing profile before their first session is written.
+- Session resolution returns the active profile only when it is joined through that account's session.
+- Profile APIs support list, create, update, delete and select. Every mutating route validates the request origin and account/profile ownership.
+- All Movies/TV library and progress GET, write and delete SQL predicates include both the authenticated account ID and active profile ID.
+- Signed-in browser caches are isolated by account/profile. The default profile keeps the legacy account storage key so old local account cache data remains visible; non-default profiles use separate keys.
+- The Kairo header has a profile switcher with a PIN unlock step. The profile manager supports creation, editing, avatar changes, PIN setup/change/removal and deletion.
+- The default profile is protected from deletion. Removing a profile does not delete account authentication or another profile's data.
 
-`worker/auth/profile-pin.ts` stores only a salted PBKDF2-HMAC-SHA-256 verifier. The encoded format pins the version and iteration count; verification rejects malformed hashes and does not trust an iteration count read from D1. Comparison is constant-time. Raw PINs are never persisted.
+## PIN hashing and runtime constraint
 
-The iteration count matches Kairo's existing password verifier because the current Cloudflare Workers WebCrypto runtime has the documented 100,000-iteration ceiling. This is not an ideal long-term PIN KDF: PINs have low entropy, and Worker CPU limits apply. The completed feature must include per-profile and per-IP rate limits, a cooldown after repeated failures, and staging CPU-budget measurement before release.
+`worker/auth/profile-pin.ts` stores a salted PBKDF2-HMAC-SHA-256 verifier with a fixed version and iteration count. Verification rejects malformed hashes, does not trust an iteration count read from D1 and compares derived keys in constant time.
 
-## Remaining implementation checklist
+The cost is 100,000 iterations to match the current Worker WebCrypto runtime ceiling used by Kairo's existing password verifier. This is a runtime compatibility compromise, not an ideal long-term PIN KDF: PIN entropy is limited and Worker CPU budgets apply. Staging CPU-budget measurements are still required before enabling profile PINs for production users.
 
-- [ ] Ensure newly registered email and Google accounts receive a default viewing profile before their first session is created.
-- [ ] Extend the session resolver to return the active profile only when it belongs to the authenticated account; fall back safely to the default profile.
-- [ ] Add list/create/update/delete/select profile APIs, with a five-profile limit, origin checks, validation, account ownership checks and PIN verification/rate limits.
-- [ ] Scope every Movies/TV library and progress D1 query, upsert and delete by both account ID and active profile ID.
-- [ ] Scope Movies/TV browser caches by viewing profile, and refresh account/profile context after switching.
-- [ ] Add profile chooser, profile management, PIN setup/change/removal and a locked-profile flow in the Kairo shell.
-- [ ] Keep the default profile accessible as the migration destination and prevent deleting it.
-- [ ] Add route tests for account isolation, cross-account profile access, PIN lockout, profile CRUD limits, profile switching and legacy-data preservation.
-- [ ] Run typecheck, tests, build, isolated D1 integration tests and staging migration verification before marking this PR ready.
-- [ ] Apply migration 0017 to staging only after review; do not deploy the Worker or touch production as part of this draft.
+## Validation
+
+- Unit tests cover PIN hashing, malformed hashes and wrong PINs.
+- Route tests cover unauthenticated access, account-scoped profile listing, omission of stored PIN hashes, cross-account profile access rejection and PIN throttling.
+- Registration tests cover automatic default-profile creation before a new session is written.
+- SQLite migration fixture covers legacy-data preservation and foreign-key isolation.
+- CI must pass typecheck, all unit tests, build, isolated local D1 setup and the Kairo/YouTube.js integration smoke tests.
+- Staging migration 0017 must be applied and verified before a Worker revision using the new session schema is deployed.
 
 ## Rollout
 
-The schema migration is additive from the product's perspective but rebuilds three D1 tables to add the profile dimension. The Worker must not be deployed before migration 0017 is applied. The migration is one-way: code rollback can still read the profile-specific schema only after the previous Worker is kept off that database; plan and test rollback before staging deployment. Production remains blocked.
+Migration 0017 rebuilds three D1 tables to add profile ownership and rebuilds the sessions table. Do not deploy the Worker before the migration is applied and verified on staging. Production remains gated and untouched.
