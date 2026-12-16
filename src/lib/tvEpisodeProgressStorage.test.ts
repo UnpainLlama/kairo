@@ -13,6 +13,7 @@ class MemoryStorage {
 }
 
 const show: MediaDetail = {
+  trailers: [],
   mediaType: 'tv', providerId: 'tmdb', externalId: '1396', title: 'Breaking Bad',
   originalTitle: 'Breaking Bad', overview: 'A chemistry teacher turns to crime.',
   releaseDate: '2008-01-20', releaseYear: 2008, originalLanguage: 'en',
