@@ -94,6 +94,14 @@ export function mediaHref(media: Pick<MediaSummary, 'mediaType' | 'externalId'>)
   return media.mediaType === 'tv' ? '/movies/tv/' + id : '/movies/' + id;
 }
 
+export function mediaSeasonHref(externalId: string, seasonNumber: number): string {
+  return mediaHref({ mediaType: 'tv', externalId }) + '/season/' + encodeURIComponent(String(seasonNumber));
+}
+
+export function mediaEpisodeHref(externalId: string, seasonNumber: number, episodeNumber: number): string {
+  return mediaSeasonHref(externalId, seasonNumber) + '/episode/' + encodeURIComponent(String(episodeNumber));
+}
+
 export function mediaYear(media: Pick<MediaSummary, 'releaseYear' | 'releaseDate'>): string | null {
   if (media.releaseYear) return String(media.releaseYear);
   return media.releaseDate?.slice(0, 4) ?? null;

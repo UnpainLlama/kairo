@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMediaReleased, uniqueMediaSummaries, type MediaSummary } from './media';
+import { isMediaReleased, mediaEpisodeHref, mediaSeasonHref, uniqueMediaSummaries, type MediaSummary } from './media';
 
 const matrix: MediaSummary = {
   mediaType: 'movie',
@@ -24,6 +24,11 @@ describe('shared Movies and TV catalogue helpers', () => {
     const sameMovie = { ...matrix };
     const sameTmdbIdTv = { ...matrix, mediaType: 'tv' as const, title: 'Different TV title' };
     expect(uniqueMediaSummaries([matrix, sameMovie, sameTmdbIdTv])).toEqual([matrix, sameTmdbIdTv]);
+  });
+
+  it('builds stable deep links for TV seasons and episodes', () => {
+    expect(mediaSeasonHref('1396', 2)).toBe('/movies/tv/1396/season/2');
+    expect(mediaEpisodeHref('1396', 2, 5)).toBe('/movies/tv/1396/season/2/episode/5');
   });
 
   it('treats only titles with a confirmed date on or before today as released', () => {
