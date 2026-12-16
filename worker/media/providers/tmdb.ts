@@ -1,5 +1,6 @@
 import { providerFetch, readJson, USER_AGENT, type FetchLike, isObject, asString } from '../../http';
 import { ProviderError } from '../../errors';
+import { mapTmdbTrailers } from '../../trailers';
 import type {
   MediaCatalogProvider,
   MediaCredit,
@@ -424,12 +425,13 @@ export function createTmdbMediaProvider(
       if (!/^\d{1,12}$/.test(externalId) || positiveInt(externalId) === null) {
         throw new ProviderError('not_found', 'TMDB media ID must be a positive integer.');
       }
-      const raw = await get(`/${mediaType}/${externalId}`, { append_to_response: 'credits,external_ids' }, signal);
+      const raw = await get(`/${mediaType}/${externalId}`, { append_to_response: 'credits,external_ids,videos' }, signal);
       if (!isObject(raw)) throw new ProviderError('invalid_response', 'TMDB returned an unexpected media detail shape.');
       const summary = mapSummary(raw, mediaType);
       const credits = isObject(raw.credits) ? raw.credits : {};
       const castRaw = Array.isArray(credits.cast) ? credits.cast : [];
       const crewRaw = Array.isArray(credits.crew) ? credits.crew : [];
+      const trailers = mapTmdbTrailers(raw.videos);
       const external = isObject(raw.external_ids) ? raw.external_ids : {};
       const imdb = asString(external.imdb_id) ?? asString(raw.imdb_id);
       const episodeRuntime = Array.isArray(raw.episode_run_time)
@@ -441,6 +443,7 @@ export function createTmdbMediaProvider(
       }).sort((a, b) => a.seasonNumber - b.seasonNumber);
       return {
         ...summary,
+        trailers,
         tagline: asString(raw.tagline) ?? '',
         runtimeMinutes: positiveInt(raw.runtime),
         episodeRuntimeMinutes: episodeRuntime,

@@ -5,6 +5,7 @@ import { Check, Eye, Play, Plus, ThumbsUp, X } from 'lucide-react';
 import { ApiError, apiGet } from '../lib/api';
 import { movieHref, movieRating, movieYear, type MovieDetail, type MoviePage, type MovieSummary } from '../lib/movies';
 import { useMyList } from '../lib/useMyList';
+import TrailerPreview from './TrailerPreview';
 import { useOpenTitle, watchHref } from './MovieCard';
 import '../styles-netflix.css';
 
@@ -111,6 +112,8 @@ export function TitleDetail({ externalId, onClose }: { externalId: string; onClo
           </div>
         </div>
       </div>
+
+      <TrailerPreview title={movie.title} trailers={movie.trailers ?? []} />
 
       {(list.locked || list.error) && <p className="nf-detail-note" role="alert">{list.locked ? 'We could not verify your account, so My List is locked. ' : list.error + ' '}{list.locked && <button type="button" onClick={list.retry}>Try again</button>}</p>}
 

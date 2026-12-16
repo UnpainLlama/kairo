@@ -6,6 +6,7 @@ import { ApiError, apiGet } from '../lib/api';
 import type { MediaDetail } from '../lib/media';
 import { mediaSeasonHref, mediaYear } from '../lib/media';
 import { MyListProvider, useMyList } from '../lib/useMyList';
+import TrailerPreview from './TrailerPreview';
 import '../styles-netflix.css';
 
 function dateLabel(value: string | null): string | null {
@@ -95,6 +96,7 @@ export function TvTitleDetail({ externalId, onClose }: { externalId: string; onC
           </div>
         </div>
       </div>
+      <TrailerPreview title={detail.title} trailers={detail.trailers ?? []} />
       {(list.locked || list.error) && <p className="nf-detail-note" role="alert">{list.locked ? 'We could not verify your account, so My List is locked. ' : list.error + ' '}{list.locked && <button type="button" onClick={list.retry}>Try again</button>}</p>}
       <div className="nf-detail-pad nf-detail-cols">
         <div className="nf-detail-main">

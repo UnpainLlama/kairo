@@ -1,3 +1,5 @@
+import type { MediaTrailer } from '../trailers';
+
 export type MediaType = 'movie' | 'tv';
 export type MediaQueryType = MediaType | 'all';
 export type MediaListKind =
@@ -94,6 +96,7 @@ export type MediaSeasonDetail = MediaSeasonSummary & {
 };
 
 export type MediaDetail = MediaSummary & {
+  trailers: MediaTrailer[];
   tagline: string;
   runtimeMinutes: number | null;
   episodeRuntimeMinutes: number | null;

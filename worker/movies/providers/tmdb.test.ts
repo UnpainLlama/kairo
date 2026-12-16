@@ -98,6 +98,10 @@ describe('TMDB Movies provider', () => {
           crew: [{ id: 2, name: 'Lana Wachowski', department: 'Directing', job: 'Director', profile_path: null }],
         },
         external_ids: { imdb_id: 'tt0133093' },
+        videos: { results: [
+          { id: 'official-trailer', key: 'AbCdEf12345', site: 'YouTube', type: 'Trailer', name: 'Official Trailer', official: true, published_at: '2024-01-10T00:00:00.000Z' },
+          { id: 'invalid', key: 'javascript:alert(1)', site: 'YouTube', type: 'Trailer', name: 'Invalid', official: true },
+        ] },
       });
     }, 'read-token');
 
@@ -108,6 +112,7 @@ describe('TMDB Movies provider', () => {
       tagline: 'Welcome to the real world.',
       runtimeMinutes: 136,
       imdbId: 'tt0133093',
+      trailers: [{ id: 'official-trailer', key: 'AbCdEf12345', name: 'Official Trailer', official: true, type: 'Trailer', publishedAt: '2024-01-10' }],
       genres: [{ externalId: '28', name: 'Action' }, { externalId: '878', name: 'Science Fiction' }],
       cast: [{ name: 'Keanu Reeves', character: 'Neo' }],
       crew: [{ name: 'Lana Wachowski', job: 'Director' }],

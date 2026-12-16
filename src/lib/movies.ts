@@ -1,3 +1,5 @@
+import type { MediaTrailer } from './media';
+
 export type MovieWatchProgress = {
   currentTime: number;
   duration: number;
@@ -46,6 +48,7 @@ export type MovieCredit = {
 };
 
 export type MovieDetail = MovieSummary & {
+  trailers: MediaTrailer[];
   tagline: string;
   runtimeMinutes: number | null;
   releaseStatus: string | null;

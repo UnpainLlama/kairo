@@ -75,7 +75,13 @@ export type MediaSeasonDetail = MediaSeasonSummary & {
   episodes: MediaEpisode[];
 };
 
+export type MediaTrailer = {
+  id: string; name: string; key: string; publishedAt: string | null;
+  official: boolean; type: 'Trailer' | 'Teaser';
+};
+
 export type MediaDetail = MediaSummary & {
+  trailers: MediaTrailer[];
   tagline: string;
   runtimeMinutes: number | null;
   episodeRuntimeMinutes: number | null;
