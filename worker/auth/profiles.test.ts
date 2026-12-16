@@ -23,8 +23,7 @@ const user = {
     id: 'default-account-1',
     name: 'Account owner',
     avatarId: 'profile-01',
-    isKids: false,
-    hasPin: false,
+      hasPin: false,
   },
 };
 
