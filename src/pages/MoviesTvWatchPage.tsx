@@ -24,7 +24,7 @@ export default function MoviesTvWatchPage() {
     /^[0-9]{1,4}$/.test(rawEpisodeNumber) &&
     Number.isInteger(seasonNumber) && seasonNumber >= 0 &&
     Number.isInteger(episodeNumber) && episodeNumber >= 0;
-  const { accountId, resolved: accountResolved, error: accountError } = useAccountScope();
+  const { accountId, mediaScopeId, resolved: accountResolved, error: accountError } = useAccountScope();
   const preserveIframeSource = Boolean(
     location.state &&
     typeof location.state === 'object' &&
@@ -74,7 +74,7 @@ export default function MoviesTvWatchPage() {
         ]);
         const progress = accountError
           ? null
-          : await loadTvEpisodeProgressForEpisode(accountId, showResult, episodeResult, controller.signal);
+          : await loadTvEpisodeProgressForEpisode(mediaScopeId, showResult, episodeResult, controller.signal);
         if (controller.signal.aborted) return;
         setShow(showResult);
         setEpisode(episodeResult);
@@ -92,7 +92,7 @@ export default function MoviesTvWatchPage() {
     };
     void load();
     return () => controller.abort();
-  }, [accountId, accountError, accountResolved, externalId, seasonNumber, episodeNumber, validNumbers, retry, preserveIframeSource]);
+  }, [accountId, mediaScopeId, accountError, accountResolved, externalId, seasonNumber, episodeNumber, validNumbers, retry, preserveIframeSource]);
 
   useEffect(() => {
     lastLocalSaveAt.current = 0;
@@ -139,7 +139,7 @@ export default function MoviesTvWatchPage() {
           crew: [],
         };
     lastLocalSaveAt.current = now;
-    writeTvEpisodeProgress(accountId, show, currentEpisode, progress);
+    writeTvEpisodeProgress(mediaScopeId, show, currentEpisode, progress);
 
     if (!accountId) return;
     if (reason === 'timeupdate' && now - lastRemoteSaveAt.current < 15000) return;
@@ -166,7 +166,7 @@ export default function MoviesTvWatchPage() {
       lastRemoteSaveAt.current = 0;
       // The browser copy remains timestamped and is reconciled with D1 on the next visit.
     });
-  }, [accountId, accountError, accountResolved, episode, show]);
+  }, [accountId, mediaScopeId, accountError, accountResolved, episode, show]);
 
   const back = useCallback(() => {
     navigate(mediaEpisodeHref(externalId, seasonNumber, episodeNumber), { replace: true });

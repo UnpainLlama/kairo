@@ -1,11 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 export type AccountStatus = 'loading' | 'guest' | 'signed-in' | 'unavailable';
+export type ViewingProfileSummary = {
+  id: string;
+  name: string;
+  avatarId: string;
+  hasPin: boolean;
+};
 export type KairoAccountState = {
   status: AccountStatus;
   accountId: string | null;
   displayName: string | null;
   email: string | null;
+  profileId: string | null;
+  activeProfile: ViewingProfileSummary | null;
   retry: () => void;
 };
 
@@ -17,6 +25,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [accountId, setAccountId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const [activeProfile, setActiveProfile] = useState<ViewingProfileSummary | null>(null);
   const hasResolvedSession = useRef(false);
 
   useEffect(() => {
@@ -29,6 +39,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setAccountId(null);
       setDisplayName(null);
       setEmail(null);
+      setProfileId(null);
+      setActiveProfile(null);
       refresh();
     };
 
@@ -44,6 +56,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             setAccountId(null);
             setDisplayName(null);
             setEmail(null);
+            setProfileId(null);
+            setActiveProfile(null);
             setStatus('guest');
             hasResolvedSession.current = true;
           }
@@ -59,6 +73,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           setAccountId(user.id);
           setDisplayName(typeof user.displayName === 'string' ? user.displayName : null);
           setEmail(typeof user.email === 'string' ? user.email : null);
+          setProfileId(typeof user.profileId === 'string' ? user.profileId : null);
+          setActiveProfile(
+            user.activeProfile && typeof user.activeProfile.id === 'string'
+              ? {
+                  id: user.activeProfile.id,
+                  name: typeof user.activeProfile.name === 'string' ? user.activeProfile.name : 'Profile',
+                  avatarId: typeof user.activeProfile.avatarId === 'string' ? user.activeProfile.avatarId : 'profile-01',
+                  hasPin: user.activeProfile.hasPin === true,
+                }
+              : null,
+          );
           setStatus('signed-in');
           hasResolvedSession.current = true;
         }
@@ -80,7 +105,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [attempt]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
-  const value = useMemo(() => ({ status, accountId, displayName, email, retry }), [status, accountId, displayName, email, retry]);
+  const value = useMemo(() => ({ status, accountId, displayName, email, profileId, activeProfile, retry }), [status, accountId, displayName, email, profileId, activeProfile, retry]);
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
 }
 
