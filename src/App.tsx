@@ -14,6 +14,7 @@ import MoviesDetailPage from './pages/MoviesDetailPage';
 import MoviesTvDetailPage from './pages/MoviesTvDetailPage';
 import MoviesTvSeasonPage from './pages/MoviesTvSeasonPage';
 import MoviesTvEpisodePage from './pages/MoviesTvEpisodePage';
+import MoviesTvWatchPage from './pages/MoviesTvWatchPage';
 import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
@@ -215,6 +216,7 @@ export default function App() {
           <Route path="/movies/library" element={<Navigate to="/my-list" replace />} />
           <Route path="/movies/browse/:category" element={<MoviesBrowsePage defaultType="all" />} />
           <Route path="/movies/:externalId/watch" element={<MoviesWatchPage />} />
+          <Route path="/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber/watch" element={<MoviesTvWatchPage />} />
           <Route path="/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber" element={<MoviesTvEpisodePage />} />
           <Route path="/movies/tv/:externalId/season/:seasonNumber" element={<MoviesTvSeasonPage />} />
           <Route path="/movies/tv/:externalId" element={<MoviesTvDetailPage />} />

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Play } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, apiGet } from '../lib/api';
-import { mediaEpisodeHref, mediaSeasonHref } from '../lib/media';
+import { mediaEpisodeHref, mediaEpisodeWatchHref, mediaSeasonHref } from '../lib/media';
 import type { MediaDetail, MediaEpisode, MediaSeasonDetail } from '../lib/media';
 import '../styles-netflix.css';
 
@@ -99,6 +100,11 @@ export default function MoviesTvEpisodePage() {
             </div>
           </div>
           <div className="nf-detail-pad">
+            <div className="nf-detail-actions">
+              <Link className="nf-btn play" to={mediaEpisodeWatchHref(externalId, seasonNumber, episodeNumber)}>
+                <Play size={18} fill="currentColor" aria-hidden="true" /> Play episode
+              </Link>
+            </div>
             <p className="nf-tv-episode-description">{episode.overview || 'No episode synopsis is available.'}</p>
             <div className="nf-tv-episode-navigation">
               {previous
