@@ -23,7 +23,7 @@ describe('parseTvEpisodeProgressInput', () => {
   });
 
   it('normalizes provider ID and clamps a position to duration', () => {
-    expect(parseTvEpisodeProgressInput({ ...valid, providerId: ' TMDB ', currentTime: 2750 }, 1700000001000))
+    expect(parseTvEpisodeProgressInput({ ...valid, providerId: ' TMDB ', currentTime: 2720 }, 1700000001000))
       .toMatchObject({ providerId: 'tmdb', currentTime: 2700 });
   });
 
