@@ -1,4 +1,5 @@
 name: Apply Kairo staging D1 migrations
+# Staging verifier covers both the TV progress and unified media-library schema.
 
 on:
   push:
@@ -56,10 +57,10 @@ jobs:
         run: |
           set -euo pipefail
           table_output="$(npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_tv_episode_watch_progress';")"
-          printf '%s\n' "$table_output"
+          printf '%s\\n' "$table_output"
           echo "$table_output" | grep -q 'user_tv_episode_watch_progress'
           journal_output="$(npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM d1_migrations WHERE name = '0015_tv_episode_watch_progress.sql';")"
-          printf '%s\n' "$journal_output"
+          printf '%s\\n' "$journal_output"
           echo "$journal_output" | grep -q '0015_tv_episode_watch_progress.sql'
 
       - name: Verify Phase 7 unified library schema and migration journal
@@ -67,8 +68,8 @@ jobs:
         run: |
           set -euo pipefail
           schema_output="$(npx wrangler d1 execute DB --remote --env staging --command "PRAGMA table_info('user_movie_library_refs');")"
-          printf '%s\n' "$schema_output"
+          printf '%s\\n' "$schema_output"
           echo "$schema_output" | grep -q 'media_type'
           journal_output="$(npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM d1_migrations WHERE name = '0016_unified_media_library.sql';")"
-          printf '%s\n' "$journal_output"
+          printf '%s\\n' "$journal_output"
           echo "$journal_output" | grep -q '0016_unified_media_library.sql'
