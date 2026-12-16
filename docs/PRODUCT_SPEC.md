@@ -148,15 +148,17 @@ Settings:
 - Respect user privacy and provider terms.
 
 
-## Movies playback provider
+## Movies and TV playback provider
 
-- TMDB supplies the Movies catalogue, discovery, search and title metadata. Its numeric movie
-  ID is the identifier passed to the player.
-- CineSrc is the only Movie playback provider. Embed the official
-  `https://cinesrc.st/embed/movie/{tmdb_id}` iframe and validate messages by exact origin
-  and active iframe source.
-- Do not add VidLink, a secondary Movie player, a provider switcher, a direct-stream resolver
-  or a silent playback fallback. Show a clear unavailable/error state when CineSrc cannot
-  play a title.
-- CineSrc embed configuration and event handling are documented in
-  [CineSrc setup](CINESRC_SETUP.md).
+- TMDB supplies Movies and TV catalogue metadata. Use its numeric movie or TV-show identifier
+  with the corresponding CineSrc embed.
+- CineSrc is the only playback provider. Movies use
+  `https://cinesrc.st/embed/movie/{tmdb_id}`; a TV episode uses
+  `https://cinesrc.st/embed/tv/{tmdb_id}?s={season}&e={episode}`.
+- Validate provider messages by exact origin and the active iframe source. Keep the app route
+  aligned with CineSrc's TV `nextepisode` event without replacing an iframe during internal
+  player navigation.
+- Do not add VidLink, a secondary player, a provider switcher, a direct-stream resolver or a
+  silent playback fallback. Show a clear unavailable/error state when CineSrc cannot play.
+- TV episode progress persistence is reserved for a later phase. CineSrc embed configuration
+  and event handling are documented in [CineSrc setup](CINESRC_SETUP.md).

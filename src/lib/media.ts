@@ -102,6 +102,10 @@ export function mediaEpisodeHref(externalId: string, seasonNumber: number, episo
   return mediaSeasonHref(externalId, seasonNumber) + '/episode/' + encodeURIComponent(String(episodeNumber));
 }
 
+export function mediaEpisodeWatchHref(externalId: string, seasonNumber: number, episodeNumber: number): string {
+  return mediaEpisodeHref(externalId, seasonNumber, episodeNumber) + '/watch';
+}
+
 export function mediaYear(media: Pick<MediaSummary, 'releaseYear' | 'releaseDate'>): string | null {
   if (media.releaseYear) return String(media.releaseYear);
   return media.releaseDate?.slice(0, 4) ?? null;
