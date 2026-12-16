@@ -23,6 +23,10 @@ export type MediaLibraryTitle = {
   adult: boolean;
 };
 
+export type MediaLibraryIdentity = Pick<MediaLibraryTitle, 'providerId' | 'externalId'> & {
+  mediaType?: MediaType;
+};
+
 export type MovieLibraryEntry = MediaLibraryTitle & {
   mediaType: MediaType;
   status: MovieLibraryStatus | null;
@@ -52,11 +56,11 @@ function optionalString(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-export function mediaLibraryType(value: Pick<MediaLibraryTitle, 'mediaType'>): MediaType {
+export function mediaLibraryType(value: MediaLibraryIdentity): MediaType {
   return value.mediaType ?? 'movie';
 }
 
-export function mediaLibraryKey(value: Pick<MediaLibraryTitle, 'mediaType' | 'providerId' | 'externalId'>): string {
+export function mediaLibraryKey(value: MediaLibraryIdentity): string {
   return mediaLibraryType(value) + ':' + value.providerId + ':' + value.externalId;
 }
 
