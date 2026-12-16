@@ -8,7 +8,6 @@ type ProfileOption = {
   name: string;
   avatarId: string;
   isDefault: boolean;
-  isKids: boolean;
   hasPin: boolean;
 };
 
@@ -107,7 +106,7 @@ export default function ViewingProfileControl() {
               onClick={() => void selectProfile(profile)}
             >
               <span className="kc-view-profile-option-avatar"><UserRound size={17}/></span>
-              <span>{profile.name}{profile.isKids ? <small>Kids</small> : null}</span>
+              <span>{profile.name}</span>
               {profile.hasPin && <ShieldCheck size={14} aria-label="PIN protected"/>}
               {profile.id === account.profileId && <small>Current</small>}
             </button>
