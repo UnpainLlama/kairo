@@ -129,6 +129,7 @@ export default function ViewingProfilesPage() {
       }));
       setEditing(null);
       setNotice('Viewing profile updated.');
+      window.dispatchEvent(new Event('kairo:auth-change'));
       await loadProfiles();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not update viewing profile.');
