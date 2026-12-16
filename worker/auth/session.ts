@@ -27,7 +27,6 @@ type SessionRow = {
   profileId: string;
   profileName: string;
   profileAvatarId: string;
-  profileIsKids: number;
   profileHasPin: number;
 };
 
@@ -128,7 +127,7 @@ export async function findSessionUser(db: D1Database, cookieHeader: string | nul
     `SELECT s.user_id AS userId, p.display_name AS displayName,
             p.email, p.email_verified_at AS emailVerifiedAt, p.role,
             vp.id AS profileId, vp.name AS profileName, vp.avatar_id AS profileAvatarId,
-            vp.is_kids AS profileIsKids, CASE WHEN vp.pin_hash IS NULL THEN 0 ELSE 1 END AS profileHasPin
+            CASE WHEN vp.pin_hash IS NULL THEN 0 ELSE 1 END AS profileHasPin
      FROM sessions s
      INNER JOIN user_profiles p ON p.id = s.user_id
      INNER JOIN user_viewing_profiles vp ON vp.user_id = s.user_id AND vp.id = s.active_profile_id
@@ -148,7 +147,6 @@ export async function findSessionUser(db: D1Database, cookieHeader: string | nul
       id: row.profileId,
       name: row.profileName,
       avatarId: row.profileAvatarId,
-      isKids: row.profileIsKids === 1,
       hasPin: row.profileHasPin === 1,
     },
   };
