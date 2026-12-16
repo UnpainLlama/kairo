@@ -96,7 +96,7 @@ export function registerViewingProfileRoutes(app: any): void {
     try {
       const result = await c.env.DB.prepare(`
         SELECT id, user_id AS userId, name, avatar_id AS avatarId,
-               is_default AS isDefault, is_kids AS isKids, pin_hash AS pinHash,
+               is_default AS isDefault, pin_hash AS pinHash,
                created_at AS createdAt, updated_at AS updatedAt
         FROM user_viewing_profiles
         WHERE user_id = ?
