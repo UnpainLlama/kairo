@@ -80,6 +80,15 @@ const mediaLibraryBody = {
   userId: 'account-b',
   profileId: 'profile-b1',
 };
+const legacyMovieLibraryBody = {
+  providerId: 'tmdb',
+  externalId: '42',
+  status: 'watchlist',
+  isFavorite: true,
+  rating: 8,
+  userId: 'account-b',
+  profileId: 'profile-b1',
+};
 const movieProgressBody = {
   providerId: 'tmdb',
   externalId: '42',
@@ -122,6 +131,27 @@ const routeCases = [
     name: 'unified Movie/TV library delete',
     method: 'DELETE',
     path: '/api/v1/me/media/library/movie/tmdb/42',
+    table: 'user_movie_library_refs',
+    body: undefined,
+  },
+  {
+    name: 'legacy Movie library list',
+    method: 'GET',
+    path: '/api/v1/me/movies/library?userId=account-b&profileId=profile-b1',
+    table: 'user_movie_library_refs',
+    body: undefined,
+  },
+  {
+    name: 'legacy Movie library write',
+    method: 'POST',
+    path: '/api/v1/me/movies/library',
+    table: 'user_movie_library_refs',
+    body: legacyMovieLibraryBody,
+  },
+  {
+    name: 'legacy Movie library delete',
+    method: 'DELETE',
+    path: '/api/v1/me/movies/library/tmdb/42',
     table: 'user_movie_library_refs',
     body: undefined,
   },
@@ -200,10 +230,10 @@ describe('Movies/TV account and profile isolation', () => {
     expect(call?.sql).toMatch(/profile_id|profileId/i);
   });
 
-  it('rejects private library access without an authenticated session', async () => {
+  it.each(routeCases)('$name rejects a missing or expired session before database access', async scenario => {
     vi.mocked(findSessionUser).mockResolvedValueOnce(null);
     const store = database();
-    const response = await request(store.db, 'GET', '/api/v1/me/media/library');
+    const response = await request(store.db, scenario.method, scenario.path, scenario.body);
 
     expect(response.status).toBe(401);
     expect(store.calls).toHaveLength(0);
