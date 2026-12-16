@@ -1,3 +1,5 @@
+import type { MediaTrailer } from '../trailers';
+
 /**
  * Movies is a standalone domain. These contracts deliberately do not reuse Anime's
  * LiveTitle, CatalogSource, EpisodeProvider, or playback types.
@@ -50,10 +52,8 @@ export type MovieCredit = {
   order: number;
 };
 
-export type MovieTrailer = { id: string; name: string; key: string; publishedAt: string | null; official: boolean; type: 'Trailer' | 'Teaser' };
-
 export type MovieDetail = MovieSummary & {
-  trailers: MovieTrailer[];
+  trailers: MediaTrailer[];
   tagline: string;
   runtimeMinutes: number | null;
   releaseStatus: string | null;
