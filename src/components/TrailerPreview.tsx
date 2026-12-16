@@ -118,7 +118,7 @@ export default function TrailerPreview({ title, trailers }: { title: string; tra
           role="dialog"
           aria-modal="true"
           aria-labelledby={dialogTitleId}
-          onMouseDown={event => {
+          onPointerDown={event => {
             if (event.target === event.currentTarget) setActive(null);
           }}
         >
