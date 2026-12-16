@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { boundedInt } from './lib/validation';
 import { clearSessionCookie, findSessionUser, revokeSession } from './auth/session';
 import { registerAuthRoutes } from './auth/routes';
+import { registerViewingProfileRoutes } from './auth/profiles';
 import { registerYouTubeMediaRoutes } from './youtube/routes';
 import { registerYouTubeInnerTubeRoutes } from './youtube/innertube';
 import { createCache } from './cache';
@@ -120,6 +121,7 @@ app.all('/api/anime', (c) => proxyAnimeRequest(c));
 app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
 
 registerAuthRoutes(app);
+registerViewingProfileRoutes(app);
 registerYouTubeMediaRoutes(app);
 registerYouTubeInnerTubeRoutes(app);
 
@@ -473,13 +475,15 @@ app.get('/api/ready', async (c) => {
     // The main Kairo Worker depends on account and Movies tables, not the Anime schema.
     const result = await c.env.DB.prepare(
       `SELECT name FROM sqlite_master WHERE type = 'table'
-       AND name IN ('user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress')`
+       AND name IN ('user_profiles', 'sessions', 'user_viewing_profiles', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress')`
     ).all<{ name: string }>();
     const found = new Set((result.results ?? []).map((row) => row.name));
-    const required = ['user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress'];
+    const required = ['user_profiles', 'sessions', 'user_viewing_profiles', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress'];
     const libraryColumns = await c.env.DB.prepare('PRAGMA table_info(user_movie_library_refs)').all<{ name: string }>();
     const hasMediaType = (libraryColumns.results ?? []).some((column) => column.name === 'media_type');
-    if (required.some((name) => !found.has(name)) || !hasMediaType) {
+    const sessionColumns = await c.env.DB.prepare('PRAGMA table_info(sessions)').all<{ name: string }>();
+    const hasActiveProfile = (sessionColumns.results ?? []).some((column) => column.name === 'active_profile_id');
+    if (required.some((name) => !found.has(name)) || !hasMediaType || !hasActiveProfile) {
       logError(c, 'readiness_schema_missing', new Error('required Kairo tables not found'));
       return fail(c, 503, 'DATABASE_SCHEMA_NOT_READY', 'The database is reachable but its Kairo schema is incomplete. Apply migrations.');
     }
@@ -503,9 +507,9 @@ app.get('/api/v1/me/movies/library', async (c) => {
     const result = await c.env.DB.prepare(`
       SELECT 'movie' AS mediaType, provider_id AS providerId, external_id AS externalId, status,
              is_favorite AS isFavorite, rating, added_at AS addedAt, updated_at AS updatedAt
-      FROM user_movie_library_refs WHERE user_id = ? AND media_type = 'movie'
+      FROM user_movie_library_refs WHERE user_id = ? AND profile_id = ? AND media_type = 'movie'
       ORDER BY updated_at DESC LIMIT 200
-    `).bind(user.id).all();
+    `).bind(user.id, user.profileId).all();
     return ok(c, { items: result.results ?? [] }, { count: result.results?.length ?? 0 });
   } catch (error) {
     logError(c, 'movie_library_read_failed', error);
@@ -538,18 +542,18 @@ app.post('/api/v1/me/movies/library', async (c) => {
   try {
     if (status === null && !isFavorite && rating === null) {
       await c.env.DB.prepare(
-        `DELETE FROM user_movie_library_refs WHERE user_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
-      ).bind(user.id, providerId, externalId).run();
+        `DELETE FROM user_movie_library_refs WHERE user_id = ? AND profile_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
+      ).bind(user.id, user.profileId, providerId, externalId).run();
       return ok(c, { removed: true, providerId, externalId });
     }
     await c.env.DB.prepare(`
       INSERT INTO user_movie_library_refs
-        (user_id, media_type, provider_id, external_id, status, is_favorite, rating, added_at, updated_at)
-      VALUES (?, 'movie', ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(user_id, media_type, provider_id, external_id) DO UPDATE SET
+        (user_id, profile_id, media_type, provider_id, external_id, status, is_favorite, rating, added_at, updated_at)
+      VALUES (?, ?, 'movie', ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, profile_id, media_type, provider_id, external_id) DO UPDATE SET
         status=excluded.status, is_favorite=excluded.is_favorite,
         rating=excluded.rating, updated_at=excluded.updated_at
-    `).bind(user.id, providerId, externalId, status, isFavorite ? 1 : 0, rating, now, now).run();
+    `).bind(user.id, user.profileId, providerId, externalId, status, isFavorite ? 1 : 0, rating, now, now).run();
     return ok(c, { saved: true, providerId, externalId, status, isFavorite, rating, updatedAt: now });
   } catch (error) {
     logError(c, 'movie_library_write_failed', error);
@@ -571,8 +575,8 @@ app.delete('/api/v1/me/movies/library/:providerId/:externalId', async (c) => {
   }
   try {
     await c.env.DB.prepare(
-      `DELETE FROM user_movie_library_refs WHERE user_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
-    ).bind(user.id, providerId, externalId).run();
+      `DELETE FROM user_movie_library_refs WHERE user_id = ? AND profile_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
+    ).bind(user.id, user.profileId, providerId, externalId).run();
     return ok(c, { removed: true });
   } catch (error) {
     logError(c, 'movie_library_delete_failed', error);
@@ -590,10 +594,10 @@ app.get('/api/v1/me/media/library', async (c) => {
              status, is_favorite AS isFavorite, rating,
              added_at AS addedAt, updated_at AS updatedAt
       FROM user_movie_library_refs
-      WHERE user_id = ?
+      WHERE user_id = ? AND profile_id = ?
       ORDER BY updated_at DESC
       LIMIT 200
-    `).bind(user.id).all();
+    `).bind(user.id, user.profileId).all();
     return ok(c, { items: result.results ?? [] }, { count: result.results?.length ?? 0 });
   } catch (error) {
     logError(c, 'media_library_read_failed', error);
@@ -617,22 +621,22 @@ app.post('/api/v1/me/media/library', async (c) => {
     if (entry.status === null && !entry.isFavorite && entry.rating === null) {
       await c.env.DB.prepare(`
         DELETE FROM user_movie_library_refs
-        WHERE user_id = ? AND media_type = ? AND provider_id = ? AND external_id = ?
-      `).bind(user.id, entry.mediaType, entry.providerId, entry.externalId).run();
+        WHERE user_id = ? AND profile_id = ? AND media_type = ? AND provider_id = ? AND external_id = ?
+      `).bind(user.id, user.profileId, entry.mediaType, entry.providerId, entry.externalId).run();
       return ok(c, { removed: true, ...entry });
     }
     await c.env.DB.prepare(`
       INSERT INTO user_movie_library_refs
-        (user_id, media_type, provider_id, external_id, status,
+        (user_id, profile_id, media_type, provider_id, external_id, status,
          is_favorite, rating, added_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(user_id, media_type, provider_id, external_id) DO UPDATE SET
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, profile_id, media_type, provider_id, external_id) DO UPDATE SET
         status=excluded.status,
         is_favorite=excluded.is_favorite,
         rating=excluded.rating,
         updated_at=excluded.updated_at
     `).bind(
-      user.id, entry.mediaType, entry.providerId, entry.externalId, entry.status,
+      user.id, user.profileId, entry.mediaType, entry.providerId, entry.externalId, entry.status,
       entry.isFavorite ? 1 : 0, entry.rating, now, now,
     ).run();
     return ok(c, { saved: true, ...entry, updatedAt: now });
@@ -659,8 +663,8 @@ app.delete('/api/v1/me/media/library/:mediaType/:providerId/:externalId', async 
   try {
     await c.env.DB.prepare(`
       DELETE FROM user_movie_library_refs
-      WHERE user_id = ? AND media_type = ? AND provider_id = ? AND external_id = ?
-    `).bind(user.id, mediaType, providerId, externalId).run();
+      WHERE user_id = ? AND profile_id = ? AND media_type = ? AND provider_id = ? AND external_id = ?
+    `).bind(user.id, user.profileId, mediaType, providerId, externalId).run();
     return ok(c, { removed: true, mediaType, providerId, externalId });
   } catch (error) {
     logError(c, 'media_library_delete_failed', error);
@@ -684,18 +688,18 @@ app.get('/api/v1/me/movies/progress', async (c) => {
                  progress_seconds AS currentTime, duration_seconds AS duration,
                  completed, updated_at AS updatedAt
           FROM user_movie_watch_progress
-          WHERE user_id = ? AND provider_id = ? AND external_id = ?
+          WHERE user_id = ? AND profile_id = ? AND provider_id = ? AND external_id = ?
           LIMIT 1
-        `).bind(user.id, 'tmdb', externalId)
+        `).bind(user.id, user.profileId, 'tmdb', externalId)
       : c.env.DB.prepare(`
           SELECT provider_id AS providerId, external_id AS externalId,
                  progress_seconds AS currentTime, duration_seconds AS duration,
                  completed, updated_at AS updatedAt
           FROM user_movie_watch_progress
-          WHERE user_id = ?
+          WHERE user_id = ? AND profile_id = ?
           ORDER BY updated_at DESC
           LIMIT 100
-        `).bind(user.id);
+        `).bind(user.id, user.profileId);
     if (externalId) {
       const item = await query.first();
       return ok(c, { items: item ? [item] : [] }, { count: item ? 1 : 0 });
@@ -738,15 +742,15 @@ app.post('/api/v1/me/movies/progress', async (c) => {
   try {
     await c.env.DB.prepare(`
       INSERT INTO user_movie_watch_progress
-        (user_id, provider_id, external_id, progress_seconds, duration_seconds, completed, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(user_id, provider_id, external_id) DO UPDATE SET
+        (user_id, profile_id, provider_id, external_id, progress_seconds, duration_seconds, completed, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, profile_id, provider_id, external_id) DO UPDATE SET
         progress_seconds=excluded.progress_seconds,
         duration_seconds=excluded.duration_seconds,
         completed=excluded.completed,
         updated_at=excluded.updated_at
       WHERE excluded.updated_at >= user_movie_watch_progress.updated_at
-    `).bind(user.id, providerId, externalId, position, duration, completed ? 1 : 0, updatedAt).run();
+    `).bind(user.id, user.profileId, providerId, externalId, position, duration, completed ? 1 : 0, updatedAt).run();
     return ok(c, { saved: true, providerId, externalId, currentTime: position, duration, completed, updatedAt });
   } catch (error) {
     logError(c, 'movie_progress_write_failed', error);
@@ -783,20 +787,20 @@ app.get('/api/v1/me/tv/episodes/progress', async (c) => {
                  progress_seconds AS currentTime, duration_seconds AS duration,
                  completed, updated_at AS updatedAt
           FROM user_tv_episode_watch_progress
-          WHERE user_id = ? AND provider_id = ? AND external_id = ?
+          WHERE user_id = ? AND profile_id = ? AND provider_id = ? AND external_id = ?
             AND season_number = ? AND episode_number = ?
           LIMIT 1
-        `).bind(user.id, 'tmdb', externalId, Number(seasonRaw), Number(episodeRaw))
+        `).bind(user.id, user.profileId, 'tmdb', externalId, Number(seasonRaw), Number(episodeRaw))
       : c.env.DB.prepare(`
           SELECT provider_id AS providerId, external_id AS externalId,
                  season_number AS seasonNumber, episode_number AS episodeNumber,
                  progress_seconds AS currentTime, duration_seconds AS duration,
                  completed, updated_at AS updatedAt
           FROM user_tv_episode_watch_progress
-          WHERE user_id = ?
+          WHERE user_id = ? AND profile_id = ?
           ORDER BY updated_at DESC
           LIMIT 100
-        `).bind(user.id);
+        `).bind(user.id, user.profileId);
     if (supplied.length === 4) {
       const item = await query.first();
       return ok(c, { items: item ? [item] : [] }, { count: item ? 1 : 0 });
@@ -823,17 +827,17 @@ app.post('/api/v1/me/tv/episodes/progress', async (c) => {
   try {
     await c.env.DB.prepare(`
       INSERT INTO user_tv_episode_watch_progress
-        (user_id, provider_id, external_id, season_number, episode_number,
+        (user_id, profile_id, provider_id, external_id, season_number, episode_number,
          progress_seconds, duration_seconds, completed, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(user_id, provider_id, external_id, season_number, episode_number) DO UPDATE SET
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, profile_id, provider_id, external_id, season_number, episode_number) DO UPDATE SET
         progress_seconds=excluded.progress_seconds,
         duration_seconds=excluded.duration_seconds,
         completed=excluded.completed,
         updated_at=excluded.updated_at
       WHERE excluded.updated_at >= user_tv_episode_watch_progress.updated_at
     `).bind(
-      user.id, progress.providerId, progress.externalId, progress.seasonNumber,
+      user.id, user.profileId, progress.providerId, progress.externalId, progress.seasonNumber,
       progress.episodeNumber, progress.currentTime, progress.duration,
       progress.completed ? 1 : 0, progress.updatedAt,
     ).run();
@@ -866,9 +870,9 @@ app.delete('/api/v1/me/tv/episodes/progress/:providerId/:externalId/:seasonNumbe
   try {
     await c.env.DB.prepare(`
       DELETE FROM user_tv_episode_watch_progress
-      WHERE user_id = ? AND provider_id = ? AND external_id = ?
+      WHERE user_id = ? AND profile_id = ? AND provider_id = ? AND external_id = ?
         AND season_number = ? AND episode_number = ?
-    `).bind(user.id, providerId, externalId, Number(seasonRaw), Number(episodeRaw)).run();
+    `).bind(user.id, user.profileId, providerId, externalId, Number(seasonRaw), Number(episodeRaw)).run();
     return ok(c, { removed: true, providerId, externalId, seasonNumber: Number(seasonRaw), episodeNumber: Number(episodeRaw) });
   } catch (error) {
     logError(c, 'tv_episode_progress_delete_failed', error);
@@ -890,8 +894,8 @@ app.delete('/api/v1/me/movies/progress/:providerId/:externalId', async (c) => {
   }
   try {
     await c.env.DB.prepare(
-      'DELETE FROM user_movie_watch_progress WHERE user_id = ? AND provider_id = ? AND external_id = ?'
-    ).bind(user.id, providerId, externalId).run();
+      'DELETE FROM user_movie_watch_progress WHERE user_id = ? AND profile_id = ? AND provider_id = ? AND external_id = ?'
+    ).bind(user.id, user.profileId, providerId, externalId).run();
     return ok(c, { removed: true, providerId, externalId });
   } catch (error) {
     logError(c, 'movie_progress_delete_failed', error);

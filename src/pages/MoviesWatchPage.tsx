@@ -12,7 +12,7 @@ import '../styles-netflix.css';
 export default function MoviesWatchPage() {
   const { externalId = '' } = useParams();
   const navigate = useNavigate();
-  const { accountId, resolved: accountResolved, error: accountError, retry: retryAccount } = useAccountScope();
+  const { accountId, mediaScopeId, resolved: accountResolved, error: accountError, retry: retryAccount } = useAccountScope();
   const [movie, setMovie] = useState<MovieDetail | null>(null);
   const [initialTime, setInitialTime] = useState(0);
   const [error, setError] = useState<ApiError | null>(null);
@@ -37,7 +37,7 @@ export default function MoviesWatchPage() {
         const result = await apiGet<MovieDetail>('/movies/' + encodeURIComponent(externalId), controller.signal);
         const progress = accountError
           ? null
-          : await loadMovieProgressForMovie(accountId, result, controller.signal);
+          : await loadMovieProgressForMovie(mediaScopeId, result, controller.signal);
         if (controller.signal.aborted) return;
         setMovie(result);
         setInitialTime(progress && !progress.completed ? progress.currentTime : 0);
@@ -50,7 +50,7 @@ export default function MoviesWatchPage() {
     };
     void load();
     return () => controller.abort();
-  }, [externalId, accountId, accountResolved, accountError]);
+  }, [externalId, accountId, mediaScopeId, accountResolved, accountError]);
 
   const saveProgress = useCallback((
     currentTime: number,
@@ -70,7 +70,7 @@ export default function MoviesWatchPage() {
       completed,
       updatedAt: now,
     };
-    writeMovieProgress(accountId, movie, progress);
+    writeMovieProgress(mediaScopeId, movie, progress);
 
     if (!accountId) return;
     if (reason === 'timeupdate' && now - lastRemoteSaveAt.current < 15000) return;
@@ -97,7 +97,7 @@ export default function MoviesWatchPage() {
       lastRemoteSaveAt.current = 0;
       setSyncError('The latest progress could not sync. It remains saved in this browser and will retry.');
     });
-  }, [accountId, accountError, accountResolved, movie]);
+  }, [accountId, mediaScopeId, accountError, accountResolved, movie]);
 
   // Back returns to wherever the viewer came from, and falls back to the title page for direct links.
   const back = useCallback(() => {
