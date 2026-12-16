@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - phase-6/tv-episode-progress
+      - phase-8/viewing-profiles-pin
     paths:
       - 'migrations/**'
       - '.github/workflows/migrate-staging-d1.yml'
@@ -61,3 +62,37 @@ jobs:
           journal_output="$(npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM d1_migrations WHERE name = '0015_tv_episode_watch_progress.sql';")"
           printf '%s\\n' "$journal_output"
           echo "$journal_output" | grep -q '0015_tv_episode_watch_progress.sql'
+
+      - name: Verify Phase 8 profile schema and data integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tables_output="$(npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('user_viewing_profiles', 'sessions', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress');")"
+          printf '%s\\n' "$tables_output"
+          for table in user_viewing_profiles sessions user_movie_library_refs user_movie_watch_progress user_tv_episode_watch_progress; do
+            echo "$tables_output" | grep -q "$table"
+          done
+
+          session_columns="$(npx wrangler d1 execute DB --remote --env staging --command "PRAGMA table_info('sessions');")"
+          library_columns="$(npx wrangler d1 execute DB --remote --env staging --command "PRAGMA table_info('user_movie_library_refs');")"
+          movie_columns="$(npx wrangler d1 execute DB --remote --env staging --command "PRAGMA table_info('user_movie_watch_progress');")"
+          tv_columns="$(npx wrangler d1 execute DB --remote --env staging --command "PRAGMA table_info('user_tv_episode_watch_progress');")"
+          printf '%s\\n' "$session_columns" "$library_columns" "$movie_columns" "$tv_columns"
+          echo "$session_columns" | grep -q 'active_profile_id'
+          echo "$library_columns" | grep -q 'profile_id'
+          echo "$movie_columns" | grep -q 'profile_id'
+          echo "$tv_columns" | grep -q 'profile_id'
+
+          defaults_output="$(npx wrangler d1 execute DB --remote --env staging --command "SELECT COUNT(*) AS account_count, (SELECT COUNT(*) FROM user_viewing_profiles WHERE is_default = 1) AS default_count, CASE WHEN COUNT(*) = (SELECT COUNT(*) FROM user_viewing_profiles WHERE is_default = 1) THEN 1 ELSE 0 END AS defaults_match FROM user_profiles;")"
+          printf '%s\\n' "$defaults_output"
+          echo "$defaults_output" | grep -q '"defaults_match": 1'
+
+          journal_output="$(npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM d1_migrations WHERE name = '0017_viewing_profiles.sql';")"
+          printf '%s\\n' "$journal_output"
+          echo "$journal_output" | grep -q '0017_viewing_profiles.sql'
+
+          foreign_key_output="$(npx wrangler d1 execute DB --remote --env staging --command "PRAGMA foreign_key_check;")"
+          printf '%s\\n' "$foreign_key_output"
+          foreign_key_rows="$(printf '%s\\n' "$foreign_key_output" | sed -n '/"results": \\[/,/\\]/p' | grep -c '"table"' || true)"
+          test "$foreign_key_rows" -eq 0
