@@ -33,7 +33,6 @@ const profileRow = {
   name: 'Second viewer',
   avatarId: 'profile-02',
   isDefault: 0,
-  isKids: false,
   pinHash: 'pbkdf2-sha256$stored-verifier',
   createdAt: 100,
   updatedAt: 100,
