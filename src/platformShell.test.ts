@@ -1,15 +1,12 @@
-/// <reference types="vite/client" />
-
-import appSource from './App.tsx?raw';
-import shellStyles from './styles.css?raw';
-import switcherStyles from './styles-menu.css?raw';
-import movieStyles from './styles-netflix.css?raw';
-import rootWorker from '../worker/index.ts?raw';
-import rootWrangler from '../wrangler.jsonc?raw';
-import animeApp from '../apps/anime/src/App.tsx?raw';
-import animeWorker from '../apps/anime/worker/index.ts?raw';
-import animeWrangler from '../apps/anime/wrangler.jsonc?raw';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+const root = process.cwd();
+
+function readProjectFile(path: string): string {
+  return readFileSync(resolve(root, path), 'utf8');
+}
 
 /**
  * Collect ordinary CSS rule selectors while descending through @media blocks.
@@ -48,28 +45,33 @@ function collectSelectors(cssText: string): string[] {
 }
 
 describe('Kairo platform shell boundaries', () => {
+  const app = readProjectFile('src/App.tsx');
+
   it('keeps the shared shell landmarks and skip link in the root app', () => {
     for (const shellMarker of [
-      'className="kc-app',
+      'className={\`kc-app',
       'className="kc-rail"',
       'className="kc-topbar"',
       'id="main" className="kc-main"',
       'className="kc-mobile-nav"',
       'className="kc-skip"',
     ]) {
-      expect(appSource).toContain(shellMarker);
+      expect(app).toContain(shellMarker);
     }
   });
 
   it('keeps the Movies/Anime section switcher destinations and accessible name', () => {
-    expect(appSource).toContain('aria-label="Choose a Kairo section"');
-    expect(appSource).toMatch(/to="\/"\s+className="kc-orb-option active"/);
-    expect(appSource).toContain('href="/anime"');
-    expect(appSource).toContain('<b>Movies</b>');
-    expect(appSource).toContain('<b>Anime</b>');
+    expect(app).toContain('aria-label="Choose a Kairo section"');
+    expect(app).toMatch(/to="\/"\s+className="kc-orb-option active"/);
+    expect(app).toContain('href="/anime"');
+    expect(app).toContain('<b>Movies</b>');
+    expect(app).toContain('<b>Anime</b>');
   });
 
   it('keeps the outer shell and switcher style hooks available', () => {
+    const shellStyles = readProjectFile('src/styles.css');
+    const switcherStyles = readProjectFile('src/styles-menu.css');
+
     for (const selector of [
       '.kc-app',
       '.kc-rail',
@@ -86,6 +88,7 @@ describe('Kairo platform shell boundaries', () => {
   });
 
   it('keeps all ordinary Movies stylesheet selectors inside the .nf namespace', () => {
+    const movieStyles = readProjectFile('src/styles-netflix.css');
     const selectors = collectSelectors(movieStyles);
     const unscoped = selectors.filter(
       (selector) => !/^\.nf(?:[-\s.#:\[>+~*]|$)/.test(selector),
@@ -96,9 +99,17 @@ describe('Kairo platform shell boundaries', () => {
   });
 
   it('keeps Anime in its own app and Worker behind the root service proxy', () => {
-    expect(animeApp.length).toBeGreaterThan(0);
-    expect(animeWorker.length).toBeGreaterThan(0);
-    expect(animeWrangler.length).toBeGreaterThan(0);
+    for (const path of [
+      'apps/anime/src/App.tsx',
+      'apps/anime/worker/index.ts',
+      'apps/anime/wrangler.jsonc',
+    ]) {
+      expect(readProjectFile(path).length, path).toBeGreaterThan(0);
+    }
+
+    const rootWorker = readProjectFile('worker/index.ts');
+    const rootWrangler = readProjectFile('wrangler.jsonc');
+
     expect(rootWorker).toContain('ANIME_SERVICE?:');
     expect(rootWorker).toContain("app.all('/anime',");
     expect(rootWorker).toContain("app.all('/anime/*',");
