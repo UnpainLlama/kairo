@@ -50,7 +50,23 @@ jobs:
         run: npx wrangler d1 migrations list DB --remote --env staging
 
       - name: Apply staging D1 migrations
+        if: ${{ false }}
         run: npx wrangler d1 migrations apply DB --remote --env staging
+
+      - name: Diagnose staging D1 legacy schema (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "## Staging migration journal"
+          npx wrangler d1 migrations list DB --remote --env staging
+          for table in user_movie_watch_progress user_tv_episode_watch_progress user_movie_library_refs sessions user_viewing_profiles; do
+            echo "## PRAGMA table_info($table)"
+            npx wrangler d1 execute DB --remote --env staging --command "PRAGMA table_info('$table');"
+          done
+          echo "## Phase 8 migration journal entry"
+          npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM d1_migrations WHERE name = '0017_viewing_profiles.sql';"
+          echo "## Current foreign-key check"
+          npx wrangler d1 execute DB --remote --env staging --command "PRAGMA foreign_key_check;"
 
       - name: Verify Phase 6 progress table and migration journal
         shell: bash
