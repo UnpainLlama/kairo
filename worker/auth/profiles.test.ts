@@ -204,7 +204,20 @@ describe('viewing profile routes', () => {
     },
   );
 
-  it('rate limits incorrect PIN attempts before changing the active profile', async () => {
+  it('counts malformed PIN submissions without invoking the PIN verifier', async () => {
+    const store = database({ selectedProfile: profileRow });
+    const { invoke } = registerHandlers(store.db);
+    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+      pin: 'not-a-pin',
+    }, { profileId: 'profile-2' });
+
+    expect(response.status).toBe(401);
+    expect(store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'))).toHaveLength(2);
+    expect(verifyProfilePin).not.toHaveBeenCalled();
+    expect(store.calls.some(call => call.sql.startsWith('DELETE FROM auth_rate_limits'))).toBe(false);
+  });
+
+  it('rate limits incorrect PIN attempts before changing the active profile using atomic UPSERTs', async () => {
     const store = database({ selectedProfile: profileRow, attempts: 9 });
     const { invoke } = registerHandlers(store.db);
     const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
@@ -212,7 +225,12 @@ describe('viewing profile routes', () => {
     }, { profileId: 'profile-2' });
 
     expect(response.status).toBe(429);
-    expect(store.calls.some(call => call.sql.includes('INSERT INTO auth_rate_limits'))).toBe(true);
+    const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
+    expect(increments).toHaveLength(2);
+    for (const increment of increments) {
+      expect(increment.sql).toContain('ON CONFLICT(bucket_key) DO UPDATE');
+      expect(increment.sql).toContain('attempts = CASE WHEN window_started_at <= ? THEN 1 ELSE attempts + 1 END');
+    }
     expect(store.calls.some(call => call.sql.startsWith('UPDATE sessions SET active_profile_id'))).toBe(false);
   });
 });
