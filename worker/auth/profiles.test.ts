@@ -7,7 +7,13 @@ vi.mock('./session', () => ({
   readSessionCookie: vi.fn().mockReturnValue('session-token'),
 }));
 
+vi.mock('./profile-pin', () => ({
+  hashProfilePin: vi.fn().mockResolvedValue('new-pin-hash'),
+  verifyProfilePin: vi.fn().mockResolvedValue(true),
+}));
+
 import { findSessionUser, readSessionCookie } from './session';
+import { verifyProfilePin } from './profile-pin';
 import { registerViewingProfileRoutes } from './profiles';
 
 type Handler = (context: any) => Promise<Response>;
@@ -38,7 +44,7 @@ const profileRow = {
   updatedAt: 100,
 };
 
-function registerHandlers(db: D1Database) {
+function registerHandlers(db: D1Database, headerOverrides: Record<string, string> = {}) {
   const handlers = new Map<string, Handler>();
   registerViewingProfileRoutes({
     get: (path: string, handler: Handler) => handlers.set('GET ' + path, handler),
@@ -54,6 +60,7 @@ function registerHandlers(db: D1Database) {
       Origin: 'https://kairo.example',
       Cookie: 'kairo_session=session-token',
       'CF-Connecting-IP': '192.0.2.50',
+      ...headerOverrides,
     };
     return handler({
       env: { DB: db },
@@ -106,6 +113,7 @@ function database(options: {
 beforeEach(() => {
   vi.mocked(findSessionUser).mockResolvedValue(user);
   vi.mocked(readSessionCookie).mockReturnValue('session-token');
+  vi.mocked(verifyProfilePin).mockResolvedValue(true);
 });
 
 describe('viewing profile routes', () => {
@@ -147,7 +155,87 @@ describe('viewing profile routes', () => {
     expect(store.calls.some(call => call.sql.startsWith('UPDATE user_viewing_profiles'))).toBe(false);
   });
 
-  it('rate limits incorrect PIN attempts before changing the active profile', async () => {
+  it('clears only the profile counter after a successful PIN and retains the IP counter', async () => {
+    const store = database({ selectedProfile: profileRow });
+    const { invoke } = registerHandlers(store.db);
+    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+      pin: '1234',
+    }, { profileId: 'profile-2' });
+
+    expect(response.status).toBe(200);
+    const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
+    expect(increments).toHaveLength(2);
+    const [profileBucket, ipBucket] = increments;
+    expect(String(profileBucket.values[0])).toMatch(/^[a-f0-9]{64}$/);
+    expect(String(ipBucket.values[0])).toMatch(/^[a-f0-9]{64}$/);
+    expect(profileBucket.values[0]).not.toBe(ipBucket.values[0]);
+
+    const deletes = store.calls.filter(call => call.sql.startsWith('DELETE FROM auth_rate_limits'));
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0].values).toEqual([profileBucket.values[0]]);
+    expect(deletes[0].values[0]).not.toBe(ipBucket.values[0]);
+  });
+
+  it('does not clear either counter after an incorrect PIN', async () => {
+    vi.mocked(verifyProfilePin).mockResolvedValueOnce(false);
+    const store = database({ selectedProfile: profileRow });
+    const { invoke } = registerHandlers(store.db);
+    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+      pin: '1234',
+    }, { profileId: 'profile-2' });
+
+    expect(response.status).toBe(401);
+    expect(store.calls.filter(call => call.sql.startsWith('DELETE FROM auth_rate_limits'))).toHaveLength(0);
+  });
+
+  it.each([
+    { edgeIp: '2001:0db8:0:0:0:0:0:1', normalized: '2001:db8::1' },
+    { edgeIp: '2001:db8::1', normalized: '2001:db8::1' },
+  ])('canonicalizes IPv6 before hashing the shared IP bucket ($edgeIp)', async ({ edgeIp, normalized }) => {
+    const store = database({ selectedProfile: profileRow });
+    const { invoke } = registerHandlers(store.db, { 'CF-Connecting-IP': edgeIp });
+    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+      pin: '1234',
+    }, { profileId: 'profile-2' });
+
+    expect(response.status).toBe(200);
+    const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
+    expect(increments).toHaveLength(2);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('profile-pin:ip:' + normalized));
+    const expectedKey = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    expect(increments[1].values[0]).toBe(expectedKey);
+  });
+
+  it.each(['', 'unknown', '999.999.999.999', '::::'])(
+    'does not create a shared IP bucket for invalid edge IP %j',
+    async edgeIp => {
+      const store = database({ selectedProfile: profileRow });
+      const { invoke } = registerHandlers(store.db, { 'CF-Connecting-IP': edgeIp });
+      const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+        pin: '1234',
+      }, { profileId: 'profile-2' });
+
+      expect(response.status).toBe(200);
+      const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
+      expect(increments).toHaveLength(1);
+      expect(String(increments[0].values[0])).toMatch(/^[a-f0-9]{64}$/);
+    },
+  );
+
+  it('counts malformed PIN submissions without invoking the PIN verifier', async () => {
+    const store = database({ selectedProfile: profileRow });
+    const { invoke } = registerHandlers(store.db);
+    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+      pin: 'not-a-pin',
+    }, { profileId: 'profile-2' });
+
+    expect(response.status).toBe(401);
+    expect(store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'))).toHaveLength(2);
+    expect(verifyProfilePin).not.toHaveBeenCalled();
+    expect(store.calls.some(call => call.sql.startsWith('DELETE FROM auth_rate_limits'))).toBe(false);
+  });
+
+  it('rate limits incorrect PIN attempts before changing the active profile using atomic UPSERTs', async () => {
     const store = database({ selectedProfile: profileRow, attempts: 9 });
     const { invoke } = registerHandlers(store.db);
     const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
@@ -155,7 +243,12 @@ describe('viewing profile routes', () => {
     }, { profileId: 'profile-2' });
 
     expect(response.status).toBe(429);
-    expect(store.calls.some(call => call.sql.includes('INSERT INTO auth_rate_limits'))).toBe(true);
+    const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
+    expect(increments).toHaveLength(2);
+    for (const increment of increments) {
+      expect(increment.sql).toContain('ON CONFLICT(bucket_key) DO UPDATE');
+      expect(increment.sql).toContain('attempts = CASE WHEN window_started_at <= ? THEN 1 ELSE attempts + 1 END');
+    }
     expect(store.calls.some(call => call.sql.startsWith('UPDATE sessions SET active_profile_id'))).toBe(false);
   });
 });

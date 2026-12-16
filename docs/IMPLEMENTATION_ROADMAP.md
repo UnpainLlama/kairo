@@ -1,14 +1,16 @@
 # Kairo implementation roadmap
 
-The repository contains two separately owned application areas. Keep their source and release responsibilities separate.
+The repository contains two separately owned application areas. Keep their source and release responsibilities separate. Prioritize closing verification and release risks before adding another feature phase.
 
 ## Main Kairo platform
 
-- [ ] Continue Movies quality, accessibility and mobile checks.
-- [ ] Expand Movies API and account integration tests.
+- [x] Refresh the Phase 1 migration/baseline audit in PR #148 against current `main`; [ ] review and formally close it after approval. Retain PR #139 as the merged Movies stability record.
+- [ ] Complete Priority 1 profile security work in PR #157: Worker-runtime PIN CPU measurement, D1 concurrency checks, full account/profile authorization matrix and migration 0018 staging verification.
+- [ ] Complete Phase 9 trailer acceptance in PR #156: desktop/mobile interaction, keyboard and screen-reader checks, iframe privacy verification and isolated integration checks.
+- [ ] Expand Movies/TV API integration and data-preservation coverage, including guest-to-account transitions and profile switching during active playback.
 - [ ] Verify Google sign-in and account linking in staging.
-- [ ] Keep deployment readiness checks aligned with the root Kairo schema.
-- [ ] Review privacy, attribution and security requirements before production enablement.
+- [ ] Reconcile the D1 migration journal, including the duplicate `0012` numeric prefix, before any renumbering or migration cleanup.
+- [ ] Complete Phase 10 integration, staging, backup/restore and release acceptance before production enablement.
 
 ## Dedicated Anime application
 
@@ -21,10 +23,4 @@ Anime feature work belongs exclusively in `apps/anime`.
 
 ## Release acceptance
 
-- Main Kairo builds, typechecks and passes its tests.
-- The dedicated Anime app builds, typechecks and passes its tests.
-- The root Worker forwards Anime paths to the dedicated Worker.
-- Staging health and integrated smoke tests pass for both applications.
-- No credentials or tokens are committed.
-- No primary UI control is inert and no demo content is presented as live data.
-- Production deployment remains separately gated until explicitly approved.
+The authoritative checklist is `docs/PHASE_10_INTEGRATION_RELEASE.md`. Production release remains blocked until its required checks have evidence and explicit approval.
