@@ -278,6 +278,12 @@ describe('TMDB shared media provider', () => {
           crew: [{ id: 2, name: 'Vince Gilligan', department: 'Writing', job: 'Creator' }],
         },
         external_ids: { imdb_id: 'tt0903747' },
+        videos: { results: [
+          { id: 'official-1', key: 'AbCdEf12345', site: 'YouTube', type: 'Trailer', name: 'Official Trailer', official: true, published_at: '2024-01-10T00:00:00.000Z' },
+          { id: 'bad-url', key: 'javascript:alert(1)', site: 'YouTube', type: 'Trailer', name: 'Bad key', official: true },
+          { id: 'vimeo', key: 'AbCdEf12345', site: 'Vimeo', type: 'Trailer', name: 'External', official: true },
+          { id: 'teaser', key: 'QwErTy12345', site: 'YouTube', type: 'Teaser', name: 'Teaser', official: false },
+        ] },
       });
     }, 'read-token');
 
@@ -293,6 +299,10 @@ describe('TMDB shared media provider', () => {
         { seasonNumber: 1, name: 'Season 1', episodeCount: 7 },
       ],
       imdbId: 'tt0903747',
+      trailers: [
+        { id: 'official-1', key: 'AbCdEf12345', name: 'Official Trailer', official: true, type: 'Trailer', publishedAt: '2024-01-10' },
+        { id: 'teaser', key: 'QwErTy12345', name: 'Teaser', official: false, type: 'Teaser', publishedAt: null },
+      ],
       genres: [{ mediaType: 'tv', externalId: '18', name: 'Drama' }],
       cast: [{ name: 'Bryan Cranston', character: 'Walter White' }],
       crew: [{ name: 'Vince Gilligan', job: 'Creator' }],
