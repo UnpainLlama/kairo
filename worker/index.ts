@@ -483,7 +483,15 @@ app.get('/api/ready', async (c) => {
     const hasMediaType = (libraryColumns.results ?? []).some((column) => column.name === 'media_type');
     const sessionColumns = await c.env.DB.prepare('PRAGMA table_info(sessions)').all<{ name: string }>();
     const hasActiveProfile = (sessionColumns.results ?? []).some((column) => column.name === 'active_profile_id');
-    if (required.some((name) => !found.has(name)) || !hasMediaType || !hasActiveProfile) {
+    const movieProgressColumns = await c.env.DB.prepare('PRAGMA table_info(user_movie_watch_progress)').all<{ name: string }>();
+    const hasMovieProgressProfile = (movieProgressColumns.results ?? []).some((column) => column.name === 'profile_id');
+    const tvProgressColumns = await c.env.DB.prepare('PRAGMA table_info(user_tv_episode_watch_progress)').all<{ name: string }>();
+    const hasTvProgressProfile = (tvProgressColumns.results ?? []).some((column) => column.name === 'profile_id');
+    const hasLibraryProfile = (libraryColumns.results ?? []).some((column) => column.name === 'profile_id');
+    if (
+      required.some((name) => !found.has(name)) || !hasMediaType || !hasActiveProfile ||
+      !hasLibraryProfile || !hasMovieProgressProfile || !hasTvProgressProfile
+    ) {
       logError(c, 'readiness_schema_missing', new Error('required Kairo tables not found'));
       return fail(c, 503, 'DATABASE_SCHEMA_NOT_READY', 'The database is reachable but its Kairo schema is incomplete. Apply migrations.');
     }
