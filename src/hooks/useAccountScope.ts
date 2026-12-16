@@ -5,7 +5,7 @@ export function useAccountScope() {
   const account = useKairoAccount();
   return {
     accountId: account.accountId,
-    mediaScopeId: account.accountId && account.profileId
+    mediaScopeId: account.accountId && account.profileId && account.profileId !== 'default-' + account.accountId
       ? account.accountId + ':' + account.profileId
       : account.accountId,
     profileId: account.profileId,
