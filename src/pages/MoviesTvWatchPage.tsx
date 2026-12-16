@@ -24,7 +24,7 @@ export default function MoviesTvWatchPage() {
     /^[0-9]{1,4}$/.test(rawEpisodeNumber) &&
     Number.isInteger(seasonNumber) && seasonNumber >= 0 &&
     Number.isInteger(episodeNumber) && episodeNumber >= 0;
-  const { accountId, mediaScopeId, resolved: accountResolved, error: accountError } = useAccountScope();
+  const { accountId, mediaScopeId, profileId, resolved: accountResolved, error: accountError } = useAccountScope();
   const preserveIframeSource = Boolean(
     location.state &&
     typeof location.state === 'object' &&
@@ -39,6 +39,7 @@ export default function MoviesTvWatchPage() {
   const [retry, setRetry] = useState(0);
   const lastLocalSaveAt = useRef(0);
   const lastRemoteSaveAt = useRef(0);
+  const loadedScopeRef = useRef<{ mediaScopeId: string | null; profileId: string | null } | null>(null);
   const activeEpisodeRef = useRef({ seasonNumber, episodeNumber });
   if (activeEpisodeRef.current.seasonNumber !== seasonNumber ||
       activeEpisodeRef.current.episodeNumber !== episodeNumber) {
@@ -76,6 +77,7 @@ export default function MoviesTvWatchPage() {
           ? null
           : await loadTvEpisodeProgressForEpisode(mediaScopeId, showResult, episodeResult, controller.signal);
         if (controller.signal.aborted) return;
+        loadedScopeRef.current = { mediaScopeId, profileId };
         setShow(showResult);
         setEpisode(episodeResult);
         if (!preserveIframeSource) {
@@ -105,7 +107,10 @@ export default function MoviesTvWatchPage() {
     completed: boolean,
     reason: 'timeupdate' | 'pause' | 'ended' | 'pagehide',
   ) => {
-    if (!accountResolved || accountError || !show ||
+    const loadedScope = loadedScopeRef.current;
+    if (!accountResolved || accountError || !show || !loadedScope ||
+        loadedScope.mediaScopeId !== mediaScopeId || loadedScope.profileId !== profileId ||
+        (accountId && !loadedScope.profileId) ||
         !Number.isFinite(currentTime) || !Number.isFinite(duration) || duration <= 0) return;
     const now = Date.now();
     if (reason === 'timeupdate' && now - lastLocalSaveAt.current < 5000) return;
@@ -157,6 +162,7 @@ export default function MoviesTvWatchPage() {
         duration: progress.duration,
         completed: progress.completed,
         updatedAt: progress.updatedAt,
+        expectedProfileId: loadedScope.profileId,
       }),
       keepalive: reason === 'pagehide' || reason === 'ended',
     }).then(async response => {
@@ -166,7 +172,7 @@ export default function MoviesTvWatchPage() {
       lastRemoteSaveAt.current = 0;
       // The browser copy remains timestamped and is reconciled with D1 on the next visit.
     });
-  }, [accountId, mediaScopeId, accountError, accountResolved, episode, show]);
+  }, [accountId, mediaScopeId, profileId, accountError, accountResolved, episode, show]);
 
   const back = useCallback(() => {
     navigate(mediaEpisodeHref(externalId, seasonNumber, episodeNumber), { replace: true });
