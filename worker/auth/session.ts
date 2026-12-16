@@ -13,7 +13,6 @@ export type SessionUser = {
     id: string;
     name: string;
     avatarId: string;
-    isKids: boolean;
     hasPin: boolean;
   };
 };
@@ -87,8 +86,8 @@ export async function createSession(
     const id = 'default-' + userId;
     await db.prepare(`
       INSERT OR IGNORE INTO user_viewing_profiles
-        (id, user_id, name, avatar_id, is_default, is_kids, pin_hash, created_at, updated_at)
-      VALUES (?, ?, ?, 'profile-01', 1, 0, NULL, ?, ?)
+        (id, user_id, name, avatar_id, is_default, pin_hash, created_at, updated_at)
+      VALUES (?, ?, ?, 'profile-01', 1, NULL, ?, ?)
     `).bind(id, userId, (account.displayName || 'Profile').slice(0, 24), now, now).run();
     defaultProfile = await db.prepare(
       'SELECT id FROM user_viewing_profiles WHERE user_id = ? AND is_default = 1 LIMIT 1',
