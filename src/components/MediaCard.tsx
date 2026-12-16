@@ -1,5 +1,5 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useId, useState, type CSSProperties, type MouseEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Check, ChevronLeft, ChevronRight, Plus, ThumbsUp, X } from 'lucide-react';
 import { mediaHref, mediaYear, type MediaSummary } from '../lib/media';
 import { useMyList } from '../lib/useMyList';
@@ -11,6 +11,17 @@ export function MediaCard({ media, variant = 'landscape', edge = null, onRemove 
   edge?: 'first' | 'last' | null;
   onRemove?: () => void;
 }) {
+  const [, setSearchParams] = useSearchParams();
+  const openTvDetails = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (media.mediaType !== 'tv' || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setSearchParams(current => {
+      const next = new URLSearchParams(current);
+      next.set('tvid', media.externalId);
+      return next;
+    });
+  };
   const list = useMyList();
   const isMovie = media.mediaType === 'movie';
   const saved = isMovie ? list.get(media) : { status: null, isFavorite: false };
@@ -24,13 +35,13 @@ export function MediaCard({ media, variant = 'landscape', edge = null, onRemove 
   return (
     <article className={'nf-card ' + (variant === 'poster' ? 'nf-poster' : 'nf-landscape') + (edge ? ' is-' + edge : '')}>
       <div className="nf-card-box">
-        <Link to={mediaHref(media)} className="nf-thumb" aria-label={'View details: ' + media.title}>
+        <Link to={mediaHref(media)} className="nf-thumb" aria-label={'View details: ' + media.title} onClick={openTvDetails}>
           {image ? <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span className="nf-thumb-fallback">{media.title}</span>}
           {variant === 'landscape' && image && <span className="nf-thumb-title">{media.title}</span>}
         </Link>
         <div className="nf-panel">
           <div className="nf-panel-actions">
-            <Link to={mediaHref(media)} className="nf-round solid" aria-label={'View ' + media.title + ' details'}><ChevronRight size={15} aria-hidden="true" /></Link>
+            <Link to={mediaHref(media)} className="nf-round solid" aria-label={'View ' + media.title + ' details'} onClick={openTvDetails}><ChevronRight size={15} aria-hidden="true" /></Link>
             {isMovie && <>
               <button type="button" className="nf-round" aria-pressed={inList} disabled={locked} title={inList ? 'Remove from My List' : 'Add to My List'} aria-label={inList ? 'Remove from My List' : 'Add to My List'} onClick={() => void list.update(media, { status: inList ? null : 'watchlist' })}>
                 {inList ? <Check size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}

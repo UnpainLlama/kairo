@@ -234,7 +234,7 @@
 
 /* Progress and hero alignment refinements */
 .nf-card-progress{position:absolute;z-index:2;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.22)}
-.nf-card-progress i{display:block;height:100%;background:#e50914}
+.nf-card-progress i{display:block;height:100%;background:#e5e5e5}
 .nf-bb-info{gap:0}
 .nf-bb-title button{max-width:100%;text-align:left}
 @media(max-width:700px){.nf-bb-info{align-items:flex-start;padding-bottom:clamp(3.5rem,10vw,5rem)}.nf-bb-title{max-width:12ch}.nf-bb-text{max-width:42ch}}
@@ -301,3 +301,8 @@
   .nf-tv-episode-overview{font-size:.8rem}
   .nf-tv-episode-navigation .nf-btn{font-size:.88rem;padding:.5em .8em}
 }
+
+
+/* Continue Watching TV episode cards share the Movies rail geometry and Noir palette. */
+.nf-tv-progress-row .nf-panel-meta b{flex-basis:100%}
+.nf-tv-progress-row .nf-panel-actions a:focus-visible{outline:2px solid #fff;outline-offset:3px}

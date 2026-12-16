@@ -46,6 +46,12 @@ describe('cinesrcTvEpisodeEmbedUrl', () => {
     expect(url.searchParams.get('e')).toBe('1');
   });
 
+  it('adds a direct resume timestamp for a TV episode without a continue prompt', () => {
+    const url = new URL(cinesrcTvEpisodeEmbedUrl('1396', 2, 5, 125.9));
+    expect(url.searchParams.get('t')).toBe('125');
+    expect(url.searchParams.get('continueprompt')).toBe('false');
+  });
+
   it.each(['', '0', '-1', 'tt0944947', 'show-123', '1234567890123'])(
     'rejects an invalid TV TMDB id: %s',
     id => expect(() => cinesrcTvEpisodeEmbedUrl(id, 1, 1)).toThrow(/numeric TMDB id/),
