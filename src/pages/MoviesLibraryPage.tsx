@@ -120,7 +120,7 @@ async function loadRemoteMedia(
 }
 
 function LibraryContent() {
-  const { accountId, mediaScopeId, resolved, error, retry } = useAccountScope();
+  const { accountId, resolved, error, retry } = useAccountScope();
   const list = useMyList();
   const [items, setItems] = useState<MediaSummary[]>([]);
   const [tvContinue, setTvContinue] = useState<TvEpisodeProgressEntry[]>([]);
@@ -137,8 +137,8 @@ function LibraryContent() {
 
     const load = async () => {
       try {
-        const localLibrary = readMovieLibrary(mediaScopeId);
-        const localProgress = readMovieProgress(mediaScopeId);
+        const localLibrary = readMovieLibrary(accountId);
+        const localProgress = readMovieProgress(accountId);
         let libraryRefs: MediaRef[] = localLibrary.map(item => ({
           mediaType: item.mediaType,
           providerId: item.providerId,
@@ -194,7 +194,7 @@ function LibraryContent() {
           if (!previous || previous.updatedAt <= progress.updatedAt) {
             progressById.set(id, progress);
             const cached = localProgress.find(entry => identity({ ...entry, mediaType: 'movie' }) === id);
-            if (cached) writeMovieProgress(mediaScopeId, cached, progress);
+            if (cached) writeMovieProgress(accountId, cached, progress);
           }
         });
 
@@ -246,12 +246,12 @@ function LibraryContent() {
     };
     void load();
     return () => controller.abort();
-  }, [accountId, mediaScopeId, resolved, error]);
+  }, [accountId, resolved, error]);
 
   useEffect(() => {
     if (!resolved || error || filter !== 'continue') { setTvContinue([]); return; }
     const controller = new AbortController();
-    loadTvEpisodeProgress(mediaScopeId, controller.signal, 24, true)
+    loadTvEpisodeProgress(accountId, controller.signal, 24, true)
       .then(entries => { if (!controller.signal.aborted) setTvContinue(entries); })
       .catch(caught => {
         if (!controller.signal.aborted) {
@@ -259,7 +259,7 @@ function LibraryContent() {
         }
       });
     return () => controller.abort();
-  }, [accountId, mediaScopeId, resolved, error, filter]);
+  }, [accountId, resolved, error, filter]);
 
   const removeMedia = async (media: MediaSummary) => {
     setLoadError('');
@@ -276,7 +276,7 @@ function LibraryContent() {
         }
       }
       // Removing a title from My List does not erase its independent playback history.
-      removeMediaFromLibrary(mediaScopeId, media.mediaType, media.providerId, media.externalId);
+      removeMediaFromLibrary(accountId, media.mediaType, media.providerId, media.externalId);
       setItems(current => current.filter(item => identity(item) !== identity(media) || Boolean(item.watchProgress)));
     } catch (caught) {
       setLoadError(caught instanceof Error ? caught.message : 'Could not remove this title.');

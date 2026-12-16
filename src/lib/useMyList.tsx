@@ -46,7 +46,7 @@ export const useMyList = () => useContext(Ctx);
 
 /** Loads the unified Movies + TV list once and lets any card update it. */
 export function MyListProvider({ children }: { children: ReactNode }) {
-  const { accountId, mediaScopeId, resolved, error: accountError, retry } = useAccountScope();
+  const { accountId, resolved, error: accountError, retry } = useAccountScope();
   const [saved, setSaved] = useState<Map<string, Saved>>(new Map());
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ export function MyListProvider({ children }: { children: ReactNode }) {
     setError('');
     const fromLocal = () => {
       const map = new Map<string, Saved>();
-      readMovieLibrary(mediaScopeId).forEach(entry => map.set(mediaLibraryKey(entry), {
+      readMovieLibrary(accountId).forEach(entry => map.set(mediaLibraryKey(entry), {
         status: entry.status,
         isFavorite: entry.isFavorite,
       }));
@@ -105,7 +105,7 @@ export function MyListProvider({ children }: { children: ReactNode }) {
         }
       });
     return () => { active = false; window.removeEventListener('kairo:movie-library-change', onChange); };
-  }, [accountId, mediaScopeId, resolved, accountError, reload]);
+  }, [accountId, resolved, accountError, reload]);
 
   const get = useCallback((media: LibraryIdentity) =>
     saved.get(mediaLibraryKey(media)) ?? NONE, [saved]);
@@ -137,7 +137,7 @@ export function MyListProvider({ children }: { children: ReactNode }) {
         const payload = await response.json().catch(() => null);
         if (!response.ok || !payload?.success) throw new Error(payload?.error?.message ?? 'Could not save this title.');
       }
-      updateMovieLibraryEntry(mediaScopeId, { ...media, mediaType }, { status, isFavorite });
+      updateMovieLibraryEntry(accountId, { ...media, mediaType }, { status, isFavorite });
       setSaved(previous => {
         const next = new Map(previous);
         if (status === null && !isFavorite) next.delete(identity);
@@ -149,7 +149,7 @@ export function MyListProvider({ children }: { children: ReactNode }) {
     } finally {
       setBusy(false);
     }
-  }, [accountId, mediaScopeId, accountError, busy, ready, resolved, saved]);
+  }, [accountId, accountError, busy, ready, resolved, saved]);
 
   const value = useMemo<MyListApi>(() => ({
     ready: ready && !accountError && !error,

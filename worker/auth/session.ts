@@ -8,14 +8,6 @@ export type SessionUser = {
   email: string | null;
   emailVerifiedAt: string | null;
   role: 'user' | 'admin';
-  profileId: string;
-  activeProfile: {
-    id: string;
-    name: string;
-    avatarId: string;
-    isKids: boolean;
-    hasPin: boolean;
-  };
 };
 
 type SessionRow = {
@@ -24,11 +16,6 @@ type SessionRow = {
   email: string | null;
   emailVerifiedAt: string | null;
   role: 'user' | 'admin';
-  profileId: string;
-  profileName: string;
-  profileAvatarId: string;
-  profileIsKids: number;
-  profileHasPin: number;
 };
 
 export function createOpaqueToken(): string {
@@ -73,42 +60,16 @@ export function clearSessionCookie(secure = true): string {
 export async function createSession(
   db: D1Database,
   userId: string,
-  metadata: { userAgent?: string; ipPrefix?: string; profileId?: string } = {},
+  metadata: { userAgent?: string; ipPrefix?: string } = {},
   now = Date.now(),
 ): Promise<{ id: string; token: string; expiresAt: number }> {
-  // Accounts created after migration 0017 receive their default viewing profile here.
-  // Existing accounts are backfilled by the migration before any new Worker deployment.
-  let defaultProfile = await db.prepare(
-    'SELECT id FROM user_viewing_profiles WHERE user_id = ? AND is_default = 1 LIMIT 1',
-  ).bind(userId).first<{ id: string }>();
-  if (!defaultProfile) {
-    const account = await db.prepare('SELECT display_name AS displayName FROM user_profiles WHERE id = ? LIMIT 1')
-      .bind(userId).first<{ displayName: string }>();
-    if (!account) throw new Error('Cannot create a session for an unknown account.');
-    const id = 'default-' + userId;
-    await db.prepare(`
-      INSERT OR IGNORE INTO user_viewing_profiles
-        (id, user_id, name, avatar_id, is_default, is_kids, pin_hash, created_at, updated_at)
-      VALUES (?, ?, ?, 'profile-01', 1, 0, NULL, ?, ?)
-    `).bind(id, userId, (account.displayName || 'Profile').slice(0, 24), now, now).run();
-    defaultProfile = await db.prepare(
-      'SELECT id FROM user_viewing_profiles WHERE user_id = ? AND is_default = 1 LIMIT 1',
-    ).bind(userId).first<{ id: string }>();
-  }
-  if (!defaultProfile) throw new Error('The account default viewing profile is unavailable.');
-  const profileId = metadata.profileId ?? defaultProfile.id;
-  const ownedProfile = await db.prepare(
-    'SELECT id FROM user_viewing_profiles WHERE user_id = ? AND id = ? LIMIT 1',
-  ).bind(userId, profileId).first<{ id: string }>();
-  if (!ownedProfile) throw new Error('The viewing profile does not belong to this account.');
-
   const id = crypto.randomUUID();
   const token = createOpaqueToken();
   const expiresAt = now + SESSION_TTL_MS;
   await db.prepare(
-    `INSERT INTO sessions (id, user_id, active_profile_id, token_hash, expires_at, user_agent, ip_prefix)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).bind(id, userId, profileId, await hashToken(token), expiresAt,
+    `INSERT INTO sessions (id, user_id, token_hash, expires_at, user_agent, ip_prefix)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).bind(id, userId, await hashToken(token), expiresAt,
     metadata.userAgent?.slice(0, 512) ?? null,
     metadata.ipPrefix?.slice(0, 64) ?? null).run();
   return { id, token, expiresAt };
@@ -126,12 +87,9 @@ export async function findSessionUser(db: D1Database, cookieHeader: string | nul
   if (!token) return null;
   const row = await db.prepare(
     `SELECT s.user_id AS userId, p.display_name AS displayName,
-            p.email, p.email_verified_at AS emailVerifiedAt, p.role,
-            vp.id AS profileId, vp.name AS profileName, vp.avatar_id AS profileAvatarId,
-            vp.is_kids AS profileIsKids, CASE WHEN vp.pin_hash IS NULL THEN 0 ELSE 1 END AS profileHasPin
+            p.email, p.email_verified_at AS emailVerifiedAt, p.role
      FROM sessions s
      INNER JOIN user_profiles p ON p.id = s.user_id
-     INNER JOIN user_viewing_profiles vp ON vp.user_id = s.user_id AND vp.id = s.active_profile_id
      WHERE s.token_hash = ? AND s.expires_at > ?
        AND p.account_status = 'active'
      LIMIT 1`
@@ -143,14 +101,6 @@ export async function findSessionUser(db: D1Database, cookieHeader: string | nul
     email: row.email,
     emailVerifiedAt: row.emailVerifiedAt,
     role: row.role,
-    profileId: row.profileId,
-    activeProfile: {
-      id: row.profileId,
-      name: row.profileName,
-      avatarId: row.profileAvatarId,
-      isKids: row.profileIsKids === 1,
-      hasPin: row.profileHasPin === 1,
-    },
   };
 }
 

@@ -5,11 +5,6 @@ export function useAccountScope() {
   const account = useKairoAccount();
   return {
     accountId: account.accountId,
-    mediaScopeId: account.accountId && account.profileId
-      ? account.accountId + ':' + account.profileId
-      : account.accountId,
-    profileId: account.profileId,
-    activeProfile: account.activeProfile,
     resolved: account.status === 'guest' || account.status === 'signed-in',
     error: account.status === 'unavailable',
     loading: account.status === 'loading',

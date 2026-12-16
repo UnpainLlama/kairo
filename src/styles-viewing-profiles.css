@@ -1,0 +1,86 @@
+/* Viewing-profile switcher and manager (Movies/TV only). */
+.kc-view-profile-control { position: relative; flex: 0 0 auto; }
+.kc-view-profile-trigger {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px;
+  padding: 0 11px; border: 1px solid var(--border, rgba(255,255,255,.14));
+  border-radius: 999px; background: rgba(255,255,255,.035); color: inherit;
+  font: inherit; font-size: 12px; font-weight: 650; cursor: pointer;
+}
+.kc-view-profile-trigger:hover { background: rgba(255,255,255,.08); }
+.kc-view-profile-trigger-avatar, .kc-view-profile-option-avatar {
+  display: grid; width: 25px; height: 25px; flex: 0 0 auto; place-items: center;
+  border-radius: 50%; background: rgba(255,255,255,.12); color: inherit;
+}
+.kc-view-profile-trigger-name { max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kc-view-profile-popover {
+  position: absolute; z-index: 150; top: calc(100% + 9px); right: 0;
+  width: min(290px, calc(100vw - 26px)); padding: 10px;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 14px;
+  background: #151515; color: #f3f3f3; box-shadow: 0 18px 50px rgba(0,0,0,.5);
+}
+.kc-view-profile-popover-head { display: flex; justify-content: space-between; align-items: center; padding: 5px 6px 10px; font-size: 12px; }
+.kc-view-profile-popover-head a { color: #b8b8b8; font-size: 11px; text-decoration: none; }
+.kc-view-profile-popover-head a:hover { color: #fff; }
+.kc-view-profile-option {
+  display: flex; width: 100%; align-items: center; gap: 9px; padding: 8px;
+  border: 0; border-radius: 9px; background: transparent; color: inherit;
+  text-align: left; font: inherit; font-size: 12px; cursor: pointer;
+}
+.kc-view-profile-option:hover, .kc-view-profile-option.active { background: rgba(255,255,255,.09); }
+.kc-view-profile-option > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 2px; }
+.kc-view-profile-option small { color: #aaa; font-size: 10px; }
+.kc-view-profile-option > small { flex: 0 0 auto; }
+.kc-view-profile-unlock { display: grid; gap: 8px; margin-top: 9px; padding: 10px 7px 2px; border-top: 1px solid rgba(255,255,255,.12); }
+.kc-view-profile-unlock label { font-size: 11px; color: #ccc; }
+.kc-view-profile-unlock input {
+  width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #555;
+  border-radius: 8px; background: #0c0c0c; color: #fff; font: inherit; letter-spacing: .2em;
+}
+.kc-view-profile-unlock button {
+  min-height: 36px; border: 0; border-radius: 8px; background: #eee; color: #111;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.kc-view-profile-error { margin: 8px 4px 2px; color: #ffb4b4; font-size: 11px; line-height: 1.4; }
+.kc-view-profiles { width: min(1040px, 100%); margin: 0 auto; padding: 20px 0 70px; color: #f4f4f4; }
+.kc-view-profiles-head { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 23px; }
+.kc-view-profiles h1 { margin: 5px 0 7px; font-size: clamp(27px, 4vw, 38px); letter-spacing: -.035em; }
+.kc-view-profiles-head p { margin: 0; color: #aaa; font-size: 13px; line-height: 1.5; }
+.kc-view-profile-count { padding: 7px 11px; border: 1px solid rgba(255,255,255,.13); border-radius: 30px; color: #ccc; font-size: 11px; white-space: nowrap; }
+.kc-view-profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0 0 22px; }
+.kc-view-profile-card {
+  display: grid; grid-template-columns: 42px minmax(0,1fr) auto; align-items: center; gap: 11px;
+  min-width: 0; padding: 14px; border: 1px solid rgba(255,255,255,.11); border-radius: 13px; background: rgba(255,255,255,.025);
+}
+.kc-view-profile-card.active { border-color: rgba(255,255,255,.38); background: rgba(255,255,255,.055); }
+.kc-view-profile-avatar { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: rgba(255,255,255,.1); color: #eee; }
+.kc-view-profile-info { min-width: 0; }
+.kc-view-profile-info h2 { overflow: hidden; margin: 0; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.kc-view-profile-info p { margin: 4px 0 0; color: #aaa; font-size: 11px; }
+.kc-view-profile-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.kc-view-profile-tags span { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 6px; background: rgba(255,255,255,.08); color: #ddd; font-size: 9px; }
+.kc-view-profile-actions { display: flex; align-items: center; gap: 5px; }
+.kc-view-profile-actions .kc-btn, .kc-view-profile-form .kc-btn { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 11px; }
+.kc-view-profile-delete { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: transparent; color: #aaa; cursor: pointer; }
+.kc-view-profile-delete:hover { border-color: #a66; color: #fbb; }
+.kc-view-profile-form {
+  display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px;
+  margin: 14px 0 18px; padding: 18px; border: 1px solid rgba(255,255,255,.12);
+  border-radius: 14px; background: rgba(255,255,255,.025);
+}
+.kc-view-profile-form h2 { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; margin: 0; font-size: 15px; }
+.kc-view-profile-form > label { display: grid; gap: 6px; color: #bbb; font-size: 11px; }
+.kc-view-profile-form input:not([type=checkbox]), .kc-view-profile-form select {
+  width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.16);
+  border-radius: 8px; background: #101010; color: #f4f4f4; font: inherit; font-size: 12px;
+}
+.kc-view-profile-form .kc-view-profile-check { display: flex; align-items: center; gap: 8px; min-height: 38px; }
+.kc-view-profile-check input { accent-color: #ddd; }
+.kc-view-profile-form-actions { display: flex; grid-column: 1 / -1; justify-content: flex-end; gap: 8px; }
+.kc-view-profile-notice { margin: 9px 0 15px; color: #c9c9c9; font-size: 12px; }
+@media (max-width: 680px) {
+  .kc-view-profile-trigger { min-height: 34px; gap: 5px; padding: 0 7px; }
+  .kc-view-profile-trigger-name { max-width: 74px; }
+  .kc-view-profiles-head { align-items: flex-start; flex-direction: column; }
+  .kc-view-profile-form { grid-template-columns: 1fr; padding: 14px; }
+  .kc-view-profile-form h2, .kc-view-profile-form-actions { grid-column: 1; }
+}
