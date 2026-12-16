@@ -6,8 +6,8 @@ Last reviewed: 2026-12-16.
 
 - **Phases 2–8:** merged to `main` through PRs #149–#155.
 - **Phase 1:** PR #139 (Movies catalogue and library stability) merged on 2026-12-14. The separate Netflx Web migration/baseline audit, PR #148, remains open and draft. Its audit document was refreshed against current `main` at `b850c651` in commit `cb924f2`; the documentation-only CI run passed. Review and formal closure remain pending.
-- **Phase 9:** trailer previews and grayscale refinement are in draft PR #156. The shared Movie/TV trailer mapper and dialog keyboard/focus handling are present in that branch. Short-viewport scrolling and pointer-based backdrop dismissal are also implemented. CI passed for commit `0f12266`; the subsequent shared frontend trailer-type consolidation is being checked. Desktop/mobile accessibility, screen-reader, iframe privacy and real-device playback checks remain open.
-- **Priority 1 security remediation:** draft PR #157 contains profile PIN counter hardening, IPv6-normalized IP rate limiting, seven-day rate-limit retention migration 0018 and regression tests. Typecheck, unit tests and build passed for code commit `35d858c`; later documentation-only updates require their own check. Migration 0018 has not been applied to staging or production.
+- **Phase 9:** trailer previews and grayscale refinement are in draft PR #156. The shared Movie/TV trailer mapper and dialog keyboard/focus handling are present in that branch. Short-viewport scrolling, pointer-based backdrop dismissal and the shared frontend trailer type are implemented. Typecheck, tests and build passed for latest commit `fca7196` (run #49800915477). Desktop/mobile accessibility, screen-reader, iframe privacy and real-device playback checks remain open.
+- **Priority 1 security remediation:** draft PR #157 contains profile PIN counter hardening, IPv6-normalized IP rate limiting, seven-day rate-limit retention migration 0018 and regression tests. Typecheck, unit tests and build passed for code commit `35d858c` and documentation commit `e567f94` (run #49801123444). Migration 0018 has not been applied to staging or production.
 - **Phase 10:** integration and release-readiness acceptance is defined in `docs/PHASE_10_INTEGRATION_RELEASE.md`. It is verification work, not another feature phase.
 
 The merged phase count is therefore 7 of 9 feature phases (Phases 2–8). Phase 1 audit closure and Phase 9 acceptance remain outstanding.
@@ -48,8 +48,8 @@ The merged phase count is therefore 7 of 9 feature phases (Phases 2–8). Phase 
 ## Verification snapshot
 
 - `main` at `b850c651` passed the root typecheck, unit tests and build workflow on 2026-12-16.
-- PR #156 passed typecheck, unit tests and build for commit `0f12266`; its deployment job was skipped. The latest shared-type consolidation commit is still being checked.
-- PR #157 passed typecheck, unit tests and build for commit `35d858c`; its deployment job was skipped. Documentation changes made afterward require their own check.
+- PR #156 passed typecheck, unit tests and build for latest commit `fca7196`; its deployment job was skipped.
+- PR #157 code commit `35d858c` and documentation commit `e567f94` passed typecheck, unit tests and build; deployment jobs were skipped.
 - These CI results do not replace real browser/device checks, Worker CPU measurements, isolated D1 concurrency tests, or production backup/restore evidence.
 
 See `docs/PHASE_10_INTEGRATION_RELEASE.md` for the release acceptance gate. Production deployment and production D1 migrations remain separately gated pending explicit approval.
