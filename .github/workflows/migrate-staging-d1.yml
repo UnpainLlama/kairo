@@ -67,6 +67,10 @@ jobs:
           npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM d1_migrations WHERE name = '0017_viewing_profiles.sql';"
           echo "## Current foreign-key check"
           npx wrangler d1 execute DB --remote --env staging --command "PRAGMA foreign_key_check;"
+          echo "## Exact live table DDL"
+          npx wrangler d1 execute DB --remote --env staging --command "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name IN ('sessions', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress');"
+          echo "## Legacy row counts"
+          npx wrangler d1 execute DB --remote --env staging --command "SELECT 'accounts' AS table_name, COUNT(*) AS row_count FROM user_profiles UNION ALL SELECT 'sessions', COUNT(*) FROM sessions UNION ALL SELECT 'movie_library', COUNT(*) FROM user_movie_library_refs UNION ALL SELECT 'movie_progress', COUNT(*) FROM user_movie_watch_progress UNION ALL SELECT 'tv_episode_progress', COUNT(*) FROM user_tv_episode_watch_progress;"
 
       - name: Verify Phase 6 progress table and migration journal
         shell: bash
