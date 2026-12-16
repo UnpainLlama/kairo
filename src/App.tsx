@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  Bookmark, ChevronRight, Clapperboard, Compass, Flame,
-  LogIn, LogOut, Search, Settings, Tv, UserRound,
+  Bookmark, ChevronRight, Clapperboard, Film, Flame,
+  LogIn, LogOut, Settings, Tv, UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
@@ -11,6 +11,7 @@ import MoviesBrowsePage from './pages/MoviesBrowsePage';
 import MoviesSearchPage from './pages/MoviesSearchPage';
 import MoviesLibraryPage from './pages/MoviesLibraryPage';
 import MoviesDetailPage from './pages/MoviesDetailPage';
+import MoviesTvDetailPage from './pages/MoviesTvDetailPage';
 import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
@@ -20,10 +21,10 @@ type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; act
 
 const moviesNavItems: NavItem[] = [
   { to: '/', label: 'Home', icon: Clapperboard, end: true },
-  { to: '/movies/browse/trending', label: 'Trending', icon: Flame },
-  { to: '/movies/browse/popular', label: 'Discover', icon: Compass },
-  { to: '/movies/search', label: 'Search', icon: Search },
-  { to: '/movies/library', label: 'My list', icon: Bookmark },
+  { to: '/tv-shows', label: 'TV Shows', icon: Tv },
+  { to: '/movies', label: 'Movies', icon: Film },
+  { to: '/new-and-popular', label: 'New & Popular', icon: Flame },
+  { to: '/my-list', label: 'My List', icon: Bookmark },
 ];
 
 function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
@@ -204,11 +205,15 @@ export default function App() {
           <Route path="/" element={<MoviesHomePage />} />
           <Route path="/youtube" element={<Navigate to="/" replace />} />
           <Route path="/youtube/*" element={<Navigate to="/" replace />} />
-          <Route path="/movies" element={<Navigate to="/" replace />} />
+          <Route path="/movies" element={<MoviesBrowsePage defaultType="movie" />} />
+          <Route path="/tv-shows" element={<MoviesBrowsePage defaultType="tv" />} />
+          <Route path="/new-and-popular" element={<MoviesBrowsePage defaultType="all" categoryOverride="new-and-popular" />} />
+          <Route path="/my-list" element={<MoviesLibraryPage />} />
           <Route path="/movies/search" element={<MoviesSearchPage />} />
-          <Route path="/movies/library" element={<MoviesLibraryPage />} />
-          <Route path="/movies/browse/:category" element={<MoviesBrowsePage />} />
+          <Route path="/movies/library" element={<Navigate to="/my-list" replace />} />
+          <Route path="/movies/browse/:category" element={<MoviesBrowsePage defaultType="all" />} />
           <Route path="/movies/:externalId/watch" element={<MoviesWatchPage />} />
+          <Route path="/movies/tv/:externalId" element={<MoviesTvDetailPage />} />
           <Route path="/movies/:externalId" element={<MoviesDetailPage />} />
           <Route path="/watch" element={<AnimeAppRedirect to="/anime" />} />
           <Route path="/search" element={<AnimeAppRedirect to="/anime/search" />} />
