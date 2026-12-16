@@ -1,11 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const root = process.cwd();
-
 function readProjectFile(path: string): string {
-  return readFileSync(resolve(root, path), 'utf8');
+  const projectRoot = new URL('../', import.meta.url);
+  return readFileSync(new URL(path, projectRoot), 'utf8');
 }
 
 /**
