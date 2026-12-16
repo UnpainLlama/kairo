@@ -20,6 +20,8 @@ import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
 import { AboutPage, AccountPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
+import ViewingProfilesPage from './pages/ViewingProfilesPage';
+import ViewingProfileControl from './components/ViewingProfileControl';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
 
@@ -134,6 +136,7 @@ export default function App() {
       <header className="kc-topbar">
         <div className="kc-topbar-inner">
           <SearchBar mode="movies" />
+          <ViewingProfileControl />
           <div className={`kc-menu-wrap${menuOpen ? ' open' : ''}`} ref={menuRef}>
             <button
               ref={menuTriggerRef}
@@ -231,6 +234,7 @@ export default function App() {
           <Route path="/watch/:slug/:episodeNumber" element={<LegacyAnimeWatchRedirect />} />
           <Route path="/history" element={<AnimeAppRedirect to="/anime/history" />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/profiles" element={<ViewingProfilesPage />} />
           <Route path="/library" element={<AccountPage title="My Library" />} />
           <Route path="/favorites" element={<AccountPage title="Favorites" />} />
           <Route path="/settings" element={<AccountPage title="Settings" />} />
