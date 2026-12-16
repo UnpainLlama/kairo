@@ -15,6 +15,7 @@ import MoviesTvDetailPage from './pages/MoviesTvDetailPage';
 import MoviesTvSeasonPage from './pages/MoviesTvSeasonPage';
 import MoviesTvEpisodePage from './pages/MoviesTvEpisodePage';
 import MoviesTvWatchPage from './pages/MoviesTvWatchPage';
+import { TvTitleModal } from './components/TvTitleDetail';
 import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
@@ -237,6 +238,8 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
+
+      <TvTitleModal />
 
       <nav className="kc-mobile-nav" aria-label="Primary navigation">
         {activeMobileItems.map(({ to, label, icon: Icon, end }) => (

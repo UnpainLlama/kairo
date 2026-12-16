@@ -37,6 +37,7 @@ export function cinesrcTvEpisodeEmbedUrl(
   tmdbId: string | number,
   seasonNumber: number,
   episodeNumber: number,
+  startTime = 0,
 ): string {
   const id = validatedTmdbId(tmdbId, 'TV');
   if (!Number.isInteger(seasonNumber) || seasonNumber < 0 || seasonNumber > 999) {
@@ -52,5 +53,9 @@ export function cinesrcTvEpisodeEmbedUrl(
     back: 'close',
     color: '#e5e5e5',
   });
+  if (Number.isFinite(startTime) && startTime >= 1) {
+    params.set('t', String(Math.floor(startTime)));
+    params.set('continueprompt', 'false');
+  }
   return `${CINESRC_ORIGIN}/embed/tv/${id}?${params.toString()}`;
 }

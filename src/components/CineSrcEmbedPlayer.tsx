@@ -56,7 +56,7 @@ export default function CineSrcEmbedPlayer({
   const embedUrl = useMemo(() => {
     try {
       return mediaType === 'tv'
-        ? cinesrcTvEpisodeEmbedUrl(tmdbId, seasonNumber ?? -1, episodeNumber ?? -1)
+        ? cinesrcTvEpisodeEmbedUrl(tmdbId, seasonNumber ?? -1, episodeNumber ?? -1, initialTime)
         : cinesrcMovieEmbedUrl(tmdbId, initialTime);
     } catch {
       return null;
@@ -97,6 +97,11 @@ export default function CineSrcEmbedPlayer({
           typeof nextSeason === 'number' && Number.isInteger(nextSeason) && nextSeason >= 0 && nextSeason <= 999 &&
           typeof nextEpisode === 'number' && Number.isInteger(nextEpisode) && nextEpisode >= 0 && nextEpisode <= 9999
         ) {
+          const previous = latestProgress.current;
+          if (previous) {
+            onProgressRef.current?.(previous.currentTime, previous.duration, previous.completed, 'pause');
+          }
+          latestProgress.current = null;
           onEpisodeChangeRef.current?.(nextSeason, nextEpisode, data.internalNavigation === true);
         }
       } else if (
