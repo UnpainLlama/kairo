@@ -50,10 +50,9 @@ jobs:
         run: npx wrangler d1 migrations list DB --remote --env staging
 
       - name: Apply staging D1 migrations
-        if: ${{ false }}
         run: npx wrangler d1 migrations apply DB --remote --env staging
 
-      - name: Diagnose staging D1 legacy schema (read-only)
+      - name: Record staging schema preflight (read-only)
         shell: bash
         run: |
           set -euo pipefail
