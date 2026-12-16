@@ -17,7 +17,7 @@ Add multiple viewing profiles to a single Kairo account. Account authentication 
 
 - Up to five viewing profiles per account, including the default profile.
 - Profile names are 2–24 characters and unique within an account, case-insensitively.
-- Each profile has a validated avatar identifier and an optional numeric PIN (4–8 digits).
+- Each profile has a validated avatar identifier and an optional numeric PIN (4–8 digits). Age-based content restrictions are not part of this phase.
 - The default profile cannot be deleted. A profile cannot be switched to without verifying its PIN when one is configured.
 - Profile deletion removes only that profile's Movies/TV saved state and progress. Account authentication and other profiles remain intact.
 - PIN attempts must be rate-limited server-side using hashed account/profile/IP bucket keys. Do not store raw PINs or raw IP addresses.
