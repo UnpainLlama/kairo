@@ -52,6 +52,11 @@ export default function TrailerPreview({ title, trailers }: { title: string; tra
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      if (!first || !last) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
       const current = document.activeElement;
 
       if (!dialog.contains(current)) {
@@ -66,9 +71,18 @@ export default function TrailerPreview({ title, trailers }: { title: string; tra
       }
     };
 
+    // A cross-origin player iframe does not bubble key events to the parent document.
+    // Catch focus leaving the dialog (including Tab from the iframe) and pull it back in.
+    const onFocusIn = (event: FocusEvent) => {
+      const dialog = dialogRef.current;
+      if (dialog && !dialog.contains(event.target as Node | null)) closeButtonRef.current?.focus();
+    };
+
     document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('focusin', onFocusIn);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', onFocusIn);
       if (triggerRef.current?.isConnected) triggerRef.current.focus();
       triggerRef.current = null;
     };
