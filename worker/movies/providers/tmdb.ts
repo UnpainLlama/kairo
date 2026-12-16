@@ -8,6 +8,7 @@ import type {
   MoviePage,
   MovieSearchQuery,
   MovieSummary,
+  MovieTrailer,
   MovieProviderAttribution,
 } from '../types';
 import { MovieProviderError } from '../types';
