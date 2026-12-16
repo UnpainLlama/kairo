@@ -13,7 +13,9 @@ Add trailer discovery and preview playback to the Kairo Movies and TV detail exp
 - No arbitrary provider URL, third-party embed host, or unvalidated video key is accepted.
 - Trailer previews are click-to-play. No iframe is created until the user selects a trailer.
 - Playback uses YouTube's privacy-enhanced `youtube-nocookie.com` embed host; it is not used as the Movie/TV playback provider.
-- The iframe is labelled, responsive 16:9, and dismissible by clicking the overlay or the close control.
+- The iframe is labelled, responsive 16:9, and loaded only after an explicit trailer selection.
+- The modal dialog receives initial focus, closes on Escape, keeps Tab and Shift+Tab navigation inside the dialog, and restores focus to the trailer button that opened it.
+- The dialog has a unique accessible heading, and its close control has a title-specific accessible name.
 
 ## UI
 
@@ -31,5 +33,7 @@ Add trailer discovery and preview playback to the Kairo Movies and TV detail exp
 
 ## Validation
 
-- Provider tests cover official trailer ranking, teaser handling, invalid YouTube keys, and rejection of non-YouTube hosts.
-- Full typecheck, unit tests, build, and isolated local D1 / YouTube.js integration checks are required before merge.
+- Shared mapper tests cover Movie/TV-identical ranking, teaser handling, malformed records, invalid YouTube keys, rejection of non-YouTube hosts, and the eight-item limit.
+- Movie and TV provider tests continue to exercise the shared mapping through their detail responses.
+- Full typecheck, unit tests, and build are required before merge.
+- Real desktop/mobile keyboard and screen-reader checks, iframe privacy verification, and isolated local D1 / YouTube.js integration checks remain release acceptance work.

@@ -1,5 +1,6 @@
 import { providerFetch, readJson, USER_AGENT, type FetchLike, isObject, asString } from '../../http';
 import { ProviderError } from '../../errors';
+import { mapTmdbTrailers } from '../../trailers';
 import type {
   MediaCatalogProvider,
   MediaCredit,
@@ -7,7 +8,6 @@ import type {
   MediaEpisode,
   MediaSeasonDetail,
   MediaSeasonSummary,
-  MediaTrailer,
   MediaDiscoverQuery,
   MediaGenre,
   MediaPage,
@@ -431,25 +431,7 @@ export function createTmdbMediaProvider(
       const credits = isObject(raw.credits) ? raw.credits : {};
       const castRaw = Array.isArray(credits.cast) ? credits.cast : [];
       const crewRaw = Array.isArray(credits.crew) ? credits.crew : [];
-      const videoBlock = isObject(raw.videos) ? raw.videos : {};
-      const videoResults = Array.isArray(videoBlock.results) ? videoBlock.results : [];
-      const trailers: MediaTrailer[] = videoResults.flatMap((item): MediaTrailer[] => {
-        if (!isObject(item) || item.site !== 'YouTube' ||
-            (item.type !== 'Trailer' && item.type !== 'Teaser') ||
-            typeof item.key !== 'string' || !/^[A-Za-z0-9_-]{6,20}$/.test(item.key)) return [];
-        const published = asString(item.published_at);
-        const publishedAt = published && Number.isFinite(Date.parse(published)) ? published.slice(0, 10) : null;
-        return [{
-          id: asString(item.id) ?? item.key,
-          name: asString(item.name) ?? (item.type === 'Trailer' ? 'Official trailer' : 'Teaser'),
-          key: item.key,
-          publishedAt,
-          official: item.official === true,
-          type: item.type,
-        }];
-      }).sort((a, b) => Number(b.official) - Number(a.official) ||
-        Number(b.type === 'Trailer') - Number(a.type === 'Trailer') ||
-        (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')).slice(0, 8);
+      const trailers = mapTmdbTrailers(raw.videos);
       const external = isObject(raw.external_ids) ? raw.external_ids : {};
       const imdb = asString(external.imdb_id) ?? asString(raw.imdb_id);
       const episodeRuntime = Array.isArray(raw.episode_run_time)
