@@ -30,7 +30,6 @@ function safeProfile(row: any) {
     name: row.name,
     avatarId: row.avatarId,
     isDefault: Boolean(row.isDefault),
-    isKids: Boolean(row.isKids),
     hasPin: Boolean(row.pinHash),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -42,7 +41,6 @@ type ProfileRow = {
   name: string;
   avatarId: string;
   isDefault: number;
-  isKids: number;
   pinHash: string | null;
   createdAt: number;
   updatedAt: number;
@@ -50,7 +48,7 @@ type ProfileRow = {
 async function profileForUser(db: D1Database, userId: string, profileId: string): Promise<ProfileRow | null> {
   return db.prepare(`
     SELECT id, user_id AS userId, name, avatar_id AS avatarId,
-           is_default AS isDefault, is_kids AS isKids, pin_hash AS pinHash,
+           is_default AS isDefault, pin_hash AS pinHash,
            created_at AS createdAt, updated_at AS updatedAt
     FROM user_viewing_profiles
     WHERE user_id = ? AND id = ?
@@ -121,7 +119,6 @@ export function registerViewingProfileRoutes(app: any): void {
     const body = await c.req.json().catch(() => null) as Record<string, unknown> | null;
     if (!body || !validName(body.name) ||
         (body.avatarId !== undefined && !validAvatar(body.avatarId)) ||
-        (body.isKids !== undefined && typeof body.isKids !== 'boolean') ||
         (body.pin !== undefined && body.pin !== null && (typeof body.pin !== 'string' || !/^[0-9]{4,8}$/.test(body.pin)))) {
       return fail(c, 400, 'VALIDATION_ERROR', 'Provide a 2–24 character profile name, a valid avatar, and an optional 4–8 digit PIN.');
     }
@@ -135,10 +132,10 @@ export function registerViewingProfileRoutes(app: any): void {
       const pinHash = pin ? await hashProfilePin(pin) : null;
       const inserted = await c.env.DB.prepare(`
         INSERT INTO user_viewing_profiles
-          (id, user_id, name, avatar_id, is_default, is_kids, pin_hash, created_at, updated_at)
-        SELECT ?, ?, ?, ?, 0, ?, ?, ?, ?
+          (id, user_id, name, avatar_id, is_default, pin_hash, created_at, updated_at)
+        SELECT ?, ?, ?, ?, 0, ?, ?, ?
         WHERE (SELECT COUNT(*) FROM user_viewing_profiles WHERE user_id = ?) < 5
-      `).bind(id, user.id, body.name.trim(), body.avatarId ?? 'profile-01', body.isKids === true ? 1 : 0, pinHash, now, now, user.id).run();
+      `).bind(id, user.id, body.name.trim(), body.avatarId ?? 'profile-01', pinHash, now, now, user.id).run();
       if (Number(inserted.meta?.changes ?? 0) !== 1) {
         return fail(c, 400, 'PROFILE_LIMIT_REACHED', 'An account can have up to five viewing profiles.');
       }
@@ -161,7 +158,6 @@ export function registerViewingProfileRoutes(app: any): void {
     if (!body || Object.keys(body).length === 0) return fail(c, 400, 'VALIDATION_ERROR', 'Provide profile changes.');
     if (body.name !== undefined && !validName(body.name)) return fail(c, 400, 'VALIDATION_ERROR', 'Profile names must contain 2–24 characters.');
     if (body.avatarId !== undefined && !validAvatar(body.avatarId)) return fail(c, 400, 'VALIDATION_ERROR', 'Choose a valid profile avatar.');
-    if (body.isKids !== undefined && typeof body.isKids !== 'boolean') return fail(c, 400, 'VALIDATION_ERROR', 'isKids must be a boolean.');
     const changesPin = body.pin !== undefined || body.removePin === true;
     if (body.removePin !== undefined && body.removePin !== true) return fail(c, 400, 'VALIDATION_ERROR', 'removePin must be true when supplied.');
     if (body.pin !== undefined && (typeof body.pin !== 'string' || !/^[0-9]{4,8}$/.test(body.pin))) return fail(c, 400, 'VALIDATION_ERROR', 'Profile PIN must contain 4–8 digits.');
@@ -183,12 +179,11 @@ export function registerViewingProfileRoutes(app: any): void {
       const now = Date.now();
       await c.env.DB.prepare(`
         UPDATE user_viewing_profiles
-        SET name = ?, avatar_id = ?, is_kids = ?, pin_hash = ?, updated_at = ?
+        SET name = ?, avatar_id = ?, pin_hash = ?, updated_at = ?
         WHERE user_id = ? AND id = ?
       `).bind(
         body.name === undefined ? profile.name : (body.name as string).trim(),
         body.avatarId === undefined ? profile.avatarId : body.avatarId,
-        body.isKids === undefined ? profile.isKids : (body.isKids ? 1 : 0),
         pinHash, now, user.id, id,
       ).run();
       const updated = await profileForUser(c.env.DB, user.id, id);
