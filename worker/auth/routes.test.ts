@@ -18,6 +18,7 @@ function getHandler(method: string, path: string): Handler {
 function mockDb(options: { existingEmail?: boolean } = {}) {
   const batches: any[][] = [];
   const calls: Array<{ sql: string; values: unknown[] }> = [];
+  let defaultProfileCreated = false;
   const db = {
     prepare(sql: string) {
       return {
@@ -27,6 +28,17 @@ function mockDb(options: { existingEmail?: boolean } = {}) {
             first: async () => {
               if (sql.includes('INSERT INTO auth_rate_limits')) return { attempts: 1 };
               if (sql.startsWith('SELECT id FROM user_profiles')) return options.existingEmail ? { id: 'existing-user' } : null;
+              if (sql.startsWith('SELECT display_name AS displayName FROM user_profiles')) return { displayName: 'Kairo tester' };
+              if (sql.startsWith('SELECT id FROM user_viewing_profiles WHERE user_id = ? AND is_default = 1')) {
+                if (!defaultProfileCreated) {
+                  defaultProfileCreated = true;
+                  return null;
+                }
+                return { id: 'default-test-user' };
+              }
+              if (sql.startsWith('SELECT id FROM user_viewing_profiles WHERE user_id = ? AND id = ?')) {
+                return { id: values[1] };
+              }
               return null;
             },
             run: async () => ({ success: true, meta: { changes: 1 } }),
@@ -83,6 +95,8 @@ describe('email account registration', () => {
     expect(payload).toMatchObject({ success: true, data: { signedIn: true } });
     expect(store.batches).toHaveLength(1);
     expect(store.batches[0]).toHaveLength(3);
+    expect(store.calls.some((call) => call.sql.includes('INSERT OR IGNORE INTO user_viewing_profiles'))).toBe(true);
+    expect(store.calls.some((call) => call.sql.includes('active_profile_id'))).toBe(true);
     expect(store.calls.some((call) => call.sql.includes('INSERT INTO sessions'))).toBe(true);
     expect(ctx.responseHeaders.get('set-cookie')).toMatch(/^kairo_session=[A-Za-z0-9_-]{43};/);
   });
