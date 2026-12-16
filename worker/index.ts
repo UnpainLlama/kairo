@@ -542,8 +542,8 @@ app.post('/api/v1/me/movies/library', async (c) => {
   try {
     if (status === null && !isFavorite && rating === null) {
       await c.env.DB.prepare(
-        `DELETE FROM user_movie_library_refs WHERE user_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
-      ).bind(user.id, providerId, externalId).run();
+        `DELETE FROM user_movie_library_refs WHERE user_id = ? AND profile_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
+      ).bind(user.id, user.profileId, providerId, externalId).run();
       return ok(c, { removed: true, providerId, externalId });
     }
     await c.env.DB.prepare(`
@@ -575,8 +575,8 @@ app.delete('/api/v1/me/movies/library/:providerId/:externalId', async (c) => {
   }
   try {
     await c.env.DB.prepare(
-      `DELETE FROM user_movie_library_refs WHERE user_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
-    ).bind(user.id, providerId, externalId).run();
+      `DELETE FROM user_movie_library_refs WHERE user_id = ? AND profile_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
+    ).bind(user.id, user.profileId, providerId, externalId).run();
     return ok(c, { removed: true });
   } catch (error) {
     logError(c, 'movie_library_delete_failed', error);
