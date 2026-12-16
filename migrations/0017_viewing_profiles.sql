@@ -10,7 +10,6 @@ CREATE TABLE user_viewing_profiles (
   name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 2 AND 24),
   avatar_id TEXT NOT NULL DEFAULT 'profile-01',
   is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
-  is_kids INTEGER NOT NULL DEFAULT 0 CHECK (is_kids IN (0, 1)),
   -- Encoded PBKDF2 hash only. Raw PINs are never stored.
   pin_hash TEXT,
   created_at INTEGER NOT NULL,
@@ -24,7 +23,7 @@ CREATE UNIQUE INDEX idx_user_viewing_profiles_default
 
 -- Existing account holders start with one default viewing profile.
 INSERT INTO user_viewing_profiles (
-  id, user_id, name, avatar_id, is_default, is_kids, pin_hash, created_at, updated_at
+  id, user_id, name, avatar_id, is_default, pin_hash, created_at, updated_at
 )
 SELECT
   'default-' || id,
@@ -32,7 +31,6 @@ SELECT
   substr(display_name, 1, 24),
   'profile-01',
   1,
-  0,
   NULL,
   CAST(strftime('%s', 'now') AS INTEGER) * 1000,
   CAST(strftime('%s', 'now') AS INTEGER) * 1000
