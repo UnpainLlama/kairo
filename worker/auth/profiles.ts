@@ -83,9 +83,9 @@ async function checkProfilePin(
   ip: string,
 ): Promise<'ok' | 'invalid' | 'rate_limited'> {
   if (!profile.pinHash) return 'ok';
-  if (typeof pin !== 'string' || !/^[0-9]{4,8}$/.test(pin)) return 'invalid';
   const limit = await rateLimitPin(db, userId, profile.id, ip);
   if (!limit.allowed) return 'rate_limited';
+  if (typeof pin !== 'string' || !/^[0-9]{4,8}$/.test(pin)) return 'invalid';
   const valid = await verifyProfilePin(pin, profile.pinHash);
   if (valid) await db.prepare('DELETE FROM auth_rate_limits WHERE bucket_key = ?').bind(limit.key).run();
   return valid ? 'ok' : 'invalid';
@@ -126,9 +126,6 @@ export function registerViewingProfileRoutes(app: any): void {
       return fail(c, 400, 'VALIDATION_ERROR', 'Provide a 2–24 character profile name, a valid avatar, and an optional 4–8 digit PIN.');
     }
     try {
-      const count = await c.env.DB.prepare('SELECT COUNT(*) AS count FROM user_viewing_profiles WHERE user_id = ?')
-        .bind(user.id).first() as { count: number } | null;
-      if (Number(count?.count ?? 0) >= 5) return fail(c, 400, 'PROFILE_LIMIT_REACHED', 'An account can have up to five viewing profiles.');
       const pin = typeof body.pin === 'string' ? body.pin : null;
       if (pin && !await hasRecentSession(c.env.DB, c.req.header('Cookie') ?? null)) {
         return fail(c, 403, 'REAUTH_REQUIRED', 'Sign in again before setting a profile PIN.');
@@ -136,11 +133,15 @@ export function registerViewingProfileRoutes(app: any): void {
       const now = Date.now();
       const id = crypto.randomUUID();
       const pinHash = pin ? await hashProfilePin(pin) : null;
-      await c.env.DB.prepare(`
+      const inserted = await c.env.DB.prepare(`
         INSERT INTO user_viewing_profiles
           (id, user_id, name, avatar_id, is_default, is_kids, pin_hash, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)
-      `).bind(id, user.id, body.name.trim(), body.avatarId ?? 'profile-01', body.isKids === true ? 1 : 0, pinHash, now, now).run();
+        SELECT ?, ?, ?, ?, 0, ?, ?, ?, ?
+        WHERE (SELECT COUNT(*) FROM user_viewing_profiles WHERE user_id = ?) < 5
+      `).bind(id, user.id, body.name.trim(), body.avatarId ?? 'profile-01', body.isKids === true ? 1 : 0, pinHash, now, now, user.id).run();
+      if (Number(inserted.meta?.changes ?? 0) !== 1) {
+        return fail(c, 400, 'PROFILE_LIMIT_REACHED', 'An account can have up to five viewing profiles.');
+      }
       const row = await profileForUser(c.env.DB, user.id, id);
       return ok(c, safeProfile(row), 201);
     } catch (error) {
