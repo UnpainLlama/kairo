@@ -55,23 +55,24 @@ async function profileForUser(db: D1Database, userId: string, profileId: string)
     LIMIT 1
   `).bind(userId, profileId).first<ProfileRow>();
 }
-async function rateLimitPin(db: D1Database, userId: string, profileId: string, ip: string): Promise<{ allowed: boolean; key: string }> {
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode('profile-pin:' + userId + ':' + profileId + ':' + ip),
-  );
-  const key = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+async function rateLimitPin(db: D1Database, userId: string, profileId: string, ip: string): Promise<{ allowed: boolean; keys: string[] }> {
+  const buckets = [
+    'profile-pin:profile:' + userId + ':' + profileId,
+    'profile-pin:ip:' + ip,
+  ];
+  const keys = await Promise.all(buckets.map(async bucket => {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bucket));
+    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  }));
   const now = Date.now();
-  const row = await db.prepare(`
-    INSERT INTO auth_rate_limits(bucket_key, window_started_at, attempts)
-    VALUES (?, ?, 1)
-    ON CONFLICT(bucket_key) DO UPDATE SET
-      attempts = CASE WHEN window_started_at <= ? THEN 1 ELSE attempts + 1 END,
-      window_started_at = CASE WHEN window_started_at <= ? THEN ? ELSE window_started_at END
-    RETURNING attempts
-  `).bind(key, now, now - PIN_WINDOW_MS, now - PIN_WINDOW_MS, now)
-    .first<{ attempts: number }>();
-  return { allowed: Number(row?.attempts ?? PIN_MAX_ATTEMPTS + 1) <= PIN_MAX_ATTEMPTS, key };
+  const counts: number[] = [];
+  for (const key of keys) {
+    const row = await db.prepare('INSERT INTO auth_rate_limits(bucket_key, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(bucket_key) DO UPDATE SET attempts = CASE WHEN window_started_at <= ? THEN 1 ELSE attempts + 1 END, window_started_at = CASE WHEN window_started_at <= ? THEN ? ELSE window_started_at END RETURNING attempts')
+      .bind(key, now, now - PIN_WINDOW_MS, now - PIN_WINDOW_MS, now)
+      .first<{ attempts: number }>();
+    counts.push(Number(row?.attempts ?? PIN_MAX_ATTEMPTS + 1));
+  }
+  return { allowed: counts.every(count => count <= PIN_MAX_ATTEMPTS), keys };
 }
 async function checkProfilePin(
   db: D1Database,
@@ -85,7 +86,7 @@ async function checkProfilePin(
   if (!limit.allowed) return 'rate_limited';
   if (typeof pin !== 'string' || !/^[0-9]{4,8}$/.test(pin)) return 'invalid';
   const valid = await verifyProfilePin(pin, profile.pinHash);
-  if (valid) await db.prepare('DELETE FROM auth_rate_limits WHERE bucket_key = ?').bind(limit.key).run();
+  if (valid) await db.batch(limit.keys.map(key => db.prepare('DELETE FROM auth_rate_limits WHERE bucket_key = ?').bind(key)));
   return valid ? 'ok' : 'invalid';
 }
 
