@@ -188,18 +188,21 @@ describe('viewing profile routes', () => {
     expect(store.calls.filter(call => call.sql.startsWith('DELETE FROM auth_rate_limits'))).toHaveLength(0);
   });
 
-  it('does not create a shared IP bucket when the edge IP header is missing', async () => {
-    const store = database({ selectedProfile: profileRow });
-    const { invoke } = registerHandlers(store.db, { 'CF-Connecting-IP': '' });
-    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
-      pin: '1234',
-    }, { profileId: 'profile-2' });
+  it.each(['', 'unknown', '999.999.999.999', '::::'])(
+    'does not create a shared IP bucket for invalid edge IP %j',
+    async edgeIp => {
+      const store = database({ selectedProfile: profileRow });
+      const { invoke } = registerHandlers(store.db, { 'CF-Connecting-IP': edgeIp });
+      const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+        pin: '1234',
+      }, { profileId: 'profile-2' });
 
-    expect(response.status).toBe(200);
-    const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
-    expect(increments).toHaveLength(1);
-    expect(String(increments[0].values[0])).toMatch(/^[a-f0-9]{64}$/);
-  });
+      expect(response.status).toBe(200);
+      const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
+      expect(increments).toHaveLength(1);
+      expect(String(increments[0].values[0])).toMatch(/^[a-f0-9]{64}$/);
+    },
+  );
 
   it('rate limits incorrect PIN attempts before changing the active profile', async () => {
     const store = database({ selectedProfile: profileRow, attempts: 9 });
