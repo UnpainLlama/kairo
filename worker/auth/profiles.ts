@@ -103,7 +103,7 @@ export function registerViewingProfileRoutes(app: any): void {
         FROM user_viewing_profiles
         WHERE user_id = ?
         ORDER BY is_default DESC, created_at ASC
-      `).bind(user.id).all<ProfileRow>();
+      `).bind(user.id).all() as { results?: ProfileRow[] };
       return ok(c, {
         items: (result.results ?? []).map(safeProfile),
         activeProfileId: user.profileId,
@@ -127,7 +127,7 @@ export function registerViewingProfileRoutes(app: any): void {
     }
     try {
       const count = await c.env.DB.prepare('SELECT COUNT(*) AS count FROM user_viewing_profiles WHERE user_id = ?')
-        .bind(user.id).first<{ count: number }>();
+        .bind(user.id).first() as { count: number } | null;
       if (Number(count?.count ?? 0) >= 5) return fail(c, 400, 'PROFILE_LIMIT_REACHED', 'An account can have up to five viewing profiles.');
       const pin = typeof body.pin === 'string' ? body.pin : null;
       if (pin && !await hasRecentSession(c.env.DB, c.req.header('Cookie') ?? null)) {
@@ -211,7 +211,7 @@ export function registerViewingProfileRoutes(app: any): void {
       if (profile.isDefault) return fail(c, 400, 'DEFAULT_PROFILE_REQUIRED', 'The default viewing profile cannot be deleted.');
       const fallback = await c.env.DB.prepare(
         'SELECT id FROM user_viewing_profiles WHERE user_id = ? AND is_default = 1 LIMIT 1',
-      ).bind(user.id).first<{ id: string }>();
+      ).bind(user.id).first() as { id: string } | null;
       if (!fallback) return fail(c, 503, 'DEFAULT_PROFILE_MISSING', 'The default viewing profile is unavailable.');
       await c.env.DB.batch([
         c.env.DB.prepare('UPDATE sessions SET active_profile_id = ? WHERE user_id = ? AND active_profile_id = ?')
