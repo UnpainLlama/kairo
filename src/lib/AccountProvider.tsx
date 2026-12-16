@@ -5,7 +5,6 @@ export type ViewingProfileSummary = {
   id: string;
   name: string;
   avatarId: string;
-  isKids: boolean;
   hasPin: boolean;
 };
 export type KairoAccountState = {
@@ -81,7 +80,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
                   id: user.activeProfile.id,
                   name: typeof user.activeProfile.name === 'string' ? user.activeProfile.name : 'Profile',
                   avatarId: typeof user.activeProfile.avatarId === 'string' ? user.activeProfile.avatarId : 'profile-01',
-                  isKids: user.activeProfile.isKids === true,
                   hasPin: user.activeProfile.hasPin === true,
                 }
               : null,
