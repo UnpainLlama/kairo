@@ -90,7 +90,7 @@ CREATE TABLE user_tv_episode_watch_progress_new (
   FOREIGN KEY (user_id,profile_id) REFERENCES user_viewing_profiles(user_id,id) ON DELETE CASCADE
 );
 INSERT INTO user_tv_episode_watch_progress_new (user_id,profile_id,provider_id,external_id,show_external_id,season_number,episode_number,show_title,season_name,episode_title,poster_url,still_url,hidden_from_continue,progress_seconds,duration_seconds,completed,updated_at)
-SELECT user_id,'default-'||user_id,provider_id,show_external_id,show_external_id,season_number,episode_number,show_title,season_name,episode_title,poster_url,still_url,hidden_from_continue,progress_seconds,duration_seconds,completed,updated_at
+SELECT user_id,'default-'||user_id,provider_id,COALESCE(NULLIF(show_external_id,''),external_id),COALESCE(NULLIF(show_external_id,''),external_id),season_number,episode_number,show_title,season_name,episode_title,poster_url,still_url,hidden_from_continue,progress_seconds,duration_seconds,completed,updated_at
 FROM user_tv_episode_watch_progress;
 DROP TABLE user_tv_episode_watch_progress;
 ALTER TABLE user_tv_episode_watch_progress_new RENAME TO user_tv_episode_watch_progress;
