@@ -68,9 +68,11 @@ function normalizeClientIp(value: string): string | null {
 
   if (!address.includes(':') || !/^[0-9a-f:.]+$/.test(address)) return null;
   try {
-    // URL's IPv6 parser rejects malformed colon groups before they become shared buckets.
-    new URL('http://[' + address + ']/');
-    return address;
+    // Canonicalize IPv6 so equivalent textual forms share the same rate-limit bucket.
+    const hostname = new URL('http://[' + address + ']/').hostname;
+    return hostname.startsWith('[') && hostname.endsWith(']')
+      ? hostname.slice(1, -1)
+      : null;
   } catch {
     return null;
   }

@@ -188,6 +188,24 @@ describe('viewing profile routes', () => {
     expect(store.calls.filter(call => call.sql.startsWith('DELETE FROM auth_rate_limits'))).toHaveLength(0);
   });
 
+  it.each([
+    { edgeIp: '2001:0db8:0:0:0:0:0:1', normalized: '2001:db8::1' },
+    { edgeIp: '2001:db8::1', normalized: '2001:db8::1' },
+  ])('canonicalizes IPv6 before hashing the shared IP bucket ($edgeIp)', async ({ edgeIp, normalized }) => {
+    const store = database({ selectedProfile: profileRow });
+    const { invoke } = registerHandlers(store.db, { 'CF-Connecting-IP': edgeIp });
+    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+      pin: '1234',
+    }, { profileId: 'profile-2' });
+
+    expect(response.status).toBe(200);
+    const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
+    expect(increments).toHaveLength(2);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('profile-pin:ip:' + normalized));
+    const expectedKey = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    expect(increments[1].values[0]).toBe(expectedKey);
+  });
+
   it.each(['', 'unknown', '999.999.999.999', '::::'])(
     'does not create a shared IP bucket for invalid edge IP %j',
     async edgeIp => {
