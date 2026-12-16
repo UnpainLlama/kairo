@@ -1,8 +1,30 @@
 import { readBrowserJson, writeBrowserJson, dispatchBrowserChange } from './browserPersistence';
+import type { MediaType, MediaSummary } from './media';
 import type { MovieSummary } from './movies';
 
 export type MovieLibraryStatus = 'watchlist' | 'watched';
-export type MovieLibraryEntry = MovieSummary & {
+
+/** Shared metadata shape accepted from the Movie and unified Movies + TV catalogues. */
+export type MediaLibraryTitle = {
+  mediaType?: MediaType;
+  providerId: string;
+  externalId: string;
+  title: string;
+  originalTitle: string;
+  overview: string;
+  releaseDate: string | null;
+  releaseYear: number | null;
+  originalLanguage: string | null;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  voteAverage: number | null;
+  voteCount: number;
+  popularity: number;
+  adult: boolean;
+};
+
+export type MovieLibraryEntry = MediaLibraryTitle & {
+  mediaType: MediaType;
   status: MovieLibraryStatus | null;
   isFavorite: boolean;
   addedAt: number;
@@ -30,10 +52,20 @@ function optionalString(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+export function mediaLibraryType(value: Pick<MediaLibraryTitle, 'mediaType'>): MediaType {
+  return value.mediaType ?? 'movie';
+}
+
+export function mediaLibraryKey(value: Pick<MediaLibraryTitle, 'mediaType' | 'providerId' | 'externalId'>): string {
+  return mediaLibraryType(value) + ':' + value.providerId + ':' + value.externalId;
+}
+
 function normalizeEntry(value: unknown): MovieLibraryEntry | null {
-  if (!value || typeof value !== 'object') return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
+  const mediaType = row.mediaType === undefined ? 'movie' : row.mediaType;
   if (
+    (mediaType !== 'movie' && mediaType !== 'tv') ||
     typeof row.providerId !== 'string' || !row.providerId.trim() ||
     typeof row.externalId !== 'string' || !row.externalId.trim() ||
     typeof row.title !== 'string' || !row.title.trim() ||
@@ -54,6 +86,7 @@ function normalizeEntry(value: unknown): MovieLibraryEntry | null {
   if (row.voteAverage !== null && voteAverage === null) return null;
 
   return {
+    mediaType,
     providerId: row.providerId,
     externalId: row.externalId,
     title: row.title,
@@ -76,7 +109,7 @@ function normalizeEntry(value: unknown): MovieLibraryEntry | null {
 }
 
 function writeEntries(accountId: string | null, entries: MovieLibraryEntry[]): void {
-  // Browser storage can be disabled or full; movie discovery must keep working.
+  // Browser storage can be disabled or full; media discovery must keep working.
   writeBrowserJson(storageKey(accountId), entries.slice(0, MAX_ENTRIES));
 }
 
@@ -84,7 +117,7 @@ function notifyChanged(): void {
   dispatchBrowserChange('kairo:movie-library-change');
 }
 
-/** Read the local Movies list for one signed-in account, or the isolated guest scope. */
+/** Read Movies and TV library entries for one account or the isolated guest scope. */
 export function readMovieLibrary(accountId: string | null): MovieLibraryEntry[] {
   const parsed = readBrowserJson<unknown>(storageKey(accountId), []);
   if (!Array.isArray(parsed)) return [];
@@ -95,23 +128,19 @@ export function readMovieLibrary(accountId: string | null): MovieLibraryEntry[] 
     .slice(0, MAX_ENTRIES);
 }
 
-/** Add/update a Watchlist, Watched or Favorite state without relying on server persistence. */
+/** Add/update the watchlist, watched or favorite state for either a Movie or TV show. */
 export function updateMovieLibraryEntry(
   accountId: string | null,
-  movie: MovieSummary,
+  media: MediaLibraryTitle | MovieSummary | MediaSummary,
   patch: MovieLibraryPatch,
 ): MovieLibraryEntry | null {
+  const mediaType = mediaLibraryType(media);
   const entries = readMovieLibrary(accountId);
-  const index = entries.findIndex((entry) =>
-    entry.providerId === movie.providerId && entry.externalId === movie.externalId
-  );
-  const previous = index >= 0 ? entries[index] : null;
+  const identity = mediaType + ':' + media.providerId + ':' + media.externalId;
+  const previous = entries.find(entry => mediaLibraryKey(entry) === identity) ?? null;
   const status = patch.status === undefined ? previous?.status ?? null : patch.status;
   const isFavorite = patch.isFavorite === undefined ? previous?.isFavorite ?? false : patch.isFavorite;
-
-  const nextEntries = entries.filter((entry) =>
-    entry.providerId !== movie.providerId || entry.externalId !== movie.externalId
-  );
+  const nextEntries = entries.filter(entry => mediaLibraryKey(entry) !== identity);
 
   if (status === null && !isFavorite) {
     writeEntries(accountId, nextEntries);
@@ -121,20 +150,21 @@ export function updateMovieLibraryEntry(
 
   const now = Date.now();
   const next: MovieLibraryEntry = {
-    providerId: movie.providerId,
-    externalId: movie.externalId,
-    title: movie.title,
-    originalTitle: movie.originalTitle,
-    overview: movie.overview,
-    releaseDate: movie.releaseDate,
-    releaseYear: movie.releaseYear,
-    originalLanguage: movie.originalLanguage,
-    posterUrl: movie.posterUrl,
-    backdropUrl: movie.backdropUrl,
-    voteAverage: movie.voteAverage,
-    voteCount: movie.voteCount,
-    popularity: movie.popularity,
-    adult: movie.adult,
+    mediaType,
+    providerId: media.providerId,
+    externalId: media.externalId,
+    title: media.title,
+    originalTitle: media.originalTitle,
+    overview: media.overview,
+    releaseDate: media.releaseDate,
+    releaseYear: media.releaseYear,
+    originalLanguage: media.originalLanguage,
+    posterUrl: media.posterUrl,
+    backdropUrl: media.backdropUrl,
+    voteAverage: media.voteAverage,
+    voteCount: media.voteCount,
+    popularity: media.popularity,
+    adult: media.adult,
     status,
     isFavorite,
     addedAt: previous?.addedAt ?? now,
@@ -146,15 +176,21 @@ export function updateMovieLibraryEntry(
   return next;
 }
 
-/** Remove one locally saved movie from the selected account/guest namespace. */
-export function removeMovieFromLibrary(
+/** Remove one Movie or TV show from the selected account/guest namespace. */
+export function removeMediaFromLibrary(
   accountId: string | null,
+  mediaType: MediaType,
   providerId: string,
   externalId: string,
 ): void {
-  const next = readMovieLibrary(accountId).filter((entry) =>
-    entry.providerId !== providerId || entry.externalId !== externalId
+  const next = readMovieLibrary(accountId).filter(entry =>
+    !(entry.mediaType === mediaType && entry.providerId === providerId && entry.externalId === externalId)
   );
   writeEntries(accountId, next);
   notifyChanged();
+}
+
+/** Backwards-compatible Movie-only removal helper. */
+export function removeMovieFromLibrary(accountId: string | null, providerId: string, externalId: string): void {
+  removeMediaFromLibrary(accountId, 'movie', providerId, externalId);
 }
