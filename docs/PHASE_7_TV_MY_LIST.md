@@ -8,7 +8,7 @@ Phase 7 extends the existing Movies library into a single typed library for TMDB
 
 The D1 table `user_movie_library_refs` now carries an explicit `media_type` value (`movie` or `tv`). The primary key is `user_id + media_type + provider_id + external_id`; this is required because numeric Movie and TV identifiers are separate TMDB namespaces and can overlap.
 
-Migration `0016_unified_media_library.sql` rebuilds the library table and copies every existing row as `media_type='movie'`. Existing user Movies lists are preserved. The new local-storage reader similarly treats entries without a `mediaType` property as Movies so existing guest and account browser caches remain readable.
+Migration `0016_unified_media_library.sql` rebuilds the library table and copies every existing row as `media_type='movie'`. Existing user Movies lists are preserved. The Worker readiness check also verifies the `media_type` column before reporting the D1 schema as ready. The new local-storage reader similarly treats entries without a `mediaType` property as Movies so existing guest and account browser caches remain readable.
 
 ## Persistence and API
 

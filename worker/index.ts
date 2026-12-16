@@ -477,7 +477,9 @@ app.get('/api/ready', async (c) => {
     ).all<{ name: string }>();
     const found = new Set((result.results ?? []).map((row) => row.name));
     const required = ['user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress'];
-    if (required.some((name) => !found.has(name))) {
+    const libraryColumns = await c.env.DB.prepare('PRAGMA table_info(user_movie_library_refs)').all<{ name: string }>();
+    const hasMediaType = (libraryColumns.results ?? []).some((column) => column.name === 'media_type');
+    if (required.some((name) => !found.has(name)) || !hasMediaType) {
       logError(c, 'readiness_schema_missing', new Error('required Kairo tables not found'));
       return fail(c, 503, 'DATABASE_SCHEMA_NOT_READY', 'The database is reachable but its Kairo schema is incomplete. Apply migrations.');
     }
