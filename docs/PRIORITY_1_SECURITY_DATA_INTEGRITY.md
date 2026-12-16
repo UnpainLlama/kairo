@@ -1,6 +1,6 @@
 # Priority 1 security and data-integrity work
 
-**Status:** Verification plan opened from the current `main` baseline. This branch adds PIN rate-limit hardening and bounded rate-limit retention; CI and staging verification are pending. No production database, secret, deployment, or Worker configuration was changed.
+**Status:** Code-level PIN rate-limit hardening, seven-day retention and route regression tests are committed in this draft. Typecheck, unit tests and build passed for code commit `35d858c`; staging and production verification remain pending. No remote database, secret, deployment or Worker configuration was changed.
 
 ## Scope
 
@@ -14,19 +14,19 @@ This work closes the Priority 1 findings from the nine-phase audit:
 ## Initial source findings
 
 - `worker/auth/profile-pin.ts` uses PBKDF2-HMAC-SHA-256 with 100,000 iterations and a 16-byte random salt. The cost is fixed in the encoded verifier and verification rejects other iteration counts.
-- `worker/auth/profiles.ts` scopes profile lookup by `user_id` and `id`, and scopes session profile changes by token hash and user ID. PIN attempts use hashed profile and valid-IP buckets with atomic upserts; successful verification clears only the profile counter, and missing/malformed IP metadata falls back to profile-only limiting.
+- `worker/auth/profiles.ts` scopes profile lookup by `user_id` and `id`, and scopes session profile changes by token hash and user ID. PIN attempts use hashed profile and valid-IP buckets with atomic upserts; successful verification clears only the profile counter, missing/malformed IP metadata falls back to profile-only limiting, and valid IPv6 addresses are canonicalized before hashing.
 - `worker/auth/session.ts` resolves the active profile through a join requiring both `sessions.user_id` and `sessions.active_profile_id`.
 - `migrations/0017_viewing_profiles.sql` rebuilds the sessions, unified library, Movie progress, and TV episode progress tables. It copies legacy rows into each account's default profile and preserves the staging-specific `access_email` and `access_subject` session columns.
 - The PIN unit tests verify correct/wrong PINs, salt uniqueness, and malformed input. They do not measure Worker CPU or end-to-end request latency.
-- The existing profile route tests cover listing, a foreign profile update rejection, and throttling. This branch adds coverage that successful verification retains the IP aggregate counter, wrong PINs do not clear counters, and a missing edge IP does not create a shared fallback bucket. These unit tests do not constitute a real D1 concurrency or full API-wide authorization test.
+- The profile route tests now cover successful-PIN counter retention, wrong/malformed PIN attempts, absent and malformed client IPs, atomic UPSERT SQL and canonical IPv6 bucket hashing. `worker/media/profileIsolation.test.ts` covers authenticated and unauthenticated requests for 14 unified/legacy Movie-TV library and progress routes, asserting that server-session account/profile IDs are used and client-supplied IDs are ignored. These tests use a D1 mock and do not constitute real D1 concurrency or full cross-account data-isolation tests.
 
 ## Code-level remediation in this branch
 
 - Preserve the existing PBKDF2 verifier format and 100,000-iteration setting; no KDF parameter was changed without Worker-runtime CPU measurements.
 - Retain the IP-wide attempt counter after a successful PIN check; only the profile-specific bucket is cleared.
-- Use profile-only rate limiting when the Cloudflare client IP header is absent or malformed, avoiding a shared `unknown` bucket.
+- Use profile-only rate limiting when the Cloudflare client IP header is absent or malformed, avoiding a shared `unknown` bucket; canonicalize valid IPv6 before hashing to prevent alternate textual representations from creating separate IP buckets.
 - Add migration `0018_auth_rate_limit_retention.sql`, which prunes records older than seven days on migration and after every rate-limit INSERT or UPDATE. The longest current bucket window is 24 hours.
-- These changes are code-level only until CI passes and the additive migration is applied and verified in staging. Production remains untouched.
+- Typecheck, unit tests and build passed for code commit `35d858c`. Migration 0018 still requires isolated-D1/staging application and verification; production remains untouched.
 
 ## Workstream A — PIN CPU and abuse resistance
 
@@ -102,7 +102,9 @@ A D1 backup is not considered valid until a restore has been tested. Do not atte
 ## Acceptance criteria
 
 - [ ] Worker-runtime PIN CPU benchmark recorded with adequate headroom.
-- [ ] PR typecheck, unit tests and build pass for the remediation commit.
+- [x] Route-level mocked-D1 tests cover 14 unified and legacy Movie/TV library/progress operations, including unauthenticated access and server-derived account/profile binding.
+- [x] PIN regression tests cover successful/failed/malformed attempts, invalid IP fallback, IPv6 canonicalization and the atomic UPSERT statement.
+- [x] Typecheck, unit tests and build pass for code commit `35d858c`.
 - [ ] Migration 0018 applied and verified on staging after review/merge.
 - [ ] Concurrent rate-limit tests pass and retention is bounded.
 - [ ] Every Movies/TV private route passes the account/profile authorization matrix.

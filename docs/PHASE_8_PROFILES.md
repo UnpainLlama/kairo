@@ -22,7 +22,7 @@ Add multiple viewing profiles to one Kairo account. Account authentication remai
 - The default profile cannot be deleted. Deleting another profile moves sessions using it to the default and cascades only that profile's Movies/TV data.
 - PIN failures are limited per profile and, when a valid Cloudflare client IP is available, per IP. Bucket keys are SHA-256 hashes; raw IP addresses are not stored. Each applicable bucket allows at most eight attempts per 15-minute window.
 - A successful PIN verification clears only that profile's counter. The IP-wide counter remains until its 15-minute window expires, so success on one profile cannot reset the shared IP budget before attempts against another profile.
-- If the edge IP header is absent or malformed, the per-profile counter still applies and no shared `unknown` IP bucket is created.
+- If the edge IP header is absent or malformed, the per-profile counter still applies and no shared `unknown` IP bucket is created. Valid IPv6 addresses are canonicalized before hashing so equivalent textual forms share one IP bucket.
 - Migration `0018_auth_rate_limit_retention.sql` removes rate-limit rows older than seven days on migration and after subsequent rate-limit inserts or updates. Current authentication and provider rate-limit windows are no longer than 24 hours.
 - This phase does not add kids/age-rating restrictions; the UI does not present a kids mode.
 

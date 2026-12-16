@@ -18,7 +18,8 @@ Verify the merged Movies/TV platform, account and profile boundaries, playback, 
 
 ### 1. Phase and documentation reconciliation
 
-- [ ] Refresh PR #148 against current `main`; distinguish the merged Phase 1 Movies stability work in PR #139 from completion of the migration/baseline audit.
+- [x] Refresh PR #148 against current `main`; distinguish the merged Phase 1 Movies stability work in PR #139 from completion of the migration/baseline audit.
+- [ ] Review and close PR #148 after approval.
 - [ ] Confirm Phases 2–8 merge state and Phase 9 source changes against the actual repository.
 - [ ] Keep `docs/IMPLEMENTATION_STATUS.md` and `docs/IMPLEMENTATION_ROADMAP.md` as the authoritative programme status.
 - [ ] Confirm Phase 10 is an integration/release gate, not a new feature phase.

@@ -4,7 +4,7 @@ The repository contains two separately owned application areas. Keep their sourc
 
 ## Main Kairo platform
 
-- [ ] Refresh and close or formally supersede the Phase 1 migration/baseline audit in PR #148 against current `main`; retain PR #139 as the merged Movies stability record.
+- [x] Refresh the Phase 1 migration/baseline audit in PR #148 against current `main`; [ ] review and formally close it after approval. Retain PR #139 as the merged Movies stability record.
 - [ ] Complete Priority 1 profile security work in PR #157: Worker-runtime PIN CPU measurement, D1 concurrency checks, full account/profile authorization matrix and migration 0018 staging verification.
 - [ ] Complete Phase 9 trailer acceptance in PR #156: desktop/mobile interaction, keyboard and screen-reader checks, iframe privacy verification and isolated integration checks.
 - [ ] Expand Movies/TV API integration and data-preservation coverage, including guest-to-account transitions and profile switching during active playback.
