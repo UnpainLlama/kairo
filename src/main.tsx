@@ -5,6 +5,7 @@ import App from './App';
 import './styles.css';
 import './styles-menu.css';
 import { AccountProvider } from './lib/AccountProvider';
+import './styles-viewing-profiles.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
