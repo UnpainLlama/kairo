@@ -437,11 +437,13 @@ export function createTmdbMediaProvider(
         if (!isObject(item) || item.site !== 'YouTube' ||
             (item.type !== 'Trailer' && item.type !== 'Teaser') ||
             typeof item.key !== 'string' || !/^[A-Za-z0-9_-]{6,20}$/.test(item.key)) return [];
+        const published = asString(item.published_at);
+        const publishedAt = published && Number.isFinite(Date.parse(published)) ? published.slice(0, 10) : null;
         return [{
           id: asString(item.id) ?? item.key,
           name: asString(item.name) ?? (item.type === 'Trailer' ? 'Official trailer' : 'Teaser'),
           key: item.key,
-          publishedAt: isoDate(item.published_at),
+          publishedAt,
           official: item.official === true,
           type: item.type,
         }];
