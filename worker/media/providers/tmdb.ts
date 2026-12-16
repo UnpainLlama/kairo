@@ -7,6 +7,7 @@ import type {
   MediaEpisode,
   MediaSeasonDetail,
   MediaSeasonSummary,
+  MediaTrailer,
   MediaDiscoverQuery,
   MediaGenre,
   MediaPage,
@@ -424,12 +425,29 @@ export function createTmdbMediaProvider(
       if (!/^\d{1,12}$/.test(externalId) || positiveInt(externalId) === null) {
         throw new ProviderError('not_found', 'TMDB media ID must be a positive integer.');
       }
-      const raw = await get(`/${mediaType}/${externalId}`, { append_to_response: 'credits,external_ids' }, signal);
+      const raw = await get(`/${mediaType}/${externalId}`, { append_to_response: 'credits,external_ids,videos' }, signal);
       if (!isObject(raw)) throw new ProviderError('invalid_response', 'TMDB returned an unexpected media detail shape.');
       const summary = mapSummary(raw, mediaType);
       const credits = isObject(raw.credits) ? raw.credits : {};
       const castRaw = Array.isArray(credits.cast) ? credits.cast : [];
       const crewRaw = Array.isArray(credits.crew) ? credits.crew : [];
+      const videoBlock = isObject(raw.videos) ? raw.videos : {};
+      const videoResults = Array.isArray(videoBlock.results) ? videoBlock.results : [];
+      const trailers: MediaTrailer[] = videoResults.flatMap((item): MediaTrailer[] => {
+        if (!isObject(item) || item.site !== 'YouTube' ||
+            (item.type !== 'Trailer' && item.type !== 'Teaser') ||
+            typeof item.key !== 'string' || !/^[A-Za-z0-9_-]{6,20}$/.test(item.key)) return [];
+        return [{
+          id: asString(item.id) ?? item.key,
+          name: asString(item.name) ?? (item.type === 'Trailer' ? 'Official trailer' : 'Teaser'),
+          key: item.key,
+          publishedAt: isoDate(item.published_at),
+          official: item.official === true,
+          type: item.type,
+        }];
+      }).sort((a, b) => Number(b.official) - Number(a.official) ||
+        Number(b.type === 'Trailer') - Number(a.type === 'Trailer') ||
+        (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')).slice(0, 8);
       const external = isObject(raw.external_ids) ? raw.external_ids : {};
       const imdb = asString(external.imdb_id) ?? asString(raw.imdb_id);
       const episodeRuntime = Array.isArray(raw.episode_run_time)
@@ -441,6 +459,7 @@ export function createTmdbMediaProvider(
       }).sort((a, b) => a.seasonNumber - b.seasonNumber);
       return {
         ...summary,
+        trailers,
         tagline: asString(raw.tagline) ?? '',
         runtimeMinutes: positiveInt(raw.runtime),
         episodeRuntimeMinutes: episodeRuntime,
