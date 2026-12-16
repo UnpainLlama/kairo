@@ -56,8 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           table_output="$(npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'user_tv_episode_watch_progress';")"
-          printf '%s\n' "$table_output"
+          printf '%s\\n' "$table_output"
           echo "$table_output" | grep -q 'user_tv_episode_watch_progress'
           journal_output="$(npx wrangler d1 execute DB --remote --env staging --command "SELECT name FROM d1_migrations WHERE name = '0015_tv_episode_watch_progress.sql';")"
-          printf '%s\n' "$journal_output"
+          printf '%s\\n' "$journal_output"
           echo "$journal_output" | grep -q '0015_tv_episode_watch_progress.sql'

@@ -23,9 +23,13 @@ export function MediaCard({ media, variant = 'landscape', edge = null, onRemove 
     });
   };
   const list = useMyList();
-  const isMovie = media.mediaType === 'movie';
-  const saved = isMovie ? list.get(media) : { status: null, isFavorite: false };
-  const inList = isMovie && saved.status === 'watchlist';
+  const saved = list.get(media);
+  const inList = saved.status === 'watchlist';
+  const watched = saved.status === 'watched';
+  const progress = media.watchProgress;
+  const progressPercent = progress && progress.duration > 0
+    ? Math.max(0, Math.min(100, Math.round(progress.currentTime / progress.duration * 100)))
+    : null;
   const locked = !list.ready || list.busy;
   const image = variant === 'poster' ? media.posterUrl || media.backdropUrl : media.backdropUrl || media.posterUrl;
   const year = mediaYear(media);
@@ -37,20 +41,23 @@ export function MediaCard({ media, variant = 'landscape', edge = null, onRemove 
       <div className="nf-card-box">
         <Link to={mediaHref(media)} className="nf-thumb" aria-label={'View details: ' + media.title} onClick={openTvDetails}>
           {image ? <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span className="nf-thumb-fallback">{media.title}</span>}
+          {progress && progressPercent !== null && <span className="nf-card-progress" aria-hidden="true"><i style={{ width: (progress.completed ? 100 : progressPercent) + '%' }} /></span>}
           {variant === 'landscape' && image && <span className="nf-thumb-title">{media.title}</span>}
         </Link>
+        {onRemove && (
+          <button type="button" className="nf-remove" onClick={onRemove} aria-label={'Remove ' + media.title + ' from My List'}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
         <div className="nf-panel">
           <div className="nf-panel-actions">
             <Link to={mediaHref(media)} className="nf-round solid" aria-label={'View ' + media.title + ' details'} onClick={openTvDetails}><ChevronRight size={15} aria-hidden="true" /></Link>
-            {isMovie && <>
-              <button type="button" className="nf-round" aria-pressed={inList} disabled={locked} title={inList ? 'Remove from My List' : 'Add to My List'} aria-label={inList ? 'Remove from My List' : 'Add to My List'} onClick={() => void list.update(media, { status: inList ? null : 'watchlist' })}>
-                {inList ? <Check size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
-              </button>
-              <button type="button" className="nf-round" aria-pressed={saved.isFavorite} disabled={locked} title={saved.isFavorite ? 'Remove like' : 'I like this'} aria-label={saved.isFavorite ? 'Remove like' : 'I like this'} onClick={() => void list.update(media, { isFavorite: !saved.isFavorite })}>
-                <ThumbsUp size={14} fill={saved.isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
-              </button>
-            </>}
-            {onRemove && <button type="button" className="nf-round" aria-label={'Remove ' + media.title + ' from My List'} title="Remove from My List" onClick={onRemove}><X size={14} aria-hidden="true" /></button>}
+            <button type="button" className="nf-round" aria-pressed={inList} disabled={locked} title={inList ? 'Remove from My List' : 'Add to My List'} aria-label={inList ? 'Remove from My List' : 'Add to My List'} onClick={() => void list.update(media, { status: inList ? null : 'watchlist' })}>
+              {inList ? <Check size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+            </button>
+            <button type="button" className="nf-round" aria-pressed={saved.isFavorite} disabled={locked} title={saved.isFavorite ? 'Remove like' : 'I like this'} aria-label={saved.isFavorite ? 'Remove like' : 'I like this'} onClick={() => void list.update(media, { isFavorite: !saved.isFavorite })}>
+              <ThumbsUp size={14} fill={saved.isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+            </button>
             <span className="nf-box">{kind}</span>
           </div>
           <p className="nf-panel-title">{media.title}</p>
@@ -59,6 +66,8 @@ export function MediaCard({ media, variant = 'landscape', edge = null, onRemove 
             {media.adult && <span className="nf-box">18+</span>}
             {year && <span>{year}</span>}
             {media.originalLanguage && <span className="nf-box">{media.originalLanguage.toUpperCase()}</span>}
+            {progress && progressPercent !== null && !progress.completed && <span>{progressPercent + '% watched'}</span>}
+            {(watched || progress?.completed) && <span>Watched</span>}
           </p>
           {media.overview && <p className="nf-panel-overview">{media.overview}</p>}
         </div>

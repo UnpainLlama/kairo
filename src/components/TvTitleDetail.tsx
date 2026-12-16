@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams, useParams } from 'react-router-dom';
-import { ListVideo, X } from 'lucide-react';
+import { Check, Eye, ListVideo, Plus, ThumbsUp, X } from 'lucide-react';
 import { ApiError, apiGet } from '../lib/api';
 import type { MediaDetail } from '../lib/media';
 import { mediaSeasonHref, mediaYear } from '../lib/media';
+import { MyListProvider, useMyList } from '../lib/useMyList';
 import '../styles-netflix.css';
 
 function dateLabel(value: string | null): string | null {
@@ -18,6 +19,7 @@ function dateLabel(value: string | null): string | null {
 /** TV detail content shared by the URL-backed modal and the direct, shareable detail route. */
 export function TvTitleDetail({ externalId, onClose }: { externalId: string; onClose?: () => void }) {
   const navigate = useNavigate();
+  const list = useMyList();
   const [detail, setDetail] = useState<MediaDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -63,6 +65,10 @@ export function TvTitleDetail({ externalId, onClose }: { externalId: string; onC
     .filter(person => /creator|writer/i.test(person.job ?? '') || /writing/i.test(person.department ?? ''))
     .slice(0, 4);
   const firstSeason = detail.seasons.find(season => season.seasonNumber > 0) ?? detail.seasons[0] ?? null;
+  const saved = list.get(detail);
+  const inList = saved.status === 'watchlist';
+  const watched = saved.status === 'watched';
+  const locked = !list.ready || list.busy;
 
   return (
     <div className="nf-detail">
@@ -77,9 +83,19 @@ export function TvTitleDetail({ externalId, onClose }: { externalId: string; onC
             {firstSeason
               ? <Link to={mediaSeasonHref(externalId, firstSeason.seasonNumber)} className="nf-btn play"><ListVideo size={19} aria-hidden="true" /> Browse episodes</Link>
               : <span className="nf-box">TV SHOW</span>}
+            <button type="button" className="nf-round big" aria-pressed={inList} disabled={locked} title={inList ? 'Remove from My List' : 'Add to My List'} aria-label={inList ? 'Remove from My List' : 'Add to My List'} onClick={() => void list.update(detail, { status: inList ? null : 'watchlist' })}>
+              {inList ? <Check size={20} aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />}
+            </button>
+            <button type="button" className="nf-round big" aria-pressed={saved.isFavorite} disabled={locked} title={saved.isFavorite ? 'Remove like' : 'I like this'} aria-label={saved.isFavorite ? 'Remove like' : 'I like this'} onClick={() => void list.update(detail, { isFavorite: !saved.isFavorite })}>
+              <ThumbsUp size={19} fill={saved.isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
+            </button>
+            <button type="button" className="nf-round big" aria-pressed={watched} disabled={locked} title={watched ? 'Marked as watched' : 'Mark as watched'} aria-label={watched ? 'Marked as watched' : 'Mark as watched'} onClick={() => void list.update(detail, { status: watched ? null : 'watched' })}>
+              <Eye size={19} aria-hidden="true" />
+            </button>
           </div>
         </div>
       </div>
+      {(list.locked || list.error) && <p className="nf-detail-note" role="alert">{list.locked ? 'We could not verify your account, so My List is locked. ' : list.error + ' '}{list.locked && <button type="button" onClick={list.retry}>Try again</button>}</p>}
       <div className="nf-detail-pad nf-detail-cols">
         <div className="nf-detail-main">
           <div className="nf-detail-meta">
@@ -225,20 +241,22 @@ export function TvTitleModal() {
   useEffect(() => { wrapRef.current?.scrollTo({ top: 0 }); }, [valid]);
 
   if (!valid) return null;
-  return createPortal(
+  return <MyListProvider>{createPortal(
     <div className="nf nf-modal-wrap" ref={wrapRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="TV show details" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
       <div className="nf-modal"><TvTitleDetail externalId={valid} onClose={close} /></div>
     </div>,
     document.body,
-  );
+  )}</MyListProvider>;
 }
 
 export default function MoviesTvDetailPage() {
   const { externalId = '' } = useParams();
   return (
-    <div className="nf nf-detail-page">
-      <Link to="/tv-shows" className="nf-back">Back to TV Shows</Link>
-      <article className="nf-modal"><TvTitleDetail key={externalId} externalId={externalId} /></article>
-    </div>
+    <MyListProvider>
+      <div className="nf nf-detail-page">
+        <Link to="/tv-shows" className="nf-back">Back to TV Shows</Link>
+        <article className="nf-modal"><TvTitleDetail key={externalId} externalId={externalId} /></article>
+      </div>
+    </MyListProvider>
   );
 }

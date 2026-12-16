@@ -1,7 +1,16 @@
 export type MediaType = 'movie' | 'tv';
 export type MediaQueryType = MediaType | 'all';
 
+export type MediaWatchProgress = {
+  currentTime: number;
+  duration: number;
+  completed: boolean;
+  updatedAt: number;
+};
+
 export type MediaSummary = {
+  /** Client-side playback state; never part of TMDB catalogue responses. */
+  watchProgress?: MediaWatchProgress;
   mediaType: MediaType;
   providerId: 'tmdb';
   externalId: string;

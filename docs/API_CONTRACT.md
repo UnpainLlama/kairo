@@ -19,7 +19,9 @@ All root API endpoints are same-origin under `/api`. JSON responses use the stan
 | GET | `/api/v1/movies/catalogue/search` | Search the locally ingested Movies catalogue |
 | POST | `/api/v1/movies/ingest` | Bounded, admin-only Movie catalogue ingestion |
 | POST | `/api/v1/movies/ingest/:externalId` | Admin-only Movie detail ingestion |
-| GET/POST/DELETE | `/api/v1/me/movies/library` | Account-scoped Movies list |
+| GET/POST/DELETE | `/api/v1/me/movies/library` | Legacy account-scoped Movie-only library endpoints |
+| GET/POST | `/api/v1/me/media/library` | Unified account-scoped Movies and TV library |
+| DELETE | `/api/v1/me/media/library/:mediaType/:providerId/:externalId` | Remove one account-scoped Movie or TV show |
 | GET/POST/DELETE | `/api/v1/me/movies/progress` | Account-scoped Movie playback progress |
 | GET/POST | `/api/v1/me/tv/episodes/progress` | Read and save account-scoped TV episode playback progress |
 | DELETE | `/api/v1/me/tv/episodes/progress/:providerId/:externalId/:seasonNumber/:episodeNumber` | Remove one account-scoped TV episode playback position |

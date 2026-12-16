@@ -16,6 +16,7 @@ import { createMediaCatalogService } from './media/service';
 import type { MediaDiscoverQuery, MediaListKind, MediaQueryType, MediaType } from './media/types';
 import { ProviderError } from './errors';
 import { parseTvEpisodeProgressInput } from './media/progress';
+import { parseMediaLibraryInput } from './media/library';
 
 interface Bindings {
   DB: D1Database;
@@ -476,7 +477,9 @@ app.get('/api/ready', async (c) => {
     ).all<{ name: string }>();
     const found = new Set((result.results ?? []).map((row) => row.name));
     const required = ['user_profiles', 'sessions', 'movies', 'user_movie_library_refs', 'user_movie_watch_progress', 'user_tv_episode_watch_progress'];
-    if (required.some((name) => !found.has(name))) {
+    const libraryColumns = await c.env.DB.prepare('PRAGMA table_info(user_movie_library_refs)').all<{ name: string }>();
+    const hasMediaType = (libraryColumns.results ?? []).some((column) => column.name === 'media_type');
+    if (required.some((name) => !found.has(name)) || !hasMediaType) {
       logError(c, 'readiness_schema_missing', new Error('required Kairo tables not found'));
       return fail(c, 503, 'DATABASE_SCHEMA_NOT_READY', 'The database is reachable but its Kairo schema is incomplete. Apply migrations.');
     }
@@ -498,9 +501,9 @@ app.get('/api/v1/me/movies/library', async (c) => {
   if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to access your Movies library.');
   try {
     const result = await c.env.DB.prepare(`
-      SELECT provider_id AS providerId, external_id AS externalId, status,
+      SELECT 'movie' AS mediaType, provider_id AS providerId, external_id AS externalId, status,
              is_favorite AS isFavorite, rating, added_at AS addedAt, updated_at AS updatedAt
-      FROM user_movie_library_refs WHERE user_id = ?
+      FROM user_movie_library_refs WHERE user_id = ? AND media_type = 'movie'
       ORDER BY updated_at DESC LIMIT 200
     `).bind(user.id).all();
     return ok(c, { items: result.results ?? [] }, { count: result.results?.length ?? 0 });
@@ -535,15 +538,15 @@ app.post('/api/v1/me/movies/library', async (c) => {
   try {
     if (status === null && !isFavorite && rating === null) {
       await c.env.DB.prepare(
-        'DELETE FROM user_movie_library_refs WHERE user_id = ? AND provider_id = ? AND external_id = ?'
+        `DELETE FROM user_movie_library_refs WHERE user_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
       ).bind(user.id, providerId, externalId).run();
       return ok(c, { removed: true, providerId, externalId });
     }
     await c.env.DB.prepare(`
       INSERT INTO user_movie_library_refs
-        (user_id, provider_id, external_id, status, is_favorite, rating, added_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(user_id, provider_id, external_id) DO UPDATE SET
+        (user_id, media_type, provider_id, external_id, status, is_favorite, rating, added_at, updated_at)
+      VALUES (?, 'movie', ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, media_type, provider_id, external_id) DO UPDATE SET
         status=excluded.status, is_favorite=excluded.is_favorite,
         rating=excluded.rating, updated_at=excluded.updated_at
     `).bind(user.id, providerId, externalId, status, isFavorite ? 1 : 0, rating, now, now).run();
@@ -568,7 +571,7 @@ app.delete('/api/v1/me/movies/library/:providerId/:externalId', async (c) => {
   }
   try {
     await c.env.DB.prepare(
-      'DELETE FROM user_movie_library_refs WHERE user_id = ? AND provider_id = ? AND external_id = ?'
+      `DELETE FROM user_movie_library_refs WHERE user_id = ? AND media_type = 'movie' AND provider_id = ? AND external_id = ?`
     ).bind(user.id, providerId, externalId).run();
     return ok(c, { removed: true });
   } catch (error) {
@@ -576,6 +579,95 @@ app.delete('/api/v1/me/movies/library/:providerId/:externalId', async (c) => {
     return fail(c, 503, 'MOVIE_LIBRARY_UNAVAILABLE', 'Could not remove this movie from your account.');
   }
 });
+
+/** Unified account library for TMDB Movies and TV shows. */
+app.get('/api/v1/me/media/library', async (c) => {
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to access your media library.');
+  try {
+    const result = await c.env.DB.prepare(`
+      SELECT media_type AS mediaType, provider_id AS providerId, external_id AS externalId,
+             status, is_favorite AS isFavorite, rating,
+             added_at AS addedAt, updated_at AS updatedAt
+      FROM user_movie_library_refs
+      WHERE user_id = ?
+      ORDER BY updated_at DESC
+      LIMIT 200
+    `).bind(user.id).all();
+    return ok(c, { items: result.results ?? [] }, { count: result.results?.length ?? 0 });
+  } catch (error) {
+    logError(c, 'media_library_read_failed', error);
+    return fail(c, 503, 'MEDIA_LIBRARY_UNAVAILABLE', 'Your media library is temporarily unavailable.');
+  }
+});
+
+app.post('/api/v1/me/media/library', async (c) => {
+  const origin = c.req.header('Origin');
+  if (origin && origin !== new URL(c.req.url).origin) {
+    return fail(c, 403, 'ORIGIN_FORBIDDEN', 'This request origin is not allowed.');
+  }
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to sync your media library.');
+  const body: unknown = await c.req.json().catch(() => null);
+  const entry = parseMediaLibraryInput(body);
+  if (!entry) return fail(c, 400, 'VALIDATION_ERROR', 'The media library entry is invalid.');
+
+  const now = Date.now();
+  try {
+    if (entry.status === null && !entry.isFavorite && entry.rating === null) {
+      await c.env.DB.prepare(`
+        DELETE FROM user_movie_library_refs
+        WHERE user_id = ? AND media_type = ? AND provider_id = ? AND external_id = ?
+      `).bind(user.id, entry.mediaType, entry.providerId, entry.externalId).run();
+      return ok(c, { removed: true, ...entry });
+    }
+    await c.env.DB.prepare(`
+      INSERT INTO user_movie_library_refs
+        (user_id, media_type, provider_id, external_id, status,
+         is_favorite, rating, added_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, media_type, provider_id, external_id) DO UPDATE SET
+        status=excluded.status,
+        is_favorite=excluded.is_favorite,
+        rating=excluded.rating,
+        updated_at=excluded.updated_at
+    `).bind(
+      user.id, entry.mediaType, entry.providerId, entry.externalId, entry.status,
+      entry.isFavorite ? 1 : 0, entry.rating, now, now,
+    ).run();
+    return ok(c, { saved: true, ...entry, updatedAt: now });
+  } catch (error) {
+    logError(c, 'media_library_write_failed', error);
+    return fail(c, 503, 'MEDIA_LIBRARY_UNAVAILABLE', 'Could not save this title to your account.');
+  }
+});
+
+app.delete('/api/v1/me/media/library/:mediaType/:providerId/:externalId', async (c) => {
+  const origin = c.req.header('Origin');
+  if (origin && origin !== new URL(c.req.url).origin) {
+    return fail(c, 403, 'ORIGIN_FORBIDDEN', 'This request origin is not allowed.');
+  }
+  const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
+  if (!user) return fail(c, 401, 'AUTH_REQUIRED', 'Sign in to manage your media library.');
+  const mediaType = c.req.param('mediaType');
+  const providerId = c.req.param('providerId').trim().toLowerCase();
+  const externalId = c.req.param('externalId').trim();
+  if ((mediaType !== 'movie' && mediaType !== 'tv') ||
+      providerId !== 'tmdb' || !/^[1-9][0-9]{0,11}$/.test(externalId)) {
+    return fail(c, 400, 'VALIDATION_ERROR', 'The media identifier is invalid.');
+  }
+  try {
+    await c.env.DB.prepare(`
+      DELETE FROM user_movie_library_refs
+      WHERE user_id = ? AND media_type = ? AND provider_id = ? AND external_id = ?
+    `).bind(user.id, mediaType, providerId, externalId).run();
+    return ok(c, { removed: true, mediaType, providerId, externalId });
+  } catch (error) {
+    logError(c, 'media_library_delete_failed', error);
+    return fail(c, 503, 'MEDIA_LIBRARY_UNAVAILABLE', 'Could not remove this title from your account.');
+  }
+});
+
 
 app.get('/api/v1/me/movies/progress', async (c) => {
   const user = await findSessionUser(c.env.DB, c.req.header('Cookie') ?? null);
