@@ -45,7 +45,10 @@ export type MovieCredit = {
   order: number;
 };
 
+export type MovieTrailer = { id: string; name: string; key: string; publishedAt: string | null; official: boolean; type: 'Trailer' | 'Teaser' };
+
 export type MovieDetail = MovieSummary & {
+  trailers: MovieTrailer[];
   tagline: string;
   runtimeMinutes: number | null;
   releaseStatus: string | null;
