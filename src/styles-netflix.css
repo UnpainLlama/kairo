@@ -306,3 +306,8 @@
 /* Continue Watching TV episode cards share the Movies rail geometry and Noir palette. */
 .nf-tv-progress-row .nf-panel-meta b{flex-basis:100%}
 .nf-tv-progress-row .nf-panel-actions a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+
+/* TV deep-link details use the same modal treatment as Movie and show details. */
+.nf-tv-route-back{padding:.8rem 0 .4rem;color:#b3b3b3;font-size:.9rem}
+.nf-tv-route-back a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}

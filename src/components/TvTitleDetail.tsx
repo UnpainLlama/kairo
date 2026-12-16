@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { ListVideo, X } from 'lucide-react';
@@ -147,6 +147,52 @@ export function TvTitleDetail({ externalId, onClose }: { externalId: string; onC
         </section>
       </div>
     </div>
+  );
+}
+
+
+/** Modal frame shared by canonical TV season and episode routes. */
+export function TvRouteModal({ children, label, onClose }: {
+  children: ReactNode;
+  label: string;
+  onClose: () => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    wrapRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  return createPortal(
+    <div
+      className="nf nf-modal-wrap"
+      ref={wrapRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      onMouseDown={event => { if (event.target === event.currentTarget) closeRef.current(); }}
+    >
+      <div className="nf-modal">
+        <button type="button" className="nf-close" onClick={() => closeRef.current()} aria-label="Close">
+          <X size={20} aria-hidden="true" />
+        </button>
+        {children}
+      </div>
+    </div>,
+    document.body,
   );
 }
 

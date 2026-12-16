@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Play } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiGet } from '../lib/api';
 import { mediaEpisodeHref, mediaEpisodeWatchHref, mediaSeasonHref } from '../lib/media';
 import type { MediaDetail, MediaEpisode, MediaSeasonDetail } from '../lib/media';
+import { TvRouteModal } from '../components/TvTitleDetail';
 import '../styles-netflix.css';
 
 function dateLabel(value: string | null): string | null {
@@ -16,9 +17,11 @@ function dateLabel(value: string | null): string | null {
 
 export default function MoviesTvEpisodePage() {
   const { externalId = '', seasonNumber: rawSeasonNumber = '', episodeNumber: rawEpisodeNumber = '' } = useParams();
+  const navigate = useNavigate();
   const seasonNumber = Number(rawSeasonNumber);
   const episodeNumber = Number(rawEpisodeNumber);
-  const validNumbers = /^\d{1,3}$/.test(rawSeasonNumber) && /^\d{1,4}$/.test(rawEpisodeNumber) &&
+  const validNumbers = /^[1-9][0-9]{0,11}$/.test(externalId) &&
+    /^[0-9]{1,3}$/.test(rawSeasonNumber) && /^[0-9]{1,4}$/.test(rawEpisodeNumber) &&
     Number.isInteger(seasonNumber) && seasonNumber >= 0 &&
     Number.isInteger(episodeNumber) && episodeNumber >= 0;
 
@@ -59,20 +62,29 @@ export default function MoviesTvEpisodePage() {
     return () => controller.abort();
   }, [externalId, seasonNumber, episodeNumber, validNumbers, retry]);
 
-  const tvHref = '/movies/tv/' + encodeURIComponent(externalId);
   const seasonHref = mediaSeasonHref(externalId, seasonNumber);
-  if (loading) return <div className="nf nf-detail-page"><div className="nf-modal"><div className="nf-detail-hero nf-skel" /></div></div>;
+  const close = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate(seasonHref, { replace: true });
+  };
+
+  if (loading) {
+    return <TvRouteModal label="TV episode details" onClose={close}>
+      <div className="nf-detail"><div className="nf-detail-hero nf-skel" /></div>
+    </TvRouteModal>;
+  }
   if (error || !show || !season || !episode) {
-    return (
-      <div className="nf nf-detail-page">
-        <Link to={seasonHref} className="nf-back">Back to Season {seasonNumber}</Link>
-        <div className="nf-detail-error">
+    return <TvRouteModal label="TV episode details" onClose={close}>
+      <div className="nf-detail">
+        <div className="nf-detail-pad nf-detail-error" role="alert">
           <h2>Episode unavailable</h2>
           <p>{error?.message ?? 'This episode could not be found.'}</p>
           <button type="button" className="nf-btn play" onClick={() => setRetry(value => value + 1)}>Try again</button>
+          <Link to={seasonHref} className="nf-btn info">Back to Season {seasonNumber}</Link>
         </div>
       </div>
-    );
+    </TvRouteModal>;
   }
 
   const currentIndex = season.episodes.findIndex(item => item.episodeNumber === episodeNumber);
@@ -82,52 +94,50 @@ export default function MoviesTvEpisodePage() {
   const episodeCode = 'S' + String(seasonNumber).padStart(2, '0') + ':E' + String(episodeNumber).padStart(2, '0');
 
   return (
-    <div className="nf nf-detail-page">
-      <Link to={seasonHref} className="nf-back">Back to {season.name}</Link>
-      <article className="nf-modal">
-        <div className="nf-detail">
-          <div className="nf-detail-hero nf-tv-episode-hero">
-            {image && <img src={image} alt="" referrerPolicy="no-referrer" />}
-            <div className="nf-detail-fade" />
-            <div className="nf-detail-head">
-              <p className="nf-bb-tag">{show.title} · {episodeCode}</p>
-              <h1>{episode.name}</h1>
-              <div className="nf-detail-meta">
-                {dateLabel(episode.airDate) && <span>{dateLabel(episode.airDate)}</span>}
-                {episode.runtimeMinutes && <span>{episode.runtimeMinutes} min</span>}
-                {episode.voteAverage !== null && episode.voteAverage > 0 && <b>{episode.voteAverage.toFixed(1)} / 10</b>}
-              </div>
-            </div>
-          </div>
-          <div className="nf-detail-pad">
-            <div className="nf-detail-actions">
-              <Link className="nf-btn play" to={mediaEpisodeWatchHref(externalId, seasonNumber, episodeNumber)}>
-                <Play size={18} fill="currentColor" aria-hidden="true" /> Play episode
-              </Link>
-            </div>
-            <p className="nf-tv-episode-description">{episode.overview || 'No episode synopsis is available.'}</p>
-            <div className="nf-tv-episode-navigation">
-              {previous
-                ? <Link className="nf-btn list" to={mediaEpisodeHref(externalId, seasonNumber, previous.episodeNumber)}>Previous episode</Link>
-                : <span />}
-              {next
-                ? <Link className="nf-btn play" to={mediaEpisodeHref(externalId, seasonNumber, next.episodeNumber)}>Next episode</Link>
-                : <span />}
-            </div>
-            {(episode.guestStars.length > 0 || episode.crew.length > 0) && (
-              <dl className="nf-detail-side nf-tv-episode-credits">
-                {episode.guestStars.length > 0 && <div><dt>Guest stars: </dt><dd>{episode.guestStars.map(person => person.name).join(', ')}</dd></div>}
-                {episode.crew.length > 0 && <div><dt>Crew: </dt><dd>{episode.crew.slice(0, 8).map(person => person.name + (person.job ? ' (' + person.job + ')' : '')).join(', ')}</dd></div>}
-                {episode.productionCode && <div><dt>Production code: </dt><dd>{episode.productionCode}</dd></div>}
-              </dl>
-            )}
-            <div className="nf-tv-episode-footer">
-              <Link to={tvHref}>View {show.title}</Link>
-              <Link to={seasonHref}>All episodes in {season.name}</Link>
+    <TvRouteModal label={show.title + ' ' + episodeCode} onClose={close}>
+      <div className="nf-detail">
+        <div className="nf-detail-hero nf-tv-episode-hero">
+          {image && <img src={image} alt="" referrerPolicy="no-referrer" />}
+          <div className="nf-detail-fade" />
+          <div className="nf-detail-head">
+            <p className="nf-bb-tag">{show.title} · {episodeCode}</p>
+            <h1>{episode.name}</h1>
+            <div className="nf-detail-meta">
+              {dateLabel(episode.airDate) && <span>{dateLabel(episode.airDate)}</span>}
+              {episode.runtimeMinutes && <span>{episode.runtimeMinutes} min</span>}
+              {episode.voteAverage !== null && episode.voteAverage > 0 && <b>{episode.voteAverage.toFixed(1)} / 10</b>}
             </div>
           </div>
         </div>
-      </article>
-    </div>
+        <div className="nf-detail-pad">
+          <div className="nf-tv-route-back"><Link to={seasonHref}>Back to {season.name}</Link></div>
+          <div className="nf-detail-actions">
+            <Link className="nf-btn play" to={mediaEpisodeWatchHref(externalId, seasonNumber, episodeNumber)}>
+              <Play size={18} fill="currentColor" aria-hidden="true" /> Play episode
+            </Link>
+          </div>
+          <p className="nf-tv-episode-description">{episode.overview || 'No episode synopsis is available.'}</p>
+          <div className="nf-tv-episode-navigation">
+            {previous
+              ? <Link className="nf-btn list" to={mediaEpisodeHref(externalId, seasonNumber, previous.episodeNumber)}>Previous episode</Link>
+              : <span />}
+            {next
+              ? <Link className="nf-btn play" to={mediaEpisodeHref(externalId, seasonNumber, next.episodeNumber)}>Next episode</Link>
+              : <span />}
+          </div>
+          {(episode.guestStars.length > 0 || episode.crew.length > 0) && (
+            <dl className="nf-detail-side nf-tv-episode-credits">
+              {episode.guestStars.length > 0 && <div><dt>Guest stars: </dt><dd>{episode.guestStars.map(person => person.name).join(', ')}</dd></div>}
+              {episode.crew.length > 0 && <div><dt>Crew: </dt><dd>{episode.crew.slice(0, 8).map(person => person.name + (person.job ? ' (' + person.job + ')' : '')).join(', ')}</dd></div>}
+              {episode.productionCode && <div><dt>Production code: </dt><dd>{episode.productionCode}</dd></div>}
+            </dl>
+          )}
+          <div className="nf-tv-episode-footer">
+            <Link to={'/movies/tv/' + encodeURIComponent(externalId)}>View {show.title}</Link>
+            <Link to={seasonHref}>All episodes in {season.name}</Link>
+          </div>
+        </div>
+      </div>
+    </TvRouteModal>
   );
 }
