@@ -322,8 +322,8 @@
 .nf-trailer-card b,.nf-trailer-card small{display:block}
 .nf-trailer-card b{font-size:.9rem}
 .nf-trailer-card small{margin-top:.15rem;color:#aaa;font-size:.75rem}
-.nf-trailer-overlay{position:fixed;z-index:1200;inset:0;display:grid;place-items:center;padding:clamp(12px,3vw,36px);background:rgba(0,0,0,.9)}
-.nf-trailer-dialog{width:min(100%,1040px);overflow:hidden;border:1px solid #454545;border-radius:6px;background:#111;box-shadow:0 18px 80px #000}
+.nf-trailer-overlay{position:fixed;z-index:1200;inset:0;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;padding:clamp(12px,3vw,36px);background:rgba(0,0,0,.9)}
+.nf-trailer-dialog{width:min(100%,1040px);flex:0 0 auto;margin:auto 0;overflow:hidden;border:1px solid #454545;border-radius:6px;background:#111;box-shadow:0 18px 80px #000}
 .nf-trailer-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 1rem;color:#eee}
 .nf-trailer-dialog-head button{padding:.4rem .8rem!important;border:1px solid #666!important;border-radius:3px}
 .nf-trailer-dialog-head button:hover{background:#333!important}
