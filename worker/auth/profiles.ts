@@ -55,15 +55,46 @@ async function profileForUser(db: D1Database, userId: string, profileId: string)
     LIMIT 1
   `).bind(userId, profileId).first<ProfileRow>();
 }
-async function rateLimitPin(db: D1Database, userId: string, profileId: string, ip: string): Promise<{ allowed: boolean; keys: string[] }> {
-  const buckets = [
-    'profile-pin:profile:' + userId + ':' + profileId,
-    'profile-pin:ip:' + ip,
-  ];
-  const keys = await Promise.all(buckets.map(async bucket => {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bucket));
-    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-  }));
+function normalizeClientIp(value: string): string | null {
+  const address = value.trim().toLowerCase();
+  if (!address || address.length > 64) return null;
+
+  if (/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(address)) {
+    const octets = address.split('.');
+    return octets.every(octet =>
+      Number(octet) <= 255 && (octet === '0' || !octet.startsWith('0')),
+    ) ? address : null;
+  }
+
+  if (!address.includes(':') || !/^[0-9a-f:.]+$/.test(address)) return null;
+  try {
+    // URL's IPv6 parser rejects malformed colon groups before they become shared buckets.
+    new URL('http://[' + address + ']/');
+    return address;
+  } catch {
+    return null;
+  }
+}
+
+async function hashPinBucket(bucket: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bucket));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function rateLimitPin(
+  db: D1Database,
+  userId: string,
+  profileId: string,
+  ip: string,
+): Promise<{ allowed: boolean; profileKey: string }> {
+  const profileKey = await hashPinBucket('profile-pin:profile:' + userId + ':' + profileId);
+  const normalizedIp = normalizeClientIp(ip);
+  const keys = [profileKey];
+
+  // When the edge IP header is absent or malformed, retain the per-profile limit
+  // without putting unrelated users behind a shared "unknown" IP bucket.
+  if (normalizedIp) keys.push(await hashPinBucket('profile-pin:ip:' + normalizedIp));
+
   const now = Date.now();
   const counts: number[] = [];
   for (const key of keys) {
@@ -72,7 +103,7 @@ async function rateLimitPin(db: D1Database, userId: string, profileId: string, i
       .first<{ attempts: number }>();
     counts.push(Number(row?.attempts ?? PIN_MAX_ATTEMPTS + 1));
   }
-  return { allowed: counts.every(count => count <= PIN_MAX_ATTEMPTS), keys };
+  return { allowed: counts.every(count => count <= PIN_MAX_ATTEMPTS), profileKey };
 }
 async function checkProfilePin(
   db: D1Database,
@@ -86,7 +117,9 @@ async function checkProfilePin(
   if (!limit.allowed) return 'rate_limited';
   if (typeof pin !== 'string' || !/^[0-9]{4,8}$/.test(pin)) return 'invalid';
   const valid = await verifyProfilePin(pin, profile.pinHash);
-  if (valid) await db.batch(limit.keys.map(key => db.prepare('DELETE FROM auth_rate_limits WHERE bucket_key = ?').bind(key)));
+  // Keep the IP-wide aggregate counter so a successful PIN on one profile cannot reset
+  // the shared attempt budget before another profile is targeted.
+  if (valid) await db.prepare('DELETE FROM auth_rate_limits WHERE bucket_key = ?').bind(limit.profileKey).run();
   return valid ? 'ok' : 'invalid';
 }
 
@@ -169,7 +202,7 @@ export function registerViewingProfileRoutes(app: any): void {
       let pinHash = profile.pinHash;
       if (changesPin) {
         if (profile.pinHash) {
-          const result = await checkProfilePin(c.env.DB, user.id, profile, body.currentPin, c.req.header('CF-Connecting-IP') ?? 'unknown');
+          const result = await checkProfilePin(c.env.DB, user.id, profile, body.currentPin, c.req.header('CF-Connecting-IP') ?? '');
           if (result === 'rate_limited') return fail(c, 429, 'PIN_RATE_LIMITED', 'Too many incorrect PIN attempts. Try again in 15 minutes.');
           if (result !== 'ok') return fail(c, 401, 'INVALID_PROFILE_PIN', 'The current profile PIN is incorrect.');
         } else if (!await hasRecentSession(c.env.DB, c.req.header('Cookie') ?? null)) {
@@ -234,7 +267,7 @@ export function registerViewingProfileRoutes(app: any): void {
     try {
       const profile = await profileForUser(c.env.DB, user.id, id);
       if (!profile) return fail(c, 404, 'PROFILE_NOT_FOUND', 'That viewing profile was not found.');
-      const check = await checkProfilePin(c.env.DB, user.id, profile, body?.pin, c.req.header('CF-Connecting-IP') ?? 'unknown');
+      const check = await checkProfilePin(c.env.DB, user.id, profile, body?.pin, c.req.header('CF-Connecting-IP') ?? '');
       if (check === 'rate_limited') return fail(c, 429, 'PIN_RATE_LIMITED', 'Too many incorrect PIN attempts. Try again in 15 minutes.');
       if (check !== 'ok') return fail(c, 401, 'INVALID_PROFILE_PIN', 'That profile PIN is incorrect.');
       const tokenHash = await hashToken(token);

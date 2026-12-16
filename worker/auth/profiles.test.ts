@@ -7,7 +7,13 @@ vi.mock('./session', () => ({
   readSessionCookie: vi.fn().mockReturnValue('session-token'),
 }));
 
+vi.mock('./profile-pin', () => ({
+  hashProfilePin: vi.fn().mockResolvedValue('new-pin-hash'),
+  verifyProfilePin: vi.fn().mockResolvedValue(true),
+}));
+
 import { findSessionUser, readSessionCookie } from './session';
+import { verifyProfilePin } from './profile-pin';
 import { registerViewingProfileRoutes } from './profiles';
 
 type Handler = (context: any) => Promise<Response>;
@@ -38,7 +44,7 @@ const profileRow = {
   updatedAt: 100,
 };
 
-function registerHandlers(db: D1Database) {
+function registerHandlers(db: D1Database, headerOverrides: Record<string, string> = {}) {
   const handlers = new Map<string, Handler>();
   registerViewingProfileRoutes({
     get: (path: string, handler: Handler) => handlers.set('GET ' + path, handler),
@@ -54,6 +60,7 @@ function registerHandlers(db: D1Database) {
       Origin: 'https://kairo.example',
       Cookie: 'kairo_session=session-token',
       'CF-Connecting-IP': '192.0.2.50',
+      ...headerOverrides,
     };
     return handler({
       env: { DB: db },
@@ -106,6 +113,7 @@ function database(options: {
 beforeEach(() => {
   vi.mocked(findSessionUser).mockResolvedValue(user);
   vi.mocked(readSessionCookie).mockReturnValue('session-token');
+  vi.mocked(verifyProfilePin).mockResolvedValue(true);
 });
 
 describe('viewing profile routes', () => {
@@ -145,6 +153,52 @@ describe('viewing profile routes', () => {
     expect(response.status).toBe(404);
     expect(store.calls[0].values).toEqual(['account-1', 'foreign-profile']);
     expect(store.calls.some(call => call.sql.startsWith('UPDATE user_viewing_profiles'))).toBe(false);
+  });
+
+  it('clears only the profile counter after a successful PIN and retains the IP counter', async () => {
+    const store = database({ selectedProfile: profileRow });
+    const { invoke } = registerHandlers(store.db);
+    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+      pin: '1234',
+    }, { profileId: 'profile-2' });
+
+    expect(response.status).toBe(200);
+    const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
+    expect(increments).toHaveLength(2);
+    const [profileBucket, ipBucket] = increments;
+    expect(String(profileBucket.values[0])).toMatch(/^[a-f0-9]{64}$/);
+    expect(String(ipBucket.values[0])).toMatch(/^[a-f0-9]{64}$/);
+    expect(profileBucket.values[0]).not.toBe(ipBucket.values[0]);
+
+    const deletes = store.calls.filter(call => call.sql.startsWith('DELETE FROM auth_rate_limits'));
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0].values).toEqual([profileBucket.values[0]]);
+    expect(deletes[0].values[0]).not.toBe(ipBucket.values[0]);
+  });
+
+  it('does not clear either counter after an incorrect PIN', async () => {
+    vi.mocked(verifyProfilePin).mockResolvedValueOnce(false);
+    const store = database({ selectedProfile: profileRow });
+    const { invoke } = registerHandlers(store.db);
+    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+      pin: '1234',
+    }, { profileId: 'profile-2' });
+
+    expect(response.status).toBe(401);
+    expect(store.calls.filter(call => call.sql.startsWith('DELETE FROM auth_rate_limits'))).toHaveLength(0);
+  });
+
+  it('does not create a shared IP bucket when the edge IP header is missing', async () => {
+    const store = database({ selectedProfile: profileRow });
+    const { invoke } = registerHandlers(store.db, { 'CF-Connecting-IP': '' });
+    const response = await invoke('POST', '/api/v1/me/profiles/:profileId/select', {
+      pin: '1234',
+    }, { profileId: 'profile-2' });
+
+    expect(response.status).toBe(200);
+    const increments = store.calls.filter(call => call.sql.includes('INSERT INTO auth_rate_limits'));
+    expect(increments).toHaveLength(1);
+    expect(String(increments[0].values[0])).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it('rate limits incorrect PIN attempts before changing the active profile', async () => {
