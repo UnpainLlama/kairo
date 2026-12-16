@@ -183,7 +183,7 @@ export default function ViewingProfilesPage() {
               <div className="kc-view-profile-avatar" aria-hidden="true"><UserRound size={28} /></div>
               <div className="kc-view-profile-info">
                 <h2>{profile.name}</h2>
-                <p>{profile.isDefault ? 'Default profile' : profile.isKids ? 'Kids profile' : 'Viewing profile'}</p>
+                <p>{profile.isDefault ? 'Default profile' : 'Viewing profile'}</p>
                 <div className="kc-view-profile-tags">
                   {activeProfileId === profile.id && <span>Active</span>}
                   {profile.hasPin && <span><ShieldCheck size={12} /> PIN protected</span>}
