@@ -3,6 +3,7 @@ import { Hono, type Context, type Next } from 'hono';
 import { cors } from 'hono/cors';
 import { boundedInt } from './lib/validation';
 import { clearSessionCookie, findSessionUser, revokeSession } from './auth/session';
+import { matchesActiveViewingProfile } from './auth/profile-context';
 import { registerAuthRoutes } from './auth/routes';
 import { registerViewingProfileRoutes } from './auth/profiles';
 import { registerYouTubeMediaRoutes } from './youtube/routes';
@@ -536,6 +537,9 @@ app.post('/api/v1/me/movies/library', async (c) => {
   try { body = await c.req.json(); } catch { return fail(c, 400, 'VALIDATION_ERROR', 'Provide valid JSON.'); }
   if (!body || typeof body !== 'object') return fail(c, 400, 'VALIDATION_ERROR', 'Provide a movie library entry.');
   const value = body as Record<string, unknown>;
+  if (!matchesActiveViewingProfile(value, user.profileId)) {
+    return fail(c, 409, 'PROFILE_CONTEXT_CHANGED', 'Your active viewing profile changed. Reload playback before syncing progress.');
+  }
   const providerId = typeof value.providerId === 'string' ? value.providerId.trim().toLowerCase() : '';
   const externalId = typeof value.externalId === 'string' ? value.externalId.trim() : '';
   const status = value.status === null || value.status === 'watchlist' || value.status === 'watched' ? value.status : undefined;
@@ -831,6 +835,9 @@ app.post('/api/v1/me/tv/episodes/progress', async (c) => {
   const body: unknown = await c.req.json().catch(() => null);
   const progress = parseTvEpisodeProgressInput(body);
   if (!progress) return fail(c, 400, 'VALIDATION_ERROR', 'The TV episode playback progress is invalid.');
+  if (!matchesActiveViewingProfile(body, user.profileId)) {
+    return fail(c, 409, 'PROFILE_CONTEXT_CHANGED', 'Your active viewing profile changed. Reload playback before syncing progress.');
+  }
 
   try {
     await c.env.DB.prepare(`
