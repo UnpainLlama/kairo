@@ -8,7 +8,6 @@ type ViewingProfile = {
   name: string;
   avatarId: string;
   isDefault: boolean;
-  isKids: boolean;
   hasPin: boolean;
   createdAt: number;
   updatedAt: number;
@@ -32,12 +31,10 @@ export default function ViewingProfilesPage() {
   const [notice, setNotice] = useState('');
   const [name, setName] = useState('');
   const [avatarId, setAvatarId] = useState('profile-01');
-  const [kids, setKids] = useState(false);
   const [pin, setPin] = useState('');
   const [editing, setEditing] = useState<ViewingProfile | null>(null);
   const [editName, setEditName] = useState('');
   const [editAvatar, setEditAvatar] = useState('profile-01');
-  const [editKids, setEditKids] = useState(false);
   const [editPin, setEditPin] = useState('');
   const [currentPin, setCurrentPin] = useState('');
   const [removePin, setRemovePin] = useState(false);
@@ -75,11 +72,10 @@ export default function ViewingProfilesPage() {
         method: 'POST',
         credentials: 'same-origin',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, avatarId, isKids: kids, ...(pin ? { pin } : {}) }),
+        body: JSON.stringify({ name, avatarId, ...(pin ? { pin } : {}) }),
       }));
       setName('');
       setAvatarId('profile-01');
-      setKids(false);
       setPin('');
       setNotice('Viewing profile created.');
       await loadProfiles();
@@ -94,7 +90,6 @@ export default function ViewingProfilesPage() {
     setEditing(profile);
     setEditName(profile.name);
     setEditAvatar(profile.avatarId);
-    setEditKids(profile.isKids);
     setEditPin('');
     setCurrentPin('');
     setRemovePin(false);
@@ -111,7 +106,6 @@ export default function ViewingProfilesPage() {
     const body: Record<string, unknown> = {
       name: editName,
       avatarId: editAvatar,
-      isKids: editKids,
     };
     if (editPin) {
       body.pin = editPin;
@@ -209,7 +203,6 @@ export default function ViewingProfilesPage() {
           <h2>Edit {editing.name}</h2>
           <label>Profile name<input value={editName} onChange={event => setEditName(event.target.value)} minLength={2} maxLength={24} required /></label>
           <label>Avatar<select value={editAvatar} onChange={event => setEditAvatar(event.target.value)}>{AVATARS.map(value => <option key={value} value={value}>{value.replace('-', ' ').toUpperCase()}</option>)}</select></label>
-          <label className="kc-view-profile-check"><input type="checkbox" checked={editKids} onChange={event => setEditKids(event.target.checked)} /> Kids profile</label>
           {editing.hasPin && <label>Current PIN<input type="password" inputMode="numeric" autoComplete="off" value={currentPin} onChange={event => setCurrentPin(event.target.value)} minLength={4} maxLength={8} /></label>}
           <label>{editing.hasPin ? 'Change PIN (leave empty to keep current PIN)' : 'Set a PIN (optional)'}<input type="password" inputMode="numeric" autoComplete="new-password" value={editPin} onChange={event => { setEditPin(event.target.value); setRemovePin(false); }} minLength={4} maxLength={8} /></label>
           {editing.hasPin && <label className="kc-view-profile-check"><input type="checkbox" checked={removePin} onChange={event => { setRemovePin(event.target.checked); setEditPin(''); }} /> Remove PIN protection</label>}
@@ -222,7 +215,6 @@ export default function ViewingProfilesPage() {
           <h2><Plus size={18}/> Add a profile</h2>
           <label>Profile name<input value={name} onChange={event => setName(event.target.value)} minLength={2} maxLength={24} placeholder="Who is watching?" required /></label>
           <label>Avatar<select value={avatarId} onChange={event => setAvatarId(event.target.value)}>{AVATARS.map(value => <option key={value} value={value}>{value.replace('-', ' ').toUpperCase()}</option>)}</select></label>
-          <label className="kc-view-profile-check"><input type="checkbox" checked={kids} onChange={event => setKids(event.target.checked)} /> Kids profile</label>
           <label>Profile PIN (optional)<input type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={event => setPin(event.target.value)} minLength={4} maxLength={8} placeholder="4–8 digits" /></label>
           <div className="kc-view-profile-form-actions"><button className="kc-btn kc-btn-primary" type="submit" disabled={busy || loading}>{busy ? 'Creating…' : 'Create profile'}</button></div>
         </form>
