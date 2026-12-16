@@ -12,7 +12,7 @@ import '../styles-netflix.css';
 export default function MoviesWatchPage() {
   const { externalId = '' } = useParams();
   const navigate = useNavigate();
-  const { accountId, mediaScopeId, resolved: accountResolved, error: accountError, retry: retryAccount } = useAccountScope();
+  const { accountId, mediaScopeId, profileId, resolved: accountResolved, error: accountError, retry: retryAccount } = useAccountScope();
   const [movie, setMovie] = useState<MovieDetail | null>(null);
   const [initialTime, setInitialTime] = useState(0);
   const [error, setError] = useState<ApiError | null>(null);
@@ -20,6 +20,7 @@ export default function MoviesWatchPage() {
   const [syncError, setSyncError] = useState('');
   const lastLocalSaveAt = useRef(0);
   const lastRemoteSaveAt = useRef(0);
+  const loadedScopeRef = useRef<{ mediaScopeId: string | null; profileId: string | null } | null>(null);
 
   useEffect(() => {
     if (!accountResolved && !accountError) return;
@@ -39,6 +40,7 @@ export default function MoviesWatchPage() {
           ? null
           : await loadMovieProgressForMovie(mediaScopeId, result, controller.signal);
         if (controller.signal.aborted) return;
+        loadedScopeRef.current = { mediaScopeId, profileId };
         setMovie(result);
         setInitialTime(progress && !progress.completed ? progress.currentTime : 0);
       } catch (caught) {
@@ -58,7 +60,11 @@ export default function MoviesWatchPage() {
     completed: boolean,
     reason: 'timeupdate' | 'pause' | 'ended' | 'pagehide',
   ) => {
-    if (!accountResolved || accountError || !movie || !Number.isFinite(currentTime) || !Number.isFinite(duration) || duration <= 0) return;
+    const loadedScope = loadedScopeRef.current;
+    if (!accountResolved || accountError || !movie || !loadedScope ||
+        loadedScope.mediaScopeId !== mediaScopeId || loadedScope.profileId !== profileId ||
+        (accountId && !loadedScope.profileId) ||
+        !Number.isFinite(currentTime) || !Number.isFinite(duration) || duration <= 0) return;
     const now = Date.now();
     if (reason === 'timeupdate' && now - lastLocalSaveAt.current < 5000) return;
     const position = Math.max(0, Math.min(duration, currentTime));
@@ -86,6 +92,7 @@ export default function MoviesWatchPage() {
         duration: progress.duration,
         completed: progress.completed,
         updatedAt: progress.updatedAt,
+        expectedProfileId: loadedScope.profileId,
       }),
       keepalive: reason === 'pagehide' || reason === 'ended',
     }).then(async response => {
@@ -97,7 +104,7 @@ export default function MoviesWatchPage() {
       lastRemoteSaveAt.current = 0;
       setSyncError('The latest progress could not sync. It remains saved in this browser and will retry.');
     });
-  }, [accountId, mediaScopeId, accountError, accountResolved, movie]);
+  }, [accountId, mediaScopeId, profileId, accountError, accountResolved, movie]);
 
   // Back returns to wherever the viewer came from, and falls back to the title page for direct links.
   const back = useCallback(() => {
