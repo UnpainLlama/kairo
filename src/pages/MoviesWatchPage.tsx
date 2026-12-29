@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useAccountScope } from '../hooks/useAccountScope';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ApiError, apiGet } from '../lib/api';
 import MovieEmbedPlayer from '../components/MovieEmbedPlayer';
 import { loadMovieProgressForMovie } from '../lib/movieProgress';
@@ -20,6 +21,8 @@ export default function MoviesWatchPage() {
   const [syncError, setSyncError] = useState('');
   const lastLocalSaveAt = useRef(0);
   const lastRemoteSaveAt = useRef(0);
+
+  useDocumentTitle(movie?.title);
 
   useEffect(() => {
     if (!accountResolved && !accountError) return;

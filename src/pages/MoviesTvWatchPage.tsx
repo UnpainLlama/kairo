@@ -3,9 +3,10 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import CineSrcEmbedPlayer from '../components/CineSrcEmbedPlayer';
 import { ApiError, apiGet } from '../lib/api';
-import { mediaEpisodeHref, mediaEpisodeWatchHref } from '../lib/media';
+import { mediaEpisodeHref, mediaEpisodeWatchHref, mediaSeasonHref } from '../lib/media';
 import type { MediaDetail, MediaEpisode } from '../lib/media';
 import { useAccountScope } from '../hooks/useAccountScope';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { loadTvEpisodeProgressForEpisode } from '../lib/tvEpisodeProgress';
 import { writeTvEpisodeProgress } from '../lib/tvEpisodeProgressStorage';
 import '../styles-netflix.css';
@@ -44,6 +45,8 @@ export default function MoviesTvWatchPage() {
       activeEpisodeRef.current.episodeNumber !== episodeNumber) {
     activeEpisodeRef.current = { seasonNumber, episodeNumber };
   }
+
+  useDocumentTitle(show ? show.title + (episode ? ' - ' + episode.name : '') : undefined);
 
   useEffect(() => {
     if (!validNumbers) {
@@ -168,9 +171,12 @@ export default function MoviesTvWatchPage() {
     });
   }, [accountId, mediaScopeId, accountError, accountResolved, episode, show]);
 
+  // Exit always lands on the season's episode list, skipping the single-episode detail
+  // screen. It replaces (rather than pushes) so repeated episode changes don't pile up
+  // history entries that point at a screen the viewer already moved past.
   const back = useCallback(() => {
-    navigate(mediaEpisodeHref(externalId, seasonNumber, episodeNumber), { replace: true });
-  }, [externalId, seasonNumber, episodeNumber, navigate]);
+    navigate(mediaSeasonHref(externalId, seasonNumber), { replace: true });
+  }, [externalId, seasonNumber, navigate]);
 
   const handleEpisodeChange = useCallback((
     nextSeason: number,

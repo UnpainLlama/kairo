@@ -147,7 +147,7 @@ export default function CineSrcEmbedPlayer({
   }, [mediaType, onBack]);
 
   const backButton = (
-    <button type="button" className="nf-player-back" onClick={onBack} aria-label="Back to episode details">
+    <button type="button" className="nf-player-back" onClick={onBack} aria-label={mediaType === 'tv' ? 'Back to episode list' : 'Back to movie details'}>
       <ArrowLeft size={32} aria-hidden="true" />
     </button>
   );

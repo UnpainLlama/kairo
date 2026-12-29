@@ -245,12 +245,9 @@
 
 
 /* Unified Movies + TV catalogue controls */
-.nf-home-filter{display:flex;justify-content:flex-end;padding:1rem var(--nf-r) 0 var(--nf-l)}
-.nf-home-filter .nf-chips{position:relative;z-index:5}
 .nf-panel-overview{margin-top:.45rem;color:#d2d2d2;font-size:.82rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .nf-media-filter{align-items:center}
 .nf-media-filter button{white-space:nowrap}
-@media(max-width:700px){.nf-home-filter{justify-content:flex-start;padding:calc(var(--top) + .6rem) 1rem .5rem}}
 
 
 /* TV seasons and episode details */
