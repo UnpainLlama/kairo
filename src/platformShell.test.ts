@@ -129,6 +129,7 @@ describe('KAIRO unified platform shell', () => {
     expect(libraryComponent).toContain("filter === 'history'");
     expect(libraryComponent).toContain("filter === 'watched'");
     expect(libraryComponent).toContain("loadTvEpisodeProgress(mediaScopeId, controller.signal, limit, continueOnly)");
+    expect(libraryComponent).toContain("const includeEpisodeHistory = filter === 'continue' || filter === 'history' || filter === 'watched'");
     expect(libraryComponent).toContain('TV Watch History');
     expect(libraryComponent).toContain('Watched TV Episodes');
   });
@@ -157,7 +158,7 @@ describe('KAIRO unified platform shell', () => {
     expect(search).toContain("animeParams.set('source', animeSource)");
     expect(search).toContain("animeParams.set('duration', duration)");
     expect(search).toContain("animeParams.set('episodes', episodeCount)");
-    expect(search).toContain("animeParams.set('sort', sort)");
+    expect(search).toContain("new URLSearchParams({ q: query, page: String(page), sort })");
     expect(search).toContain('if (page > mediaPages)');
     expect(search).toContain('if (page > 1 && !animeHasNext)');
   });

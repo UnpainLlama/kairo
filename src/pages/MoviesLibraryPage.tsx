@@ -125,7 +125,7 @@ function LibraryContent() {
   const { accountId, mediaScopeId, resolved, error, retry } = useAccountScope();
   const list = useMyList();
   const [items, setItems] = useState<MediaSummary[]>([]);
-  const [tvContinue, setTvContinue] = useState<TvEpisodeProgressEntry[]>([]);
+  const [tvProgress, setTvProgress] = useState<TvEpisodeProgressEntry[]>([]);
   const [animeSaved, setAnimeSaved] = useState<SavedAnimeEntry[]>([]);
   const [animeHistory, setAnimeHistory] = useState<AnimeWatchHistoryEntry[]>([]);
   const [animeLiked, setAnimeLiked] = useState<SavedAnimeEntry[]>([]);
@@ -278,10 +278,14 @@ function LibraryContent() {
   }, [accountId, mediaScopeId, resolved, error]);
 
   useEffect(() => {
-    if (!resolved || error || filter !== 'continue') { setTvContinue([]); return; }
+    const includeEpisodeHistory = filter === 'continue' || filter === 'history' || filter === 'watched';
+    if (!resolved || error || !includeEpisodeHistory) { setTvProgress([]); return; }
     const controller = new AbortController();
-    loadTvEpisodeProgress(mediaScopeId, controller.signal, 24, true)
-      .then(entries => { if (!controller.signal.aborted) setTvContinue(entries); })
+    setLoadError('');
+    const continueOnly = filter === 'continue';
+    const limit = filter === 'history' ? 60 : 40;
+    loadTvEpisodeProgress(mediaScopeId, controller.signal, limit, continueOnly)
+      .then(entries => { if (!controller.signal.aborted) setTvProgress(entries); })
       .catch(caught => {
         if (!controller.signal.aborted) {
           setLoadError(current => [current, caught instanceof Error ? caught.message : 'TV episode progress could not be refreshed.'].filter(Boolean).join(' '));
@@ -334,7 +338,13 @@ function LibraryContent() {
     if (filter === 'watched') return Number(entry.progressPercent) >= 98;
     return false;
   });
-  const hasContent = visible.length > 0 || (filter === 'continue' && tvContinue.length > 0) || visibleAnimeSaved.length > 0 || visibleAnimeHistory.length > 0;
+  const visibleTvProgress = tvProgress.filter(entry => {
+    if (filter === 'continue') return !entry.watchProgress.completed && entry.watchProgress.currentTime >= 5;
+    if (filter === 'watched') return entry.watchProgress.completed;
+    if (filter === 'history') return true;
+    return false;
+  });
+  const hasContent = visible.length > 0 || visibleTvProgress.length > 0 || visibleAnimeSaved.length > 0 || visibleAnimeLiked.length > 0 || visibleAnimeHistory.length > 0;
   const pageTitle = filter === 'watchlist' ? 'My List' : filter === 'continue' ? 'Continue Watching' : filter === 'watched' ? 'Watched' : filter === 'liked' ? 'Liked' : filter === 'history' ? 'Viewing History' : 'Library';
   const selectFilter = (nextFilter: Filter) => {
     setFilter(nextFilter);
@@ -364,8 +374,12 @@ function LibraryContent() {
       {list.error && <p className="nf-detail-note" role="alert">{list.error} <button type="button" onClick={list.retry}>Retry</button></p>}
       {loadError && <p className="nf-detail-note" role="alert">{loadError}</p>}
 
-      {filter === 'continue' && resolved && !error && !loading && tvContinue.length > 0 && (
-        <TvEpisodeProgressRail title="Continue Watching TV" items={tvContinue} />
+      {visibleTvProgress.length > 0 && resolved && !error && !loading && (
+        <TvEpisodeProgressRail
+          title={filter === 'continue' ? 'Continue Watching TV' : filter === 'watched' ? 'Watched TV Episodes' : 'TV Watch History'}
+          actionLabel={filter === 'continue' ? 'Continue watching' : filter === 'watched' ? 'Rewatch' : 'Open history for'}
+          items={visibleTvProgress}
+        />
       )}
       {resolved && !error && !loading && visible.length > 0 && <MediaGrid items={visible} onRemove={media => void removeMedia(media)} />}
       {resolved && !error && !loading && visibleAnimeSaved.length > 0 && <section className="kairo-library-anime-section"><div className="kairo-library-section-head"><h2>Anime · My List</h2><span>Saved on this device</span></div><div className="kairo-library-anime-grid">{visibleAnimeSaved.map(item => <article className="kairo-library-anime-card" key={item.id}><Link to={'/title/anime/' + encodeURIComponent(item.id)}><span>{item.coverImage ? <img src={item.coverImage} alt="" loading="lazy"/> : <i/>}</span><strong>{item.title}</strong><small>{[item.format,item.year].filter(Boolean).join(' · ') || 'Anime'}</small></Link><button type="button" onClick={() => {removeAnimeSaved(item.id);const activity=readAnimeLocalActivity();setAnimeSaved(activity.saved);setAnimeHistory(activity.history);setAnimeLiked(activity.liked);}} aria-label={'Remove ' + item.title + ' from Anime My List'}>Remove</button></article>)}</div></section>}
