@@ -71,6 +71,7 @@ describe('KAIRO unified platform shell', () => {
       'path="/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber"',
     ]) expect(app).toContain(route);
     expect(app).toContain('<AnimeDetailPage />');
+    expect(app).toContain('<Route path="/history" element={<Navigate to="/library?filter=history" replace />} />');
   });
 
   it('places Movie/TV language filtering inside the shared Browse catalogue', () => {
@@ -136,6 +137,7 @@ describe('KAIRO unified platform shell', () => {
     expect(search).toContain("animeParams.set('status', status)");
     expect(search).toContain("onFilterChange('clear','')");
     expect(search).toContain("key={params.toString()}");
+    expect(search).toContain('className="kairo-search-filters"');
   });
 
   it('uses the existing Anime episode metadata service in native Anime details', () => {
@@ -149,6 +151,7 @@ describe('KAIRO unified platform shell', () => {
     const browse = readProjectFile('src/pages/BrowsePage.tsx');
     expect(browse).toContain("loadCategories('studios')");
     expect(browse).toContain("loadCategories('sources')");
+    expect(browse).toContain('try {\n        const response = await fetch');
     expect(browse).toContain("value.set('studio', studio)");
     expect(browse).toContain("value.set('source', source)");
     expect(browse).toContain("value.set('duration', duration)");

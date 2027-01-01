@@ -169,7 +169,7 @@ function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { 
         </label>
       </>}
       <button type="button" onClick={() => onFilterChange('clear','')}>Clear filters</button>
-    </div>
+    </div>}
     {!query && <div className="kairo-search-empty">
       <span><SearchIcon size={28}/></span><h2>What are you looking for?</h2>
       <p>Search by title, keyword or franchise using the search field in the header.</p>

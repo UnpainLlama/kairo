@@ -156,15 +156,19 @@ function AnimeBrowseContent({ category, params, setParams }: {
   useEffect(() => {
     const controller = new AbortController();
     const loadCategories = async (name: 'genres' | 'studios' | 'sources') => {
-      const response = await fetch('/api/anime/animeschedule/categories/' + name, {
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal: controller.signal,
-      });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok || !payload?.success) return [];
-      return categoryNames(payload);
+      try {
+        const response = await fetch('/api/anime/animeschedule/categories/' + name, {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.success) return [];
+        return categoryNames(payload);
+      } catch {
+        return [];
+      }
     };
     Promise.all([
       loadCategories('genres'),

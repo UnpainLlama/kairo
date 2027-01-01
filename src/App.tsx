@@ -55,11 +55,6 @@ function LegacyAnimeWatchRoute() {
   return <LegacyAnimeWatchRedirect slug={slug} episodeNumber={episodeNumber} />;
 }
 
-function LegacyAnimeHistoryRedirect() {
-  useEffect(() => { window.location.replace('/anime/history'); }, []);
-  return <p role="status" className="kc-page-loading">Opening viewing history…</p>;
-}
-
 export default function App() {
   const { pathname, search } = useLocation();
   const isWatchMode = (pathname.startsWith('/movies/') && pathname.endsWith('/watch')) || pathname.startsWith('/watch/');
@@ -143,7 +138,7 @@ export default function App() {
           <Route path="/anime" element={<Navigate to="/browse?genre=anime" replace />} />
           <Route path="/watch" element={<Navigate to="/browse?genre=anime" replace />} />
           <Route path="/watch/:slug/:episodeNumber" element={<LegacyAnimeWatchRoute />} />
-          <Route path="/history" element={<LegacyAnimeHistoryRedirect />} />
+          <Route path="/history" element={<Navigate to="/library?filter=history" replace />} />
 
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profiles" element={<ViewingProfilesPage />} />
