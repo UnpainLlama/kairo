@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAccountScope } from '../hooks/useAccountScope';
 import { apiGet } from '../lib/api';
 import { readMovieLibrary, removeMediaFromLibrary } from '../lib/movieLibraryStorage';
@@ -124,7 +124,13 @@ function LibraryContent() {
   const list = useMyList();
   const [items, setItems] = useState<MediaSummary[]>([]);
   const [tvContinue, setTvContinue] = useState<TvEpisodeProgressEntry[]>([]);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [params, setParams] = useSearchParams();
+  const queryFilter = params.get('filter');
+  const [filter, setFilter] = useState<Filter>(() => FILTERS.some(item => item.id === queryFilter) ? queryFilter as Filter : 'all');
+  useEffect(() => {
+    const value = params.get('filter');
+    setFilter(FILTERS.some(item => item.id === value) ? value as Filter : 'all');
+  }, [params]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -297,13 +303,21 @@ function LibraryContent() {
     return true;
   }), [saved, filter, list]);
   const hasContinue = visible.length > 0 || (filter === 'continue' && tvContinue.length > 0);
+  const pageTitle = filter === 'watchlist' ? 'My List' : filter === 'continue' ? 'Continue Watching' : filter === 'watched' ? 'Watched' : filter === 'liked' ? 'Liked' : 'Library';
+  const selectFilter = (nextFilter: Filter) => {
+    setFilter(nextFilter);
+    const next = new URLSearchParams(params);
+    if (nextFilter === 'all') next.delete('filter');
+    else next.set('filter', nextFilter);
+    setParams(next);
+  };
 
   return (
     <div className="nf nf-bleed nf-page">
       <header className="nf-page-head">
-        <h1>My List</h1>
+        <h1>{pageTitle}</h1>
         <div className="nf-chips" role="group" aria-label="Filter your titles">
-          {FILTERS.map(item => <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}
+          {FILTERS.map(item => <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => selectFilter(item.id)}>{item.label}</button>)}
         </div>
       </header>
 
@@ -326,7 +340,7 @@ function LibraryContent() {
         <div className="nf-message">
           <h2>{saved.length === 0 ? "You haven't added or watched any titles yet." : 'Nothing here yet.'}</h2>
           <p>{saved.length === 0 ? 'Add movies or TV shows to My List, or start watching to keep track of progress.' : 'Pick another filter, or browse more titles.'}</p>
-          <Link to="/movies" className="nf-btn play">Browse titles</Link>
+          <Link to="/browse" className="nf-btn play">Browse titles</Link>
         </div>
       )}
     </div>

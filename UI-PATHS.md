@@ -3,10 +3,16 @@
 **File:** `UI-PATHS.md`  
 **Repository:** `UnpainLlama/kairo`  
 **Branch audited:** `main`  
-**Purpose:** Record the current website structure and behaviour before importing a replacement theme, changing/removing pages, and making the final Anime platform-structure decision.  
-**Status:** Baseline specification — not an implementation plan approval and not a record of completed UI changes.
+**Purpose:** Preserve the pre-consolidation route and behaviour baseline. This file is now historical; current routes and implementation status are in `docs/IMPLEMENTATION_PHASES.md`.  
+**Status:** Historical pre-consolidation baseline. Do not use its route tables as the current canonical navigation specification.
 
 ---
+
+## 0. Current canonical decision (2027-01-01)
+
+KAIRO is one frontend experience. Anime is a selectable Browse genre/catalogue view, not a separate top-level platform. The Anime Worker remains a provider service behind `/api/anime/*`; old `/anime/*` UI paths are transitional deep-link compatibility while details/player are migrated. The work is divided into the three phases in `docs/IMPLEMENTATION_PHASES.md`.
+
+The route tables and working sequence below describe the historical pre-consolidation implementation and are retained only to audit legacy routes and data dependencies.
 
 ## 0. Working rules and sequence
 
@@ -980,4 +986,4 @@ These are intentionally not decided by this baseline:
 7. Whether Anime My List, History and progress are fully account-synchronized in the current deployed implementation. Source files and sync documentation disagree; verify before migrating or removing storage.
 8. Whether YouTube should become a reachable top-level section or remain dormant.
 
-**Next action:** import the new theme without changing current routes. Then use Sections 10–12 to map and replace the UI before making the final Anime placement decision.
+**Current next action:** follow `docs/IMPLEMENTATION_PHASES.md`. Phase 1 establishes the unified shell and Browse entry points; Phase 2 migrates discovery/details/library data; Phase 3 completes the shared player, settings, hardening and release checks.

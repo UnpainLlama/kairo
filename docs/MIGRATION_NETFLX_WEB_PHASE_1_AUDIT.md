@@ -1,6 +1,6 @@
-# Phase 1 — Netflx Web migration audit (current Kairo baseline)
+# Historical audit — Netflx Web migration baseline
 
-**Audit date:** 2026-12-16  
+**Status (2027-01-01):** Historical audit superseded for product navigation and shell direction by `docs/IMPLEMENTATION_PHASES.md`. Netflix remains a selective search/discovery reference only; CloudStream is now the primary UI/UX reference. The prior protected Movies/Anime section switcher is retired. The Anime Worker/service boundary remains preserved.  
 **Reference source:** `UnpainLlama/netflx-web`, source snapshot reviewed 2026-12-15 at `676e5ddd15d68fe6b83c2f9cc2494c6ece8b2258`  
 **Destination baseline:** `UnpainLlama/kairo`, `main` at `b850c6519142590d1d9b0b87236fe9db877ca1ed`  
 **Audit branch:** `phase-1/netflx-web-baseline-audit`  

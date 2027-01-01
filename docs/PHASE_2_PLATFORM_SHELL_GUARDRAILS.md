@@ -1,6 +1,8 @@
-# Phase 2 — Platform shell guardrails
+# Historical platform shell guardrails
 
-**Baseline:** `main` at `51c58571b6294a842721859143fb4ea9173b2f04`  
+**Status (2027-01-01):** Superseded by `docs/IMPLEMENTATION_PHASES.md`. Keep the shell landmarks/accessibility contract and the Anime Worker API boundary; do not retain the former Movies/Anime section switcher as a product requirement.
+
+**Historical baseline:** `main` at `51c58571b6294a842721859143fb4ea9173b2f04`  
 **Branch:** `phase-2/platform-shell-guardrails`
 
 ## Objective

@@ -1,3 +1,5 @@
+> **Current direction (2027-01-01):** The earlier Noir-only/top-navigation direction below is superseded. KAIRO is moving to a CloudStream-inspired media-centre interface with KAIRO's own visual identity and selected Netflix-style search/discovery patterns. Anime is a genre/catalogue view inside global Browse, not a separate platform. Use `docs/IMPLEMENTATION_PHASES.md` for the migration sequence; tokens and detailed component rules below are historical inputs to be reconciled during Phase 2.
+
 # Design system — KAIRO
 
 > **Update (Noir redesign):** the app now uses a single "Noir" theme taken from the Kurosaw reference mock-up: near-black canvas (`#0b0b0c`), white pill actions, a top navigation bar (Home, Anime, Movies, Seasonal, Library) instead of the left rail, and a full-bleed hero that uses the title's `bannerUrl`. The four palettes and the theme switcher described below were removed; sections 1 and 4 (palettes, rail) are kept only as history. Tokens live in `src/styles.css`.

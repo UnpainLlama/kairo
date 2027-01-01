@@ -23,14 +23,14 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   const [recentYouTubeQueries, setRecentYouTubeQueries] = useState<string[]>([]);
   const query = text.trim();
   const maxLength = isYouTube ? 80 : 120;
-  const mediaLabel = isYouTube ? 'YouTube videos' : 'movies and TV shows';
+  const mediaLabel = isYouTube ? 'YouTube videos' : 'KAIRO titles';
   const youtubeSuggestions = useMemo(
     () => buildYouTubeSearchSuggestions(query, recentYouTubeQueries),
     [query, recentYouTubeQueries],
   );
 
   useEffect(() => {
-    const onSearchPage = isYouTube ? location.pathname === '/youtube/search' : location.pathname === '/movies/search';
+    const onSearchPage = isYouTube ? location.pathname === '/youtube/search' : location.pathname === '/search' || location.pathname === '/movies/search';
     setText(onSearchPage ? (new URLSearchParams(location.search).get('q') ?? '').slice(0, maxLength) : '');
     setOpen(false);
     setActive(-1);
@@ -47,7 +47,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   }, [isYouTube]);
 
   useEffect(() => {
-    if (isYouTube || query.length < 2 || !open || location.pathname === '/movies/search') {
+    if (isYouTube || query.length < 2 || !open || (location.pathname === '/search' || location.pathname === '/movies/search')) {
       setMediaResult(null);
       return;
     }
@@ -82,12 +82,12 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   }, []);
 
   const searching = query.length >= 2;
-  const onResultsPage = isYouTube ? location.pathname === '/youtube/search' : location.pathname === '/movies/search';
+  const onResultsPage = isYouTube ? location.pathname === '/youtube/search' : location.pathname === '/search' || location.pathname === '/movies/search';
   const mediaItems = mediaResult?.q === query && mediaResult.status === 'ok' ? mediaResult.items : [];
   const showPanel = open && searching && !onResultsPage;
   const resultsHref = (term = query) => isYouTube
     ? '/youtube/search?q=' + encodeURIComponent(term.trim().slice(0, maxLength))
-    : '/movies/search?q=' + encodeURIComponent(term.trim().slice(0, maxLength));
+    : '/search?q=' + encodeURIComponent(term.trim().slice(0, maxLength));
 
   const go = (path: string) => {
     setOpen(false);
@@ -144,7 +144,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
           autoComplete="off"
           spellCheck={false}
           maxLength={maxLength}
-          placeholder={isYouTube ? 'Search YouTube...' : 'Search movies and TV shows...'}
+          placeholder={isYouTube ? 'Search YouTube...' : 'Search KAIRO titles...'}
           value={text}
           onChange={(event) => { setText(event.target.value); setActive(-1); setOpen(true); }}
           onFocus={() => setOpen(true)}
@@ -153,7 +153,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
         {text && <button type="button" className="kc-top-clear" aria-label="Clear search" onClick={() => {
           setText('');
           setActive(-1);
-          if (onResultsPage) go(isYouTube ? '/youtube/search' : '/movies/search');
+          if (onResultsPage) go(isYouTube ? '/youtube/search' : '/search');
           else inputRef.current?.focus();
         }}><X size={15} aria-hidden="true" /></button>}
         <button type="button" className="kc-top-go" aria-label="Search" onClick={() => {

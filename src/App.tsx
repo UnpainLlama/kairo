@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import {
-  Bookmark, ChevronRight, Clapperboard, Film, Flame,
-  LogIn, LogOut, Settings, Tv, UserRound,
+  Bookmark, Clapperboard, Compass, LogIn, Search, Settings, UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
 import MoviesHomePage from './pages/MoviesHomePage';
-import MoviesBrowsePage from './pages/MoviesBrowsePage';
+import BrowsePage from './pages/BrowsePage';
 import MoviesSearchPage from './pages/MoviesSearchPage';
 import MoviesLibraryPage from './pages/MoviesLibraryPage';
 import MoviesDetailPage from './pages/MoviesDetailPage';
@@ -15,121 +14,87 @@ import MoviesTvDetailPage from './pages/MoviesTvDetailPage';
 import MoviesTvSeasonPage from './pages/MoviesTvSeasonPage';
 import MoviesTvEpisodePage from './pages/MoviesTvEpisodePage';
 import MoviesTvWatchPage from './pages/MoviesTvWatchPage';
-import { TvTitleModal } from './components/TvTitleDetail';
 import MoviesWatchPage from './pages/MoviesWatchPage';
 import AuthPage from './pages/AuthPage';
 import { useKairoAccount } from './lib/AccountProvider';
-import { AboutPage, AccountPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
+import { AboutPage, NotFoundPage, ProfilePage, AccountPage } from './pages/StaticPages';
 import ViewingProfilesPage from './pages/ViewingProfilesPage';
 import ViewingProfileControl from './components/ViewingProfileControl';
+import { TvTitleModal } from './components/TvTitleDetail';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
 
-const moviesNavItems: NavItem[] = [
+const primaryNavigation: NavItem[] = [
   { to: '/', label: 'Home', icon: Clapperboard, end: true },
-  { to: '/tv-shows', label: 'TV Shows', icon: Tv },
-  { to: '/movies', label: 'Movies', icon: Film },
-  { to: '/new-and-popular', label: 'New & Popular', icon: Flame },
-  { to: '/my-list', label: 'My List', icon: Bookmark },
+  { to: '/browse', label: 'Browse', icon: Compass },
+  { to: '/search', label: 'Search', icon: Search },
+  { to: '/library', label: 'Library', icon: Bookmark },
 ];
 
 function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
   return (
-    <NavLink to={to} end={end} aria-label={label} className={({ isActive }) => `kc-rail-link${(active ?? isActive) ? ' active' : ''}`}>
+    <NavLink to={to} end={end} aria-label={label} className={({ isActive }) => 'kc-rail-link' + ((active ?? isActive) ? ' active' : '')}>
       <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
       <span className="kc-rail-tooltip" aria-hidden="true">{label}</span>
     </NavLink>
   );
 }
 
-function AnimeAppRedirect({ to }: { to: string }) {
+function LegacyAnimeWatchRedirect({ slug, episodeNumber }: { slug: string; episodeNumber: string }) {
   useEffect(() => {
-    window.location.replace(to);
-  }, [to]);
-  return <p role="status" className="kc-page-loading">Opening Anime… <a href={to}>Continue</a></p>;
+    const destination = '/anime/watch/' + encodeURIComponent(slug) + '/' + encodeURIComponent(episodeNumber);
+    window.location.replace(destination);
+  }, [slug, episodeNumber]);
+  return <p role="status" className="kc-page-loading">Opening the saved Anime episode…</p>;
 }
 
-function LegacyAnimeBrowseRedirect() {
-  const { category = 'trending' } = useParams();
-  return <AnimeAppRedirect to={`/anime/browse/${encodeURIComponent(category)}`} />;
+function LegacyAnimeDetailRedirect() {
+  const { id = '' } = useParams();
+  useEffect(() => { window.location.replace('/anime/' + encodeURIComponent(id)); }, [id]);
+  return <p role="status" className="kc-page-loading">Opening Anime title…</p>;
 }
 
-function LegacyAnimeWatchRedirect() {
+function LegacyCanonicalAnimeWatchRedirect() {
+  const { id = '', episode = '1' } = useParams();
+  return <LegacyAnimeWatchRedirect slug={id} episodeNumber={episode} />;
+}
+
+function LegacyAnimeWatchRoute() {
   const { slug = '', episodeNumber = '1' } = useParams();
-  return <AnimeAppRedirect to={`/anime/watch/${encodeURIComponent(slug)}/${encodeURIComponent(episodeNumber)}`} />;
+  return <LegacyAnimeWatchRedirect slug={slug} episodeNumber={episodeNumber} />;
+}
+
+function LegacyAnimeHistoryRedirect() {
+  useEffect(() => { window.location.replace('/anime/history'); }, []);
+  return <p role="status" className="kc-page-loading">Opening viewing history…</p>;
 }
 
 export default function App() {
   const { pathname, search } = useLocation();
-  const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
-  const activeNavItems = moviesNavItems;
-  const activeMobileItems = [
-    ...moviesNavItems,
-    { to: '/settings', label: 'Settings', icon: Settings },
-  ];
-  const [menuOpen, setMenuOpen] = useState(false);
+  const isWatchMode = (pathname.startsWith('/movies/') && pathname.endsWith('/watch')) || pathname.startsWith('/watch/');
   const account = useKairoAccount();
-  const currentUser = account.status === 'signed-in' ? { displayName: account.displayName ?? 'Account', email: account.email } : null;
-  const [authBusy, setAuthBusy] = useState(false);
-  const navigate = useNavigate();
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuTriggerRef = useRef<HTMLButtonElement>(null);
-  const orbLinksRef = useRef<Array<HTMLAnchorElement | null>>([]);
+  const isSignedIn = account.status === 'signed-in';
 
   useEffect(() => {
-    setMenuOpen(false);
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [pathname, search]);
 
-  const logout = async () => {
-    setAuthBusy(true);
-    try { const response=await fetch('/api/v1/auth/logout',{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'}}); const payload=await response.json().catch(()=>null); if(!response.ok||!payload?.success) throw new Error(payload?.error?.message??'Could not sign out.'); window.dispatchEvent(new Event('kairo:auth-change')); setMenuOpen(false); navigate('/login'); }
-    catch(error) { window.alert(error instanceof Error?error.message:'Could not sign out.'); } finally { setAuthBusy(false); }
-  };
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (event: globalThis.PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-        menuTriggerRef.current?.focus();
-        return;
-      }
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-      const focusedIndex = orbLinksRef.current.indexOf(document.activeElement as HTMLAnchorElement);
-      const count = orbLinksRef.current.length;
-      if (!count) return;
-      event.preventDefault();
-      const nextIndex = focusedIndex < 0
-        ? (event.key === 'ArrowDown' ? 0 : count - 1)
-        : (focusedIndex + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
-      orbLinksRef.current[nextIndex]?.focus();
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [menuOpen]);
-
-  const closeMenu = () => setMenuOpen(false);
+  const mobileNavigation = [...primaryNavigation, { to: '/settings', label: 'Settings', icon: Settings }];
 
   return (
-    <div className={`kc-app mv-app${isMoviesWatchMode ? ' mv-watch-app' : ''}`}>
+    <div className={'kc-app mv-app' + (isWatchMode ? ' mv-watch-app' : '')}>
       <a className="kc-skip" href="#main">Skip to content</a>
 
       <aside className="kc-rail" aria-label="Primary">
-        <Link to="/" className="kc-brand" aria-label="Kairo home"><img src="/kairo-k.svg" alt="" width="22" height="26" /></Link>
+        <Link to="/" className="kc-brand" aria-label="Kairo home">
+          <img src="/kairo-k.svg" alt="" width="22" height="26" />
+        </Link>
         <nav className="kc-rail-links" aria-label="Main navigation">
-          {activeNavItems.map((item) => <RailLink key={item.label} {...item} />)}
+          {primaryNavigation.map(item => <RailLink key={item.label} {...item} />)}
         </nav>
         <div className="kc-rail-bottom">
           <RailLink to="/settings" label="Settings" icon={Settings} />
-          <RailLink to={currentUser ? "/profile" : "/login"} label={currentUser ? "Account" : "Login"} icon={currentUser ? UserRound : LogIn} active={false} />
+          <RailLink to={isSignedIn ? '/profile' : '/login'} label={isSignedIn ? 'Account' : 'Sign in'} icon={isSignedIn ? UserRound : LogIn} active={false} />
         </div>
       </aside>
 
@@ -137,70 +102,6 @@ export default function App() {
         <div className="kc-topbar-inner">
           <SearchBar mode="movies" />
           <ViewingProfileControl />
-          <div className={`kc-menu-wrap${menuOpen ? ' open' : ''}`} ref={menuRef}>
-            <button
-              ref={menuTriggerRef}
-              type="button"
-              className={`kc-menu-trigger${menuOpen ? ' active' : ''}`}
-              aria-label={menuOpen ? 'Close section switcher' : 'Open section switcher'}
-              aria-haspopup="true"
-              aria-expanded={menuOpen}
-              aria-controls="kc-navigation-menu"
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <span className="kc-menu-letter" aria-hidden="true">O</span>
-            </button>
-            <nav
-              className={`kc-orb-panel${menuOpen ? ' open' : ''}`}
-              id="kc-navigation-menu"
-              aria-label="Choose a Kairo section"
-              aria-hidden={!menuOpen}
-              inert={!menuOpen}
-            >
-              <div className="kc-orb-heading">
-                <small>SWITCH YOUR SPACE</small>
-                <strong>One Kairo. Two worlds.</strong>
-              </div>
-              <div className="kc-orb-options">
-                <Link
-                  ref={(element) => { orbLinksRef.current[0] = element; }}
-                  to="/"
-                  className="kc-orb-option active"
-                  aria-current="page"
-                  onClick={closeMenu}
-                >
-                  <span className="kc-orb-number">01</span>
-                  <span className="kc-orb-icon"><Clapperboard size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-                  <span className="kc-orb-copy"><b>Movies</b><small>Films and collections</small></span>
-                  <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
-                </Link>
-                <a
-                  ref={(element) => { orbLinksRef.current[1] = element; }}
-                  href="/anime"
-                  className="kc-orb-option"
-                  onClick={closeMenu}
-                >
-                  <span className="kc-orb-number">02</span>
-                  <span className="kc-orb-icon"><Tv size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-                  <span className="kc-orb-copy"><b>Anime</b><small>Series and discovery</small></span>
-                  <ChevronRight size={17} className="kc-orb-arrow" aria-hidden="true" />
-                </a>
-              </div>
-              <div className="kc-orb-footer">
-                <Link to={currentUser ? '/profile' : '/login'} onClick={closeMenu}>
-                  <UserRound size={15} aria-hidden="true" /><span>{currentUser ? 'Account' : 'Log in'}</span>
-                </Link>
-                <Link to="/settings" onClick={closeMenu}>
-                  <Settings size={15} aria-hidden="true" /><span>Settings</span>
-                </Link>
-                {currentUser && (
-                  <button type="button" onClick={() => void logout()} disabled={authBusy}>
-                    <LogOut size={15} aria-hidden="true" /><span>{authBusy ? 'Signing out…' : 'Sign out'}</span>
-                  </button>
-                )}
-              </div>
-            </nav>
-          </div>
         </div>
       </header>
 
@@ -210,35 +111,47 @@ export default function App() {
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route path="/verify-email" element={<AuthPage mode="register" />} />
           <Route path="/" element={<MoviesHomePage />} />
-          <Route path="/youtube" element={<Navigate to="/" replace />} />
-          <Route path="/youtube/*" element={<Navigate to="/" replace />} />
-          <Route path="/movies" element={<MoviesBrowsePage defaultType="movie" />} />
-          <Route path="/tv-shows" element={<MoviesBrowsePage defaultType="tv" />} />
-          <Route path="/new-and-popular" element={<MoviesBrowsePage defaultType="all" categoryOverride="new-and-popular" />} />
-          <Route path="/my-list" element={<MoviesLibraryPage />} />
-          <Route path="/movies/search" element={<MoviesSearchPage />} />
-          <Route path="/movies/library" element={<Navigate to="/my-list" replace />} />
-          <Route path="/movies/browse/:category" element={<MoviesBrowsePage defaultType="all" />} />
+
+          <Route path="/browse/anime" element={<Navigate to="/browse?genre=anime" replace />} />
+          <Route path="/browse/movies" element={<Navigate to="/browse?type=movie" replace />} />
+          <Route path="/browse" element={<BrowsePage />} />
+          <Route path="/browse/:category" element={<BrowsePage />} />
+          <Route path="/search" element={<MoviesSearchPage />} />
+          <Route path="/library" element={<MoviesLibraryPage />} />
+
+          <Route path="/title/movie/:externalId" element={<MoviesDetailPage />} />
+          <Route path="/title/tv/:externalId" element={<MoviesTvDetailPage />} />
+          <Route path="/title/anime/:id" element={<LegacyAnimeDetailRedirect />} />
+          <Route path="/watch/movie/:externalId" element={<MoviesWatchPage />} />
+          <Route path="/watch/tv/:externalId/season/:seasonNumber/episode/:episodeNumber" element={<MoviesTvWatchPage />} />
+          <Route path="/watch/anime/:id/:episode" element={<LegacyCanonicalAnimeWatchRedirect />} />
+
+          <Route path="/movies" element={<Navigate to="/browse?type=movie" replace />} />
+          <Route path="/tv-shows" element={<Navigate to="/browse?type=tv" replace />} />
+          <Route path="/new-and-popular" element={<Navigate to="/browse?category=new-and-popular" replace />} />
+          <Route path="/movies/search" element={<Navigate to="/search" replace />} />
+          <Route path="/my-list" element={<Navigate to="/library?filter=watchlist" replace />} />
+          <Route path="/movies/library" element={<Navigate to="/library" replace />} />
+          <Route path="/favorites" element={<Navigate to="/library?filter=liked" replace />} />
+          <Route path="/movies/browse/:category" element={<LegacyMoviesBrowseRedirect />} />
           <Route path="/movies/:externalId/watch" element={<MoviesWatchPage />} />
           <Route path="/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber/watch" element={<MoviesTvWatchPage />} />
           <Route path="/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber" element={<MoviesTvEpisodePage />} />
           <Route path="/movies/tv/:externalId/season/:seasonNumber" element={<MoviesTvSeasonPage />} />
           <Route path="/movies/tv/:externalId" element={<MoviesTvDetailPage />} />
           <Route path="/movies/:externalId" element={<MoviesDetailPage />} />
-          <Route path="/watch" element={<AnimeAppRedirect to="/anime" />} />
-          <Route path="/search" element={<AnimeAppRedirect to="/anime/search" />} />
-          <Route path="/browse/movies" element={<Navigate to="/" replace />} />
-          <Route path="/browse/anime" element={<AnimeAppRedirect to="/anime" />} />
-          <Route path="/browse" element={<AnimeAppRedirect to="/anime/browse" />} />
-          <Route path="/browse/:category" element={<LegacyAnimeBrowseRedirect />} />
-          <Route path="/watch/:slug/:episodeNumber" element={<LegacyAnimeWatchRedirect />} />
-          <Route path="/history" element={<AnimeAppRedirect to="/anime/history" />} />
+
+          <Route path="/anime" element={<Navigate to="/browse?genre=anime" replace />} />
+          <Route path="/watch" element={<Navigate to="/browse?genre=anime" replace />} />
+          <Route path="/watch/:slug/:episodeNumber" element={<LegacyAnimeWatchRoute />} />
+          <Route path="/history" element={<LegacyAnimeHistoryRedirect />} />
+
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profiles" element={<ViewingProfilesPage />} />
-          <Route path="/library" element={<AccountPage title="My Library" />} />
-          <Route path="/favorites" element={<AccountPage title="Favorites" />} />
           <Route path="/settings" element={<AccountPage title="Settings" />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/youtube" element={<Navigate to="/" replace />} />
+          <Route path="/youtube/*" element={<Navigate to="/" replace />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
@@ -246,12 +159,24 @@ export default function App() {
       <TvTitleModal />
 
       <nav className="kc-mobile-nav" aria-label="Primary navigation">
-        {activeMobileItems.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={label} to={to} end={end}>
-            <Icon size={19} aria-hidden="true" /><span>{label}</span>
+        {mobileNavigation.map(({ to, label, icon: Icon, end }) => (
+          <NavLink key={label} to={to} end={end} className={({ isActive }) => isActive ? 'active' : ''}>
+            <Icon size={19} aria-hidden="true" />
+            <span>{label}</span>
           </NavLink>
         ))}
       </nav>
     </div>
   );
+}
+
+function LegacyAnimeWatchRoute() {
+  const path = window.location.pathname.split('/').filter(Boolean);
+  return <LegacyAnimeWatchRedirect slug={path[1] ?? ''} episodeNumber={path[2] ?? '1'} />;
+}
+
+function LegacyMoviesBrowseRedirect() {
+  const path = window.location.pathname.split('/').filter(Boolean);
+  const category = path[path.length - 1] ?? 'popular';
+  return <Navigate to={'/browse/' + encodeURIComponent(category) + window.location.search} replace />;
 }

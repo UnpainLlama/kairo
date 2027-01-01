@@ -115,7 +115,6 @@ async function proxyAnimeRequest(c: AppContext, stripUiPrefix = false): Promise<
   return service.fetch(new Request(target.toString(), c.req.raw));
 }
 
-app.all('/anime', (c) => proxyAnimeRequest(c, true));
 app.all('/anime/*', (c) => proxyAnimeRequest(c, true));
 app.all('/api/anime', (c) => proxyAnimeRequest(c));
 app.all('/api/anime/*', (c) => proxyAnimeRequest(c));

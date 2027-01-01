@@ -153,8 +153,8 @@ function BrowseContent({ category, defaultType, showTypeFilter }: { category: st
   );
 }
 
-export default function MoviesBrowsePage({ defaultType = 'all', categoryOverride }: { defaultType?: MediaQueryType; categoryOverride?: string } = {}) {
+export default function MoviesBrowsePage({ defaultType = 'all', categoryOverride, showTypeFilter }: { defaultType?: MediaQueryType; categoryOverride?: string; showTypeFilter?: boolean } = {}) {
   const { category: routeCategory = 'popular' } = useParams();
   const category = categoryOverride ?? routeCategory;
-  return <MyListProvider><BrowseContent key={category + ':' + defaultType} category={category} defaultType={defaultType} showTypeFilter={defaultType === 'all'} /></MyListProvider>;
+  return <MyListProvider><BrowseContent key={category + ':' + defaultType} category={category} defaultType={defaultType} showTypeFilter={showTypeFilter ?? defaultType === 'all'} /></MyListProvider>;
 }
