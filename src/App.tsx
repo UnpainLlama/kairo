@@ -170,10 +170,6 @@ export default function App() {
   );
 }
 
-function LegacyAnimeWatchRoute() {
-  const path = window.location.pathname.split('/').filter(Boolean);
-  return <LegacyAnimeWatchRedirect slug={path[1] ?? ''} episodeNumber={path[2] ?? '1'} />;
-}
 
 function LegacyMoviesBrowseRedirect() {
   const path = window.location.pathname.split('/').filter(Boolean);
