@@ -74,6 +74,7 @@ Exit checks:
 |---|---|
 | Home | `/` |
 | Browse | `/browse` |
+| Anime Schedule | `/schedule` |
 | Search | `/search` |
 | Movie details | `/title/movie/:externalId` |
 | TV details | `/title/tv/:externalId` |
@@ -118,11 +119,15 @@ The first Phase 2 branch changes introduce the following work; this is a partial
 - [x] Add the original-language dropdown to Movies/TV Browse, using the existing Worker language filter.
 - [x] Combine Movies/TV and Anime results in the canonical Search page.
 - [x] Add an initial native Anime details page using AnimeSchedule detail data.
-- [x] Display the old device-local Anime My List and History data in the global Library through a read-only adapter.
-- [ ] Finish the shared Browse catalogue and migrate all old Anime Browse/seasonal/schedule behaviours.
-- [ ] Complete Search suggestions, filters and end-to-end pagination behaviour.
-- [ ] Complete the common Details experience and legacy Anime deep-link migration.
+- [x] Display and manage existing device-local Anime My List and History data in the global Library without changing storage keys or record formats.
+- [x] Bring the weekly Anime airing Schedule into the main KAIRO shell at `/schedule`, retaining All/Sub/Dub and local timezone display.
+- [ ] Finish remaining shared Browse filters and migrate the remaining Anime Browse/seasonal behaviours.
+- [x] Merge AnimeSchedule Anime suggestions into global SearchBar autocomplete alongside TMDB Movies/TV.
+- [ ] Complete Search filters, history and end-to-end pagination behaviour.
+- [x] Extend native Anime Details with the existing episode metadata endpoint, episode pagination, related titles and My List controls.
+- [ ] Complete the common Movies/TV/Anime Details composition and legacy Anime detail alias migration.
 - [ ] Run branch CI, responsive visual review and interaction regression tests.
-- [ ] Complete Library behaviours for watched, liked and all cross-media continue-watching cases.
+- [x] Add Anime My List removal and History clearing while retaining the existing localStorage keys.
+- [ ] Complete cross-media watched, liked and continue-watching parity and account/profile synchronization.
 
 Anime playback still uses the legacy Anime watch route during this phase. The unified Player and full provider/UI migration remain Phase 3.

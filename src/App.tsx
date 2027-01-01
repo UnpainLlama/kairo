@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import {
-  Bookmark, Clapperboard, Compass, LogIn, Search, Settings, UserRound,
+  Bookmark, CalendarDays, Clapperboard, Compass, LogIn, Search, Settings, UserRound,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
 import MoviesHomePage from './pages/MoviesHomePage';
@@ -10,6 +10,7 @@ import MoviesSearchPage from './pages/MoviesSearchPage';
 import MoviesLibraryPage from './pages/MoviesLibraryPage';
 import MoviesDetailPage from './pages/MoviesDetailPage';
 import AnimeDetailPage from './pages/AnimeDetailPage';
+import AnimeSchedulePage from './pages/AnimeSchedulePage';
 import MoviesTvDetailPage from './pages/MoviesTvDetailPage';
 import MoviesTvSeasonPage from './pages/MoviesTvSeasonPage';
 import MoviesTvEpisodePage from './pages/MoviesTvEpisodePage';
@@ -27,6 +28,7 @@ type NavItem = { to: string; label: string; end?: boolean };
 const primaryNavigation: NavItem[] = [
   { to: '/', label: 'Home', end: true },
   { to: '/browse', label: 'Browse' },
+  { to: '/schedule', label: 'Schedule' },
   { to: '/search', label: 'Search' },
   { to: '/library', label: 'Library' },
 ];
@@ -71,6 +73,7 @@ export default function App() {
   const mobileNavigation = [
     { to: '/', label: 'Home', icon: Clapperboard, end: true },
     { to: '/browse', label: 'Browse', icon: Compass },
+    { to: '/schedule', label: 'Schedule', icon: CalendarDays },
     { to: '/search', label: 'Search', icon: Search },
     { to: '/library', label: 'Library', icon: Bookmark },
     { to: '/settings', label: 'Settings', icon: Settings },
@@ -112,6 +115,7 @@ export default function App() {
           <Route path="/browse" element={<BrowsePage />} />
           <Route path="/browse/:category" element={<BrowsePage />} />
           <Route path="/search" element={<MoviesSearchPage />} />
+          <Route path="/schedule" element={<AnimeSchedulePage />} />
           <Route path="/library" element={<MoviesLibraryPage />} />
 
           <Route path="/title/movie/:externalId" element={<MoviesDetailPage />} />

@@ -7,6 +7,7 @@ export type AnimeTitleLite = {
   bannerImage?: string;
   description?: string;
   format?: string;
+  season?: string;
   status?: string;
   episodes?: number;
   score?: number;
@@ -106,6 +107,7 @@ export function normalizeAnimeTitle(value: unknown): AnimeTitleLite | null {
     bannerImage: image(item.bannerImage) ?? image(item.banner) ?? image(item.backdrop),
     description: text(item.description) ?? text(item.synopsis),
     format: text(item.format),
+    season: text(item.season),
     status: text(item.status),
     episodes: number(item.episodes) ?? number(item.episodeCount),
     score: number(item.averageScore) ?? number(item.meanScore) ?? number(item.score),

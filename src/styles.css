@@ -4024,3 +4024,92 @@ img { display: block; }
  .kairo-library-anime-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px 9px; }
  .kairo-library-history-item { grid-template-columns:62px minmax(0,1fr); }
 }
+
+
+/* Phase 2.2 — Anime schedule, episode guide and actionable local Library. */
+.kairo-detail-list { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid rgba(255,255,255,.2); border-radius:7px; background:rgba(18,20,25,.68); color:#f4f5f7; font-size:13px; font-weight:800; }
+.kairo-detail-list:hover { background:rgba(255,255,255,.1); }
+.kairo-anime-detail-section { margin-top:34px; }
+.kairo-anime-detail-section-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:13px; }
+.kairo-anime-detail-section-head h2 { color:#f3f4f6; font-size:21px; font-weight:850; letter-spacing:-.025em; }
+.kairo-anime-detail-section-head > span,.kairo-anime-detail-section-head > a { color:#9ba2ae; font-size:11px; }
+.kairo-anime-episode-list { display:grid; gap:9px; max-width:980px; }
+.kairo-anime-episode { display:grid; grid-template-columns:164px minmax(0,1fr); gap:14px; align-items:center; padding:9px; border:1px solid rgba(255,255,255,.075); border-radius:9px; background:rgba(255,255,255,.025); }
+.kairo-anime-episode-art { position:relative; display:block; overflow:hidden; aspect-ratio:16/9; border-radius:6px; background:#1b1f27; }
+.kairo-anime-episode-art img { width:100%; height:100%; object-fit:cover; }
+.kairo-anime-episode-art b { position:absolute; bottom:7px; left:7px; padding:3px 6px; border-radius:4px; background:rgba(0,0,0,.8); color:#fff; font-size:9px; }
+.kairo-anime-episode-art i { position:absolute; inset:0; display:grid; place-items:center; color:#fff; opacity:0; background:rgba(0,0,0,.27); transition:opacity .15s; }
+.kairo-anime-episode-art:hover i { opacity:1; }
+.kairo-anime-episode-copy { display:grid; min-width:0; gap:5px; }
+.kairo-anime-episode-copy a { color:#f4f5f7; font-size:13px; font-weight:800; }
+.kairo-anime-episode-copy small { color:#a4abb7; font-size:11px; line-height:1.5; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.kairo-anime-episode-copy > span { color:#858d9b; font-size:10px; }
+.kairo-anime-detail-more { display:inline-flex; margin:12px 9px 0 0; padding:8px 13px; border:1px solid rgba(255,255,255,.17); border-radius:7px; background:rgba(255,255,255,.04); color:#f0f1f4; font-size:11px; font-weight:750; }
+.kairo-anime-detail-more:disabled { opacity:.5; cursor:wait; }
+.kairo-anime-related-loading { padding:25px 0; color:#9ba2ae; font-size:12px; }
+.kairo-anime-detail-state.is-error { color:#f0aaaa; }
+.kairo-library-section-head > button { padding:6px 9px; border:1px solid rgba(255,255,255,.13); border-radius:6px; background:rgba(255,255,255,.04); color:#c6cbd3; font-size:10px; font-weight:700; }
+.kairo-library-section-head > button:hover { color:#fff; border-color:rgba(255,255,255,.3); }
+.kairo-library-anime-card > a { display:grid; gap:7px; min-width:0; }
+.kairo-library-anime-card > button { justify-self:start; padding:4px 0; border:0; background:none; color:#9fa6b2; font-size:10px; text-decoration:underline; text-underline-offset:3px; }
+.kairo-library-anime-card > button:hover { color:#fff; }
+
+/* Main-shell Anime Schedule, formatted in the browser's active timezone. */
+.kairo-schedule-page { min-height:calc(100vh - var(--top)); max-width:1500px; margin:0 auto; padding:10px 0 64px; color:#f3f4f6; }
+.kairo-schedule-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin:0 0 24px; }
+.kairo-schedule-heading h1 { margin-top:6px; font-size:clamp(30px,4vw,48px); font-weight:880; letter-spacing:-.05em; }
+.kairo-schedule-heading p { margin-top:7px; color:#a1a8b4; font-size:13px; }
+.kairo-schedule-heading .kairo-browse-kicker { display:flex; align-items:center; gap:7px; }
+.kairo-schedule-controls { display:grid; justify-items:end; gap:12px; }
+.kairo-schedule-week { display:flex; align-items:center; gap:9px; color:#aeb4bf; font-size:11px; }
+.kairo-schedule-week strong { min-width:105px; color:#f1f2f4; text-align:center; }
+.kairo-schedule-week button { display:grid; place-items:center; width:30px; height:30px; border:1px solid #373d49; border-radius:50%; color:#e8e9ee; }
+.kairo-schedule-week button:hover { border-color:#858c99; }
+.kairo-schedule-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:7px; margin-bottom:22px; }
+.kairo-schedule-days button { display:grid; justify-items:center; gap:4px; min-width:0; padding:13px 5px; border:1px solid #303641; border-radius:9px; background:#15181e; color:#aab0bc; }
+.kairo-schedule-days button.active { border-color:#e1e4e9; background:#e1e4e9; color:#15171b; }
+.kairo-schedule-days button span { font-size:10px; font-weight:650; }
+.kairo-schedule-days button strong { font-size:13px; font-weight:850; }
+.kairo-schedule-days button small { color:inherit; opacity:.7; font-size:9px; }
+.kairo-schedule-period { display:flex; align-items:center; gap:14px; margin:0 0 13px; color:#949ba8; font-size:10px; font-weight:850; letter-spacing:.1em; }
+.kairo-schedule-period i { flex:1; height:1px; background:#2d333d; }
+.kairo-schedule-state { display:grid; justify-items:center; gap:10px; padding:42px 18px; border:1px solid rgba(255,255,255,.075); border-radius:10px; color:#9ca4b1; font-size:12px; text-align:center; }
+.kairo-schedule-state h2 { color:#eff1f4; font-size:18px; }
+.kairo-schedule-state p { max-width:48ch; }
+.kairo-schedule-state.is-error { color:#f0a5a5; }
+.kairo-schedule-state button { padding:7px 12px; border:1px solid #6d7582; border-radius:6px; color:#fff; }
+.kairo-schedule-event { display:grid; grid-template-columns:82px 112px minmax(0,1fr) auto; gap:15px; align-items:center; padding:13px 0; border-bottom:1px solid rgba(255,255,255,.08); }
+.kairo-schedule-time { display:grid; justify-items:start; gap:5px; }
+.kairo-schedule-time strong { color:#f2f3f5; font-size:14px; font-variant-numeric:tabular-nums; }
+.kairo-schedule-time span { color:#9ba2ae; font-size:9px; font-weight:850; letter-spacing:.08em; }
+.kairo-schedule-poster { display:block; overflow:hidden; aspect-ratio:2/3; border-radius:6px; background:#1b1f27; }
+.kairo-schedule-poster img { width:100%; height:100%; object-fit:cover; }
+.kairo-schedule-copy { display:grid; min-width:0; gap:5px; }
+.kairo-schedule-copy > a { color:#f1f2f5; font-size:13px; font-weight:850; }
+.kairo-schedule-copy > small { color:#9ba2ae; font-size:10px; }
+.kairo-schedule-copy > span { color:#c0c5ce; font-size:10px; }
+.kairo-schedule-streams { display:flex; align-items:center; gap:5px; }
+.kairo-schedule-details { padding:7px 11px; border:1px solid rgba(255,255,255,.16); border-radius:6px; color:#dce0e7; font-size:10px; font-weight:750; }
+.kairo-schedule-details:hover { background:rgba(255,255,255,.08); }
+.kairo-schedule-credit { margin-top:24px; color:#89919e; font-size:10px; }
+.kairo-schedule-credit a { color:#d0d4dc; text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:780px) {
+ .kairo-schedule-heading { align-items:flex-start; flex-direction:column; }
+ .kairo-schedule-controls { width:100%; justify-items:start; }
+ .kairo-schedule-event { grid-template-columns:64px 84px minmax(0,1fr); gap:10px; }
+ .kairo-schedule-details { grid-column:3; justify-self:start; }
+}
+@media(max-width:520px) {
+ .kairo-schedule-days { gap:4px; }
+ .kairo-schedule-days button { padding:9px 2px; border-radius:7px; }
+ .kairo-schedule-days button span { font-size:8px; }
+ .kairo-schedule-days button strong { font-size:10px; }
+ .kairo-schedule-days button small { font-size:8px; }
+ .kairo-schedule-event { grid-template-columns:56px minmax(0,1fr); }
+ .kairo-schedule-poster { display:none; }
+ .kairo-schedule-details { grid-column:2; }
+ .kairo-anime-episode { grid-template-columns:110px minmax(0,1fr); gap:9px; }
+ .kairo-anime-episode-copy a { font-size:11px; }
+ .kairo-anime-episode-copy small { font-size:9px; }
+}
+@media(prefers-reduced-motion:reduce) { .kairo-anime-episode-art i { transition:none; } }

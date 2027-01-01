@@ -4,9 +4,13 @@ import { ArrowRight, History, Search, X } from 'lucide-react';
 import { apiGetWithMeta, isAbort } from '../lib/api';
 import { buildYouTubeSearchSuggestions, normalizeRecentYouTubeSearches, YOUTUBE_RECENT_SEARCHES_KEY } from '../lib/youtubeSearchSuggestions';
 import { mediaHref, type MediaPage, type MediaSummary } from '../lib/media';
+import { normalizeAnimeList, type AnimeTitleLite } from '../lib/animeCatalog';
 
 type MediaSuggestionState =
   | { q: string; status: 'ok'; items: MediaSummary[]; total: number }
+  | { q: string; status: 'error' };
+type AnimeSuggestionState =
+  | { q: string; status: 'ok'; items: AnimeTitleLite[] }
   | { q: string; status: 'error' };
 
 export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'youtube' }) {
@@ -20,6 +24,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [mediaResult, setMediaResult] = useState<MediaSuggestionState | null>(null);
+  const [animeResult, setAnimeResult] = useState<AnimeSuggestionState | null>(null);
   const [recentYouTubeQueries, setRecentYouTubeQueries] = useState<string[]>([]);
   const query = text.trim();
   const maxLength = isYouTube ? 80 : 120;
@@ -62,6 +67,29 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   }, [isYouTube, query, open, location.pathname]);
 
   useEffect(() => {
+    if (isYouTube || query.length < 2 || !open || location.pathname === '/search' || location.pathname === '/movies/search') {
+      setAnimeResult(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({ q: query, page: '1', sort: 'POPULARITY_DESC' });
+      fetch('/api/anime/animeschedule/catalogue?' + params.toString(), {
+        credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store', signal: controller.signal,
+      }).then(async response => {
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.success) throw new Error('Anime suggestions are unavailable.');
+        return payload;
+      }).then(payload => {
+        if (!controller.signal.aborted) setAnimeResult({ q: query, status: 'ok', items: normalizeAnimeList(payload).items.slice(0, 5) });
+      }).catch(() => {
+        if (!controller.signal.aborted) setAnimeResult({ q: query, status: 'error' });
+      });
+    }, 300);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [isYouTube, query, open, location.pathname]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const element = document.activeElement;
       const typing = element instanceof HTMLElement && (
@@ -84,6 +112,8 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   const searching = query.length >= 2;
   const onResultsPage = isYouTube ? location.pathname === '/youtube/search' : location.pathname === '/search' || location.pathname === '/movies/search';
   const mediaItems = mediaResult?.q === query && mediaResult.status === 'ok' ? mediaResult.items : [];
+  const animeItems = animeResult?.q === query && animeResult.status === 'ok' ? animeResult.items : [];
+  const suggestionCount = mediaItems.length + animeItems.length;
   const showPanel = open && searching && !onResultsPage;
   const resultsHref = (term = query) => isYouTube
     ? '/youtube/search?q=' + encodeURIComponent(term.trim().slice(0, maxLength))
@@ -112,7 +142,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       setOpen(true);
-      const count = isYouTube ? youtubeSuggestions.length : mediaItems.length;
+      const count = isYouTube ? youtubeSuggestions.length : suggestionCount;
       setActive((index) => count ? (event.key === 'ArrowDown' ? (index + 1) % count : (index <= 0 ? count - 1 : index - 1)) : -1);
     } else if (event.key === 'Escape') {
       setOpen(false);
@@ -122,9 +152,12 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
       event.preventDefault();
       if (isYouTube) submitYouTubeSearch(youtubeSuggestions[active] ?? query);
       else {
-        const media = mediaItems[active];
-        if (media) go(mediaHref(media));
-        else if (searching) go(resultsHref());
+        if (active >= 0 && active < mediaItems.length) go(mediaHref(mediaItems[active]!));
+        else if (active >= mediaItems.length && active < suggestionCount) {
+          const anime = animeItems[active - mediaItems.length];
+          if (anime) go('/title/anime/' + encodeURIComponent(anime.id));
+          else if (searching) go(resultsHref());
+        } else if (searching) go(resultsHref());
       }
     }
   };
@@ -183,9 +216,11 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
 
       {showPanel && !isYouTube && (
         <div className="kc-suggest kc-movie-suggest" id={listId} role="listbox" aria-label="Title search suggestions">
-          {(!mediaResult || mediaResult.q !== query) && <p className="kc-suggest-note" role="status">Searching titles…</p>}
-          {mediaResult?.q === query && mediaResult.status === 'error' && <p className="kc-suggest-note" role="alert">Title search is unavailable right now.</p>}
-          {mediaResult?.q === query && mediaResult.status === 'ok' && mediaItems.length === 0 && <p className="kc-suggest-note" role="status">No titles found for “{query}”.</p>}
+          {(!mediaResult || mediaResult.q !== query) && <p className="kc-suggest-note" role="status">Searching Movies and TV…</p>}
+          {(!animeResult || animeResult.q !== query) && <p className="kc-suggest-note" role="status">Searching Anime…</p>}
+          {mediaResult?.q === query && mediaResult.status === 'error' && <p className="kc-suggest-note" role="alert">Movies and TV search is unavailable right now.</p>}
+          {animeResult?.q === query && animeResult.status === 'error' && <p className="kc-suggest-note" role="alert">Anime suggestions are unavailable right now.</p>}
+          {mediaResult?.q === query && mediaResult.status === 'ok' && mediaItems.length === 0 && <p className="kc-suggest-note" role="status">No Movies or TV matches.</p>}
           {mediaItems.map((media, index) => (
             <Link key={media.mediaType + ':' + media.providerId + ':' + media.externalId} id={`${listId}-${index}`} role="option"
               aria-selected={index === active} className={`kc-suggest-row${index === active ? ' active' : ''}`}
@@ -199,9 +234,20 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
               </span>
             </Link>
           ))}
-          {mediaResult?.q === query && mediaResult.status === 'ok' && mediaItems.length > 0 && (
+          {animeItems.map((anime, index) => (
+            <Link key={anime.id} id={`${listId}-${mediaItems.length + index}`} role="option"
+              aria-selected={mediaItems.length + index === active}
+              className={`kc-suggest-row kc-suggest-anime-row${mediaItems.length + index === active ? ' active' : ''}`}
+              to={'/title/anime/' + encodeURIComponent(anime.id)}
+              onMouseEnter={() => setActive(mediaItems.length + index)}
+              onClick={() => { setOpen(false); inputRef.current?.blur(); }}>
+              <span className="kc-suggest-poster">{anime.coverImage ? <img src={anime.coverImage} alt="" loading="lazy"/> : <span/>}</span>
+              <span className="kc-suggest-copy"><b>{anime.title}</b><small>{['Anime', anime.format, anime.year ?? anime.seasonYear].filter(Boolean).join(' · ')}</small></span>
+            </Link>
+          ))}
+          {(mediaItems.length > 0 || animeItems.length > 0) && (
             <Link className="kc-suggest-all" to={resultsHref()} onClick={() => setOpen(false)}>
-              See all title results ({mediaResult.total}) <ArrowRight size={14} aria-hidden="true" />
+              See all KAIRO results <ArrowRight size={14} aria-hidden="true" />
             </Link>
           )}
         </div>

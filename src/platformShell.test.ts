@@ -49,7 +49,7 @@ describe('KAIRO unified platform shell', () => {
   });
 
   it('uses Home, Browse, Search and Library as primary destinations', () => {
-    for (const route of ["to: '/'", "to: '/browse'", "to: '/search'", "to: '/library'"]) expect(app).toContain(route);
+    for (const route of ["to: '/'", "to: '/browse'", "to: '/schedule'", "to: '/search'", "to: '/library'"]) expect(app).toContain(route);
     expect(app).not.toContain('One Kairo. Two worlds.');
     expect(app).not.toContain('href="/anime"');
     expect(app).toContain('path="/anime"');
@@ -61,6 +61,7 @@ describe('KAIRO unified platform shell', () => {
       'path="/browse"',
       'path="/search"',
       'path="/library"',
+      'path="/schedule"',
       'path="/title/movie/:externalId"',
       'path="/title/tv/:externalId"',
       'path="/title/anime/:id"',
@@ -94,6 +95,10 @@ describe('KAIRO unified platform shell', () => {
     expect(search).toContain('/api/anime/animeschedule/catalogue?');
     expect(search).toContain("id: 'anime'");
     expect(search).toContain('/title/anime/');
+    const searchBar = readProjectFile('src/components/SearchBar.tsx');
+    expect(searchBar).toContain('/api/anime/animeschedule/catalogue?');
+    expect(searchBar).toContain('animeItems.map');
+    expect(searchBar).toContain("go('/title/anime/'");
   });
 
   it('shows the previous Anime local My List and history without changing their storage', () => {
@@ -104,7 +109,25 @@ describe('KAIRO unified platform shell', () => {
     expect(library).toContain('Anime · Watch History');
     expect(adapter).toContain('kairo.anime.my-list.v1');
     expect(adapter).toContain('kairo.anime.watch-history.v1');
-    expect(adapter).not.toContain('localStorage.setItem');
+    expect(adapter).toContain('localStorage.setItem');
+    expect(adapter).toContain('removeAnimeSaved');
+    expect(adapter).toContain('clearAnimeWatchHistory');
+    expect(adapter).toContain("'kairo:anime-activity-change'");
+  });
+
+  it('migrates the Anime weekly schedule into the main shell using a local IANA timezone', () => {
+    const schedule = readProjectFile('src/pages/AnimeSchedulePage.tsx');
+    expect(schedule).toContain('/api/anime/animeschedule/timetables/');
+    expect(schedule).toContain('Intl.DateTimeFormat().resolvedOptions().timeZone');
+    expect(schedule).toContain("(['all', 'sub', 'dub'] as const)");
+    expect(app).toContain('<AnimeSchedulePage />');
+  });
+
+  it('uses the existing Anime episode metadata service in native Anime details', () => {
+    const detail = readProjectFile('src/pages/AnimeDetailPage.tsx');
+    expect(detail).toContain('/api/anime/episodes/animeschedule/');
+    expect(detail).toContain('toggleAnimeSaved');
+    expect(detail).toContain('Related Anime');
   });
 
   it('keeps the Anime Worker API and compatibility deep-link service', () => {

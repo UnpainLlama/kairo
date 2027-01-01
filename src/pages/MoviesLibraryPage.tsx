@@ -14,7 +14,7 @@ import { MediaGrid } from '../components/MediaCard';
 import TvEpisodeProgressRail from '../components/TvEpisodeProgressRail';
 import { TitleModal } from '../components/TitleDetail';
 import '../styles-netflix.css';
-import { readAnimeLocalActivity, type AnimeWatchHistoryEntry, type SavedAnimeEntry } from '../lib/animeLocalActivity';
+import { clearAnimeWatchHistory, readAnimeLocalActivity, removeAnimeSaved, type AnimeWatchHistoryEntry, type SavedAnimeEntry } from '../lib/animeLocalActivity';
 
 type Filter = 'all' | 'continue' | 'watchlist' | 'watched' | 'liked' | 'history';
 type MediaRef = { mediaType?: 'movie' | 'tv'; providerId: string; externalId: string };
@@ -146,9 +146,11 @@ function LibraryContent() {
     refreshAnimeActivity();
     window.addEventListener('storage', refreshAnimeActivity);
     window.addEventListener('focus', refreshAnimeActivity);
+    window.addEventListener('kairo:anime-activity-change', refreshAnimeActivity);
     return () => {
       window.removeEventListener('storage', refreshAnimeActivity);
       window.removeEventListener('focus', refreshAnimeActivity);
+      window.removeEventListener('kairo:anime-activity-change', refreshAnimeActivity);
     };
   }, []);
   const [loadError, setLoadError] = useState('');
@@ -363,8 +365,8 @@ function LibraryContent() {
         <TvEpisodeProgressRail title="Continue Watching TV" items={tvContinue} />
       )}
       {resolved && !error && !loading && visible.length > 0 && <MediaGrid items={visible} onRemove={media => void removeMedia(media)} />}
-      {resolved && !error && !loading && visibleAnimeSaved.length > 0 && <section className="kairo-library-anime-section"><div className="kairo-library-section-head"><h2>Anime · My List</h2><span>Saved on this device</span></div><div className="kairo-library-anime-grid">{visibleAnimeSaved.map(item => <Link className="kairo-library-anime-card" to={'/title/anime/' + encodeURIComponent(item.id)} key={item.id}><span>{item.coverImage ? <img src={item.coverImage} alt="" loading="lazy"/> : <i/>}</span><strong>{item.title}</strong><small>{[item.format,item.year].filter(Boolean).join(' · ') || 'Anime'}</small></Link>)}</div></section>}
-      {resolved && !error && !loading && visibleAnimeHistory.length > 0 && <section className="kairo-library-anime-section"><div className="kairo-library-section-head"><h2>Anime · Watch History</h2><span>Saved on this device</span></div><div className="kairo-library-history-list">{visibleAnimeHistory.map((entry,index) => <Link className="kairo-library-history-item" to={'/anime/watch/' + encodeURIComponent(entry.animeId) + '/' + entry.episodeNumber} key={entry.animeId + ':' + entry.episodeNumber + ':' + index}><span className="kairo-library-history-poster">{entry.coverImage ? <img src={entry.coverImage} alt="" loading="lazy"/> : <i/>}</span><span className="kairo-library-history-copy"><strong>{entry.animeTitle}</strong><small>{entry.episodeTitle || 'Episode ' + entry.episodeNumber}</small><span className="kairo-library-progress"><i style={{width:Math.max(0,Math.min(100,Number(entry.progressPercent)||0))+'%'}}/></span><small>{Math.round(Number(entry.progressPercent)||0)}% watched</small></span></Link>)}</div></section>}
+      {resolved && !error && !loading && visibleAnimeSaved.length > 0 && <section className="kairo-library-anime-section"><div className="kairo-library-section-head"><h2>Anime · My List</h2><span>Saved on this device</span></div><div className="kairo-library-anime-grid">{visibleAnimeSaved.map(item => <article className="kairo-library-anime-card" key={item.id}><Link to={'/title/anime/' + encodeURIComponent(item.id)}><span>{item.coverImage ? <img src={item.coverImage} alt="" loading="lazy"/> : <i/>}</span><strong>{item.title}</strong><small>{[item.format,item.year].filter(Boolean).join(' · ') || 'Anime'}</small></Link><button type="button" onClick={() => {removeAnimeSaved(item.id);const activity=readAnimeLocalActivity();setAnimeSaved(activity.saved);setAnimeHistory(activity.history);}} aria-label={'Remove ' + item.title + ' from Anime My List'}>Remove</button></article>)}</div></section>}
+      {resolved && !error && !loading && visibleAnimeHistory.length > 0 && <section className="kairo-library-anime-section"><div className="kairo-library-section-head"><h2>Anime · Watch History</h2><button type="button" onClick={() => {clearAnimeWatchHistory();const activity=readAnimeLocalActivity();setAnimeSaved(activity.saved);setAnimeHistory(activity.history);}}>Clear history</button></div><div className="kairo-library-history-list">{visibleAnimeHistory.map((entry,index) => <Link className="kairo-library-history-item" to={'/anime/watch/' + encodeURIComponent(entry.animeId) + '/' + entry.episodeNumber} key={entry.animeId + ':' + entry.episodeNumber + ':' + index}><span className="kairo-library-history-poster">{entry.coverImage ? <img src={entry.coverImage} alt="" loading="lazy"/> : <i/>}</span><span className="kairo-library-history-copy"><strong>{entry.animeTitle}</strong><small>{entry.episodeTitle || 'Episode ' + entry.episodeNumber}</small><span className="kairo-library-progress"><i style={{width:Math.max(0,Math.min(100,Number(entry.progressPercent)||0))+'%'}}/></span><small>{Math.round(Number(entry.progressPercent)||0)}% watched</small></span></Link>)}</div></section>}
       {resolved && !error && !loading && !hasContent && !loadError && (
         <div className="nf-message">
           <h2>{saved.length === 0 && !animeSaved.length && !animeHistory.length ? "You haven't added or watched any titles yet." : 'Nothing here yet.'}</h2>
