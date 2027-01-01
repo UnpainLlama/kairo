@@ -15,6 +15,7 @@ import { MediaRail } from '../components/MediaCard';
 import { TitleModal } from '../components/TitleDetail';
 import { MyListProvider, useMyList } from '../lib/useMyList';
 import { normalizeAnimeList, normalizeLatestAnimeEpisodes, type AnimeEpisodeLite, type AnimeTitleLite } from '../lib/animeCatalog';
+import { readAnimeLocalActivity, type AnimeWatchHistoryEntry } from '../lib/animeLocalActivity';
 import '../styles-netflix.css';
 
 type HomeData={trending:MediaSummary[];popular:MediaSummary[];topRated:MediaSummary[];upcoming:MediaSummary[];nowPlaying:MediaSummary[];airingToday:MediaSummary[];genres:MediaGenre[];failedSections:number};
@@ -171,6 +172,36 @@ function PopularAnimeSection() {
  </section>;
 }
 
+
+function AnimeContinueWatchingRail() {
+ const [items,setItems]=useState<AnimeWatchHistoryEntry[]>([]);
+ useEffect(()=>{
+  const refresh=()=>setItems(readAnimeLocalActivity().history.filter(item=>Number(item.progressPercent)<98&&Number(item.positionSeconds)>0).slice(0,12));
+  refresh();
+  window.addEventListener('storage',refresh);
+  window.addEventListener('focus',refresh);
+  window.addEventListener('kairo:anime-activity-change',refresh);
+  return()=>{
+   window.removeEventListener('storage',refresh);
+   window.removeEventListener('focus',refresh);
+   window.removeEventListener('kairo:anime-activity-change',refresh);
+  };
+ },[]);
+ if(!items.length)return null;
+ return <section className="kairo-home-anime-feed" aria-labelledby="kairo-anime-continue-heading">
+  <div className="kairo-home-section-head"><div><span className="kairo-home-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2 id="kairo-anime-continue-heading">Continue Watching Anime</h2></div><Link to="/library?filter=continue">View Library <ArrowRight size={15}/></Link></div>
+  <div className="kairo-home-continue-anime-grid">
+   {items.map(item=>{
+    const percent=Math.max(0,Math.min(100,Number(item.progressPercent)||0));
+    return <Link className="kairo-home-continue-anime-card" to={'/anime/watch/'+encodeURIComponent(item.animeId)+'/'+item.episodeNumber} key={item.animeId+':'+item.episodeNumber}>
+     <span className="kairo-home-continue-anime-art">{item.coverImage?<img src={item.coverImage} alt="" loading="lazy" decoding="async"/>:<i/>}<b>EP {item.episodeNumber}</b><span className="kairo-home-continue-progress"><i style={{width:percent+'%'}}/></span></span>
+     <strong>{item.animeTitle}</strong><small>{item.episodeTitle||'Episode '+item.episodeNumber} · {Math.round(percent)}% watched</small>
+    </Link>;
+   })}
+  </div>
+ </section>;
+}
+
 function HomeContent(){
  const [params]=useSearchParams();const type=mediaFilter(params.get('type'));const [data,setData]=useState<HomeData>(EMPTY);const [loading,setLoading]=useState(true);const [error,setError]=useState<ApiError|null>(null);const [refresh,setRefresh]=useState(0);const {accountId,mediaScopeId,resolved:accountResolved,error:accountError,retry:retryAccount}=useAccountScope();const [continueWatching,setContinueWatching]=useState<MovieSummary[]>([]);const [progressLoading,setProgressLoading]=useState(true);const [progressError,setProgressError]=useState('');const [progressRetry,setProgressRetry]=useState(0);const [continueTv,setContinueTv]=useState<TvEpisodeProgressEntry[]>([]);const [tvProgressLoading,setTvProgressLoading]=useState(true);const [tvProgressError,setTvProgressError]=useState('');const [tvProgressRetry,setTvProgressRetry]=useState(0);
  const load=useCallback((signal:AbortSignal)=>{setLoading(true);setError(null);loadHome(signal,type).then(result=>{if(!signal.aborted)setData(result);}).catch(caught=>{if(signal.aborted||(caught instanceof DOMException&&caught.name==='AbortError'))return;setError(caught instanceof ApiError?caught:new ApiError(0,'MEDIA_UNAVAILABLE','Could not load titles.'));setData(EMPTY);}).finally(()=>{if(!signal.aborted)setLoading(false);});},[type]);
@@ -186,6 +217,7 @@ function HomeContent(){
   {!loading&&<MediaRail title={topTenLabel} items={topTen} to={browseHref('trending')}/>}
   <LatestAnimeEpisodes/>
   <PopularAnimeSection/>
+  <AnimeContinueWatchingRail/>
   {type!=='tv'&&progressLoading&&<RowSkeleton title={type==='all'?'Continue Watching Movies':'Continue Watching'}/>}
   {type!=='tv'&&!progressLoading&&continueWatching.length>0&&<MovieRail title={type==='all'?'Continue Watching Movies':'Continue Watching'} items={continueWatching} to="/my-list"/>}
   {type!=='tv'&&progressError&&<p className="nf-detail-note" role="status">{progressError} <button type="button" onClick={()=>accountError?retryAccount():setProgressRetry(v=>v+1)}>Retry</button></p>}

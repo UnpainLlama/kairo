@@ -87,6 +87,8 @@ describe('KAIRO unified platform shell', () => {
     expect(home).toContain('setAirType');
     expect(home).toContain('/api/anime/animeschedule/latest-episodes?');
     expect(home).toContain('/api/anime/animeschedule/catalogue?page=1');
+    expect(home).toContain('Continue Watching Anime');
+    expect(home).toContain('readAnimeLocalActivity');
   });
 
   it('combines TMDB and AnimeSchedule in the same Search page', () => {
