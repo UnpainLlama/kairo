@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Play, Plus, Star, ThumbsUp } from 'lucide-react';
+import { ArrowLeft, Check, Play, Plus, ThumbsUp } from 'lucide-react';
 import { normalizeAnimeList, normalizeAnimeTitle, stripAnimeHtml, type AnimeTitleLite } from '../lib/animeCatalog';
 import { readAnimeLocalActivity, toggleAnimeLiked, toggleAnimeSaved, type SavedAnimeEntry } from '../lib/animeLocalActivity';
 
