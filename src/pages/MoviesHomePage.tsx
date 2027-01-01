@@ -60,11 +60,12 @@ function Billboard({media}:{media:MediaSummary}){
  };
  const list=useMyList();const isMovie=media.mediaType==='movie';const inList=list.get(media).status==='watchlist';
  const year=media.releaseYear ?? media.releaseDate?.slice(0,4);
+ const matchScore=media.voteAverage !== null && media.voteAverage > 0 ? Math.round(media.voteAverage * 10) : null;
  return <header className="nf-billboard">{media.backdropUrl&&<img className="nf-bb-art" src={media.backdropUrl} alt="" fetchPriority="high" referrerPolicy="no-referrer"/>}<div className="nf-bb-fade"/>
   <div className="nf-bb-info">
    <p className="nf-bb-tag"><i aria-hidden="true"/>{isMovie?'FEATURED MOVIE':'FEATURED SERIES'}</p>
    <h1 className="nf-bb-title"><Link to={mediaHref(media)}>{media.title}</Link></h1>
-   <div className="nf-bb-meta">{year&&<span>{year}</span>}{media.voteAverage>0&&<span><Star size={13} fill="currentColor"/> {Math.round(media.voteAverage*10)}% match</span>}<span>{isMovie?'Film':'TV series'}</span></div>
+   <div className="nf-bb-meta">{year&&<span>{year}</span>}{matchScore !== null && <span><Star size={13} fill="currentColor"/> {matchScore}% match</span>}<span>{isMovie?'Film':'TV series'}</span></div>
    {media.overview&&<p className="nf-bb-text">{media.overview}</p>}
    <div className="nf-bb-buttons">{isMovie?<Link to={mediaHref(media)+'/watch'} className="nf-btn play"><Play size={18} fill="currentColor" aria-hidden="true"/> Play</Link>:<Link to={mediaHref(media)} className="nf-btn play" onClick={openTvDetails}>View details</Link>}<button type="button" className="nf-btn list" aria-pressed={inList} aria-busy={!list.ready||list.busy} disabled={!list.ready||list.busy} onClick={()=>void list.update(media,{status:inList?null:'watchlist'})}>{inList?<Check size={18} aria-hidden="true"/>:<Plus size={18} aria-hidden="true"/>} My List</button></div>
    {list.error&&<p className="nf-detail-note" role="alert">{list.error} <button type="button" onClick={list.retry}>Retry</button></p>}
