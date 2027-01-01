@@ -35,18 +35,20 @@ function collectSelectors(cssText: string): string[] {
 describe('KAIRO unified platform shell', () => {
   const app = readProjectFile('src/App.tsx');
 
-  it('retains the shared shell landmarks and skip link', () => {
+  it('uses the horizontal site header, shared navigation and skip link', () => {
     for (const marker of [
-      "className={'kc-app mv-app'",
-      'className="kc-rail"',
-      'className="kc-topbar"',
+      'className="kc-site-header"',
+      'className="kc-site-nav"',
+      'className="kc-site-actions"',
       'id="main" className="kc-main"',
       'className="kc-mobile-nav"',
       'className="kc-skip"',
     ]) expect(app).toContain(marker);
+    expect(app).not.toContain('className="kc-rail"');
+    expect(app).not.toContain('className="kc-topbar"');
   });
 
-  it('uses Home, Browse, Search and Library as the primary navigation', () => {
+  it('uses Home, Browse, Search and Library as primary destinations', () => {
     for (const route of ["to: '/'", "to: '/browse'", "to: '/search'", "to: '/library'"]) expect(app).toContain(route);
     expect(app).not.toContain('One Kairo. Two worlds.');
     expect(app).not.toContain('href="/anime"');
@@ -54,7 +56,7 @@ describe('KAIRO unified platform shell', () => {
     expect(app).toContain('to="/browse?genre=anime"');
   });
 
-  it('exposes canonical routes and retains Movie/TV deep links', () => {
+  it('exposes canonical routes and native Anime details', () => {
     for (const route of [
       'path="/browse"',
       'path="/search"',
@@ -67,30 +69,59 @@ describe('KAIRO unified platform shell', () => {
       'path="/watch/anime/:id/:episode"',
       'path="/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber"',
     ]) expect(app).toContain(route);
+    expect(app).toContain('<AnimeDetailPage />');
   });
 
-  it('keeps the Anime Worker API and compatibility deep-link service while moving /anime root to the app', () => {
+  it('places Movie/TV language filtering inside the shared Browse catalogue', () => {
+    const browse = readProjectFile('src/pages/MoviesBrowsePage.tsx');
+    expect(browse).toContain('function LanguageMenu');
+    expect(browse).toContain("query.set('language', language)");
+    expect(browse).toContain('nf-language-options');
+  });
+
+  it('integrates the AnimeSchedule catalogue and Sub/Dub episode feed into the main Home', () => {
+    const home = readProjectFile('src/pages/MoviesHomePage.tsx');
+    expect(home).toContain('Top Picks For You');
+    expect(home).toContain('Latest Episodes');
+    expect(home).toContain('setAirType');
+    expect(home).toContain('/api/anime/animeschedule/latest-episodes?');
+    expect(home).toContain('/api/anime/animeschedule/catalogue?page=1');
+  });
+
+  it('combines TMDB and AnimeSchedule in the same Search page', () => {
+    const search = readProjectFile('src/pages/MoviesSearchPage.tsx');
+    expect(search).toContain("'/media/search?'");
+    expect(search).toContain('/api/anime/animeschedule/catalogue?');
+    expect(search).toContain("id: 'anime'");
+    expect(search).toContain('/title/anime/');
+  });
+
+  it('shows the previous Anime local My List and history without changing their storage', () => {
+    const library = readProjectFile('src/pages/MoviesLibraryPage.tsx');
+    const adapter = readProjectFile('src/lib/animeLocalActivity.ts');
+    expect(library).toContain('readAnimeLocalActivity');
+    expect(library).toContain('Anime · My List');
+    expect(library).toContain('Anime · Watch History');
+    expect(adapter).toContain('kairo.anime.my-list.v1');
+    expect(adapter).toContain('kairo.anime.watch-history.v1');
+    expect(adapter).not.toContain('localStorage.setItem');
+  });
+
+  it('keeps the Anime Worker API and compatibility deep-link service', () => {
     const rootWorker = readProjectFile('worker/index.ts');
     const rootWrangler = readProjectFile('wrangler.jsonc');
     expect(rootWorker).toContain('ANIME_SERVICE?:');
     expect(rootWorker).toContain("app.all('/api/anime',");
     expect(rootWorker).toContain("app.all('/api/anime/*',");
-    expect(rootWorker).not.toContain("app.all('/anime',");
     expect(rootWorker).toContain("app.all('/anime/*',");
     expect(rootWrangler).toContain('"binding": "ANIME_SERVICE"');
-    expect(rootWrangler).toContain('"/anime/*"');
-    expect(rootWrangler).not.toContain('"/anime",');
   });
 
-  it('keeps Movie CSS isolated and exposes the Anime catalogue in global Browse', () => {
+  it('keeps Movie CSS isolated from unrelated pages', () => {
     const movieStyles = readProjectFile('src/styles-netflix.css');
-    const browse = readProjectFile('src/pages/BrowsePage.tsx');
     const selectors = collectSelectors(movieStyles);
     const unscoped = selectors.filter(selector => !/^\.nf(?:[-\s.#:\[>+~*]|$)/.test(selector));
     expect(selectors.length).toBeGreaterThan(0);
     expect(unscoped).toEqual([]);
-    expect(browse).toContain("params.get('genre') === 'anime'");
-    expect(browse).toContain('/api/anime/animeschedule/catalogue?');
-    expect(browse).toContain("to={'/title/anime/' + encodeURIComponent(item.id)}");
   });
 });

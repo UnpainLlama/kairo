@@ -59,8 +59,41 @@ function GenreMenu({ genres, activeId }: { genres: MediaGenre[]; activeId: strin
   );
 }
 
+
+const LANGUAGES = [
+  { code: '', label: 'All languages' }, { code: 'en', label: 'English' }, { code: 'ja', label: 'Japanese' },
+  { code: 'ko', label: 'Korean' }, { code: 'zh', label: 'Chinese' }, { code: 'fr', label: 'French' },
+  { code: 'es', label: 'Spanish' }, { code: 'de', label: 'German' }, { code: 'it', label: 'Italian' },
+  { code: 'hi', label: 'Hindi' }, { code: 'pt', label: 'Portuguese' }, { code: 'ar', label: 'Arabic' },
+  { code: 'th', label: 'Thai' }, { code: 'ru', label: 'Russian' }, { code: 'tr', label: 'Turkish' },
+  { code: 'nl', label: 'Dutch' }, { code: 'sv', label: 'Swedish' }, { code: 'pl', label: 'Polish' },
+  { code: 'id', label: 'Indonesian' }, { code: 'ms', label: 'Malay' }, { code: 'tl', label: 'Filipino' },
+  { code: 'vi', label: 'Vietnamese' }, { code: 'da', label: 'Danish' }, { code: 'fi', label: 'Finnish' },
+  { code: 'no', label: 'Norwegian' }, { code: 'el', label: 'Greek' }, { code: 'he', label: 'Hebrew' },
+  { code: 'fa', label: 'Persian' }, { code: 'bn', label: 'Bengali' }, { code: 'ta', label: 'Tamil' },
+  { code: 'te', label: 'Telugu' },
+];
+
+function LanguageMenu({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const selected = LANGUAGES.find(item => item.code === value) ?? LANGUAGES[0]!;
+  return (
+    <div className="nf-genre nf-language-menu">
+      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(current => !current)}>
+        <span>Language</span><b>{selected.label}</b><ChevronDown size={15} aria-hidden="true"/>
+      </button>
+      {open && <div className="nf-genre-menu nf-language-options" role="menu" aria-label="Original language">
+        {LANGUAGES.map(item => <button key={item.code || 'all'} type="button" role="menuitemradio" aria-checked={value === item.code} className={value === item.code ? 'on' : ''} onClick={() => {onChange(item.code);setOpen(false);}}>
+          <span>{item.label}</span>{value === item.code && <small>Selected</small>}
+        </button>)}
+      </div>}
+    </div>
+  );
+}
+
 function BrowseContent({ category, defaultType, showTypeFilter }: { category: string; defaultType: MediaQueryType; showTypeFilter: boolean }) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const language = params.get('language') ?? '';
   const selectedType = params.get('type') === null ? defaultType : readType(params.get('type'));
   const genreMatch = category.match(/^genre-(movie|tv)-(\d{1,8})$/);
   const legacyGenre = category.match(/^genre-(\d{1,8})$/);
@@ -83,7 +116,7 @@ function BrowseContent({ category, defaultType, showTypeFilter }: { category: st
     setPage(1);
     setItems([]);
     setTotalPages(1);
-  }, [category, mediaType]);
+  }, [category, mediaType, language]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -106,6 +139,7 @@ function BrowseContent({ category, defaultType, showTypeFilter }: { category: st
     const kind = category === 'now-playing' && mediaType === 'tv' ? 'on_the_air' : activeConfig.kind;
     const query = new URLSearchParams({ type: mediaType, kind, page: String(page) });
     if (genreId) query.set('genres', genreId);
+    if (language) query.set('language', language);
     apiGet<MediaPage>('/media/discover?' + query.toString(), controller.signal)
       .then(result => {
         if (controller.signal.aborted) return;
@@ -120,7 +154,7 @@ function BrowseContent({ category, defaultType, showTypeFilter }: { category: st
         if (!controller.signal.aborted) { setLoading(false); setMore(false); }
       });
     return () => controller.abort();
-  }, [activeConfig.kind, category, config, genreId, invalidGenre, mediaType, page, retry]);
+  }, [activeConfig.kind, category, config, genreId, invalidGenre, language, mediaType, page, retry]);
 
   const genreName = useMemo(() => genres.find(genre => genre.externalId === genreId && genre.mediaType === (genreType ?? mediaType))?.name, [genres, genreId, genreType, mediaType]);
   const title = genreId ? (genreName ? genreName + (genreType === 'tv' ? ' TV Shows' : ' Movies') : 'Titles') : category === 'now-playing' && mediaType === 'tv' ? 'Currently Airing' : activeConfig.title;
@@ -133,6 +167,7 @@ function BrowseContent({ category, defaultType, showTypeFilter }: { category: st
         <h1>{title}</h1>
         {showTypeFilter && <MediaTypeFilter />}
         <GenreMenu genres={genres} activeId={genreId ? (genreType ?? 'movie') + ':' + genreId : null} />
+        <LanguageMenu value={language} onChange={value => {const next=new URLSearchParams(params);if(value)next.set('language',value);else next.delete('language');next.delete('page');setParams(next);}} />
       </header>
 
       {error && (

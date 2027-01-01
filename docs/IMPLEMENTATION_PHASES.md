@@ -102,6 +102,27 @@ The Anime Worker remains an internal service for `/api/anime/*`; public Anime UR
 - [x] Root `/anime` becomes a Browse alias.
 - [x] Worker/asset routing preserves the Anime API and existing deep links.
 - [x] Regression tests updated for the unified shell contract.
-- [ ] Local/CI typecheck, tests and build pass.
+- [x] CI typecheck, tests and production build pass (workflow run 53151978809).
 
 A Git commit records source changes only. It does not by itself prove that typecheck, tests, build, staging or deployment have succeeded.
+
+
+## Phase 2 — implementation started (branch: \`phase-2/content-consolidation\`)
+
+The first Phase 2 branch changes introduce the following work; this is a partial implementation, not a Phase 2 completion claim:
+
+- [x] Replace the icon rail with a horizontal KAIRO header and responsive mobile navigation.
+- [x] Rework the Home hero hierarchy and the first recommendation rail toward the supplied cinematic Home reference.
+- [x] Add the AnimeSchedule Latest Episodes feed to Home with Sub/Dub and pagination controls.
+- [x] Add a Popular Anime row to the shared Home.
+- [x] Add the original-language dropdown to Movies/TV Browse, using the existing Worker language filter.
+- [x] Combine Movies/TV and Anime results in the canonical Search page.
+- [x] Add an initial native Anime details page using AnimeSchedule detail data.
+- [x] Display the old device-local Anime My List and History data in the global Library through a read-only adapter.
+- [ ] Finish the shared Browse catalogue and migrate all old Anime Browse/seasonal/schedule behaviours.
+- [ ] Complete Search suggestions, filters and end-to-end pagination behaviour.
+- [ ] Complete the common Details experience and legacy Anime deep-link migration.
+- [ ] Run branch CI, responsive visual review and interaction regression tests.
+- [ ] Complete Library behaviours for watched, liked and all cross-media continue-watching cases.
+
+Anime playback still uses the legacy Anime watch route during this phase. The unified Player and full provider/UI migration remain Phase 3.

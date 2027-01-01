@@ -14,8 +14,9 @@ import { MediaGrid } from '../components/MediaCard';
 import TvEpisodeProgressRail from '../components/TvEpisodeProgressRail';
 import { TitleModal } from '../components/TitleDetail';
 import '../styles-netflix.css';
+import { readAnimeLocalActivity, type AnimeWatchHistoryEntry, type SavedAnimeEntry } from '../lib/animeLocalActivity';
 
-type Filter = 'all' | 'continue' | 'watchlist' | 'watched' | 'liked';
+type Filter = 'all' | 'continue' | 'watchlist' | 'watched' | 'liked' | 'history';
 type MediaRef = { mediaType?: 'movie' | 'tv'; providerId: string; externalId: string };
 type RemoteProgress = MediaRef & {
   currentTime: number;
@@ -30,6 +31,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'watchlist', label: 'My List' },
   { id: 'watched', label: 'Watched' },
   { id: 'liked', label: 'Liked' },
+  { id: 'history', label: 'History' },
 ];
 
 function mediaTypeOf(item: MediaRef): 'movie' | 'tv' {
@@ -124,6 +126,8 @@ function LibraryContent() {
   const list = useMyList();
   const [items, setItems] = useState<MediaSummary[]>([]);
   const [tvContinue, setTvContinue] = useState<TvEpisodeProgressEntry[]>([]);
+  const [animeSaved, setAnimeSaved] = useState<SavedAnimeEntry[]>([]);
+  const [animeHistory, setAnimeHistory] = useState<AnimeWatchHistoryEntry[]>([]);
   const [params, setParams] = useSearchParams();
   const queryFilter = params.get('filter');
   const [filter, setFilter] = useState<Filter>(() => FILTERS.some(item => item.id === queryFilter) ? queryFilter as Filter : 'all');
@@ -132,6 +136,21 @@ function LibraryContent() {
     setFilter(FILTERS.some(item => item.id === value) ? value as Filter : 'all');
   }, [params]);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const refreshAnimeActivity = () => {
+      const activity = readAnimeLocalActivity();
+      setAnimeSaved(activity.saved);
+      setAnimeHistory(activity.history);
+    };
+    refreshAnimeActivity();
+    window.addEventListener('storage', refreshAnimeActivity);
+    window.addEventListener('focus', refreshAnimeActivity);
+    return () => {
+      window.removeEventListener('storage', refreshAnimeActivity);
+      window.removeEventListener('focus', refreshAnimeActivity);
+    };
+  }, []);
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
@@ -299,11 +318,19 @@ function LibraryContent() {
     if (filter === 'watchlist') return state.status === 'watchlist';
     if (filter === 'watched') return state.status === 'watched' || progress?.completed === true;
     if (filter === 'liked') return state.isFavorite;
+    if (filter === 'history') return Boolean(progress);
     if (filter === 'continue') return media.mediaType === 'movie' && Boolean(progress && !progress.completed && progress.currentTime >= 5);
     return true;
   }), [saved, filter, list]);
-  const hasContinue = visible.length > 0 || (filter === 'continue' && tvContinue.length > 0);
-  const pageTitle = filter === 'watchlist' ? 'My List' : filter === 'continue' ? 'Continue Watching' : filter === 'watched' ? 'Watched' : filter === 'liked' ? 'Liked' : 'Library';
+  const visibleAnimeSaved = filter === 'all' || filter === 'watchlist' ? animeSaved : [];
+  const visibleAnimeHistory = animeHistory.filter(entry => {
+    if (filter === 'all' || filter === 'history') return true;
+    if (filter === 'continue') return Number(entry.progressPercent) < 98;
+    if (filter === 'watched') return Number(entry.progressPercent) >= 98;
+    return false;
+  });
+  const hasContent = visible.length > 0 || (filter === 'continue' && tvContinue.length > 0) || visibleAnimeSaved.length > 0 || visibleAnimeHistory.length > 0;
+  const pageTitle = filter === 'watchlist' ? 'My List' : filter === 'continue' ? 'Continue Watching' : filter === 'watched' ? 'Watched' : filter === 'liked' ? 'Liked' : filter === 'history' ? 'Viewing History' : 'Library';
   const selectFilter = (nextFilter: Filter) => {
     setFilter(nextFilter);
     const next = new URLSearchParams(params);
@@ -336,10 +363,12 @@ function LibraryContent() {
         <TvEpisodeProgressRail title="Continue Watching TV" items={tvContinue} />
       )}
       {resolved && !error && !loading && visible.length > 0 && <MediaGrid items={visible} onRemove={media => void removeMedia(media)} />}
-      {resolved && !error && !loading && !hasContinue && !loadError && (
+      {resolved && !error && !loading && visibleAnimeSaved.length > 0 && <section className="kairo-library-anime-section"><div className="kairo-library-section-head"><h2>Anime · My List</h2><span>Saved on this device</span></div><div className="kairo-library-anime-grid">{visibleAnimeSaved.map(item => <Link className="kairo-library-anime-card" to={'/title/anime/' + encodeURIComponent(item.id)} key={item.id}><span>{item.coverImage ? <img src={item.coverImage} alt="" loading="lazy"/> : <i/>}</span><strong>{item.title}</strong><small>{[item.format,item.year].filter(Boolean).join(' · ') || 'Anime'}</small></Link>)}</div></section>}
+      {resolved && !error && !loading && visibleAnimeHistory.length > 0 && <section className="kairo-library-anime-section"><div className="kairo-library-section-head"><h2>Anime · Watch History</h2><span>Saved on this device</span></div><div className="kairo-library-history-list">{visibleAnimeHistory.map((entry,index) => <Link className="kairo-library-history-item" to={'/anime/watch/' + encodeURIComponent(entry.animeId) + '/' + entry.episodeNumber} key={entry.animeId + ':' + entry.episodeNumber + ':' + index}><span className="kairo-library-history-poster">{entry.coverImage ? <img src={entry.coverImage} alt="" loading="lazy"/> : <i/>}</span><span className="kairo-library-history-copy"><strong>{entry.animeTitle}</strong><small>{entry.episodeTitle || 'Episode ' + entry.episodeNumber}</small><span className="kairo-library-progress"><i style={{width:Math.max(0,Math.min(100,Number(entry.progressPercent)||0))+'%'}}/></span><small>{Math.round(Number(entry.progressPercent)||0)}% watched</small></span></Link>)}</div></section>}
+      {resolved && !error && !loading && !hasContent && !loadError && (
         <div className="nf-message">
-          <h2>{saved.length === 0 ? "You haven't added or watched any titles yet." : 'Nothing here yet.'}</h2>
-          <p>{saved.length === 0 ? 'Add movies or TV shows to My List, or start watching to keep track of progress.' : 'Pick another filter, or browse more titles.'}</p>
+          <h2>{saved.length === 0 && !animeSaved.length && !animeHistory.length ? "You haven't added or watched any titles yet." : 'Nothing here yet.'}</h2>
+          <p>{saved.length === 0 && !animeSaved.length && !animeHistory.length ? 'Add a title to My List or start watching to build your library.' : 'Pick another filter, or browse more titles.'}</p>
           <Link to="/browse" className="nf-btn play">Browse titles</Link>
         </div>
       )}
