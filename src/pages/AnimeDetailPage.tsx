@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Check, Clapperboard, ListVideo, Play, Plus, Star } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ListVideo, Play, Plus, Star } from 'lucide-react';
 import { normalizeAnimeList, normalizeAnimeTitle, stripAnimeHtml, type AnimeTitleLite } from '../lib/animeCatalog';
 import { readAnimeLocalActivity, toggleAnimeSaved, type SavedAnimeEntry } from '../lib/animeLocalActivity';
 
