@@ -28,7 +28,7 @@ function AnimeSearchGrid({ items }: { items: AnimeTitleLite[] }) {
   </div>;
 }
 
-function SearchContent({ query, type, onTypeChange }: { query: string; type: SearchType; onTypeChange: (type: SearchType) => void }) {
+function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { query: string; type: SearchType; params: URLSearchParams; onTypeChange: (type: SearchType) => void; onFilterChange: (key: string, value: string) => void }) {
   const [mediaItems, setMediaItems] = useState<MediaSummary[]>([]);
   const [animeItems, setAnimeItems] = useState<AnimeTitleLite[]>([]);
   const [page, setPage] = useState(1);
@@ -39,6 +39,12 @@ function SearchContent({ query, type, onTypeChange }: { query: string; type: Sea
   const [mediaError, setMediaError] = useState<ApiError | null>(null);
   const [animeError, setAnimeError] = useState('');
   const [retry, setRetry] = useState(0);
+  const year = params.get('year') ?? '';
+  const language = params.get('language') ?? '';
+  const animeGenre = params.get('animeGenre') ?? '';
+  const season = params.get('season') ?? '';
+  const format = params.get('format') ?? '';
+  const status = params.get('status') ?? '';
 
   useEffect(() => {
     if (!query || type === 'anime') {
@@ -50,8 +56,10 @@ function SearchContent({ query, type, onTypeChange }: { query: string; type: Sea
     const controller = new AbortController();
     setMediaLoading(true);
     setMediaError(null);
-    const params = new URLSearchParams({ q: query, type, page: String(page) });
-    apiGet<MediaPage>('/media/search?' + params.toString(), controller.signal)
+    const mediaParams = new URLSearchParams({ q: query, type, page: String(page) });
+    if (year) mediaParams.set('year', year);
+    if (language) mediaParams.set('language', language);
+    apiGet<MediaPage>('/media/search?' + mediaParams.toString(), controller.signal)
       .then(result => {
         if (controller.signal.aborted) return;
         setMediaPages(Math.min(result.totalPages, 500));
@@ -66,7 +74,7 @@ function SearchContent({ query, type, onTypeChange }: { query: string; type: Sea
       })
       .finally(() => { if (!controller.signal.aborted) setMediaLoading(false); });
     return () => controller.abort();
-  }, [query, type, page, retry]);
+  }, [query, type, page, retry, year, language]);
 
   useEffect(() => {
     if (!query || (type !== 'all' && type !== 'anime')) {
@@ -78,8 +86,13 @@ function SearchContent({ query, type, onTypeChange }: { query: string; type: Sea
     const controller = new AbortController();
     setAnimeLoading(true);
     setAnimeError('');
-    const params = new URLSearchParams({ q: query, page: String(page), sort: 'POPULARITY_DESC' });
-    fetch('/api/anime/animeschedule/catalogue?' + params.toString(), {
+    const animeParams = new URLSearchParams({ q: query, page: String(page), sort: 'POPULARITY_DESC' });
+    if (year) animeParams.set('year', year);
+    if (animeGenre) animeParams.set('genre', animeGenre);
+    if (season) animeParams.set('season', season);
+    if (format) animeParams.set('format', format);
+    if (status) animeParams.set('status', status);
+    fetch('/api/anime/animeschedule/catalogue?' + animeParams.toString(), {
       credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store', signal: controller.signal,
     }).then(async response => {
       const payload = await response.json().catch(() => null);
@@ -97,7 +110,7 @@ function SearchContent({ query, type, onTypeChange }: { query: string; type: Sea
       if (!controller.signal.aborted) setAnimeError(caught instanceof Error ? caught.message : 'Anime search is unavailable.');
     }).finally(() => { if (!controller.signal.aborted) setAnimeLoading(false); });
     return () => controller.abort();
-  }, [query, type, page, retry]);
+  }, [query, type, page, retry, year, animeGenre, season, format, status]);
 
   const canLoadMore = Boolean(query) && !mediaLoading && !animeLoading && !mediaError && !animeError
     && ((type !== 'anime' && page < mediaPages) || ((type === 'all' || type === 'anime') && animeHasNext));
@@ -112,6 +125,50 @@ function SearchContent({ query, type, onTypeChange }: { query: string; type: Sea
     </header>
     <div className="kairo-search-types" role="group" aria-label="Search category">
       {SEARCH_TYPES.map(item => <button key={item.id} type="button" aria-pressed={type === item.id} className={type === item.id ? 'active' : ''} onClick={() => onTypeChange(item.id)}>{item.label}</button>)}
+    </div>
+    {query && <div className="kairo-search-filters" aria-label="Search filters">
+      <label>Year
+        <select value={year} onChange={event => onFilterChange('year', event.target.value)}>
+          <option value="">Any year</option>
+          {Array.from({length: new Date().getFullYear() - 1949}, (_, index) => String(new Date().getFullYear() - index)).map(value => <option key={value}>{value}</option>)}
+        </select>
+      </label>
+      {(type === 'all' || type === 'movie' || type === 'tv') && <label>Original language
+        <select value={language} onChange={event => onFilterChange('language', event.target.value)}>
+          <option value="">All languages</option>
+          <option value="en-US">English</option><option value="ja-JP">Japanese</option>
+          <option value="ko-KR">Korean</option><option value="zh-CN">Chinese</option>
+          <option value="fr-FR">French</option><option value="es-ES">Spanish</option>
+          <option value="de-DE">German</option><option value="hi-IN">Hindi</option>
+        </select>
+      </label>}
+      {(type === 'all' || type === 'anime') && <>
+        <label>Anime genre
+          <select value={animeGenre} onChange={event => onFilterChange('animeGenre', event.target.value)}>
+            <option value="">All genres</option>
+            {['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mystery','Romance','Sci-Fi','Slice of Life','Sports','Supernatural','Thriller'].map(value => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+        <label>Season
+          <select value={season} onChange={event => onFilterChange('season', event.target.value)}>
+            <option value="">Any season</option>
+            {['WINTER','SPRING','SUMMER','FALL'].map(value => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+        <label>Format
+          <select value={format} onChange={event => onFilterChange('format', event.target.value)}>
+            <option value="">All formats</option>
+            {['TV','TV_SHORT','MOVIE','OVA','ONA','SPECIAL','MUSIC'].map(value => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+        <label>Status
+          <select value={status} onChange={event => onFilterChange('status', event.target.value)}>
+            <option value="">Any status</option><option value="RELEASING">Ongoing</option>
+            <option value="FINISHED">Finished</option><option value="NOT_YET_RELEASED">Upcoming</option>
+          </select>
+        </label>
+      </>}
+      <button type="button" onClick={() => onFilterChange('clear','')}>Clear filters</button>
     </div>
     {!query && <div className="kairo-search-empty">
       <span><SearchIcon size={28}/></span><h2>What are you looking for?</h2>
@@ -142,5 +199,15 @@ export default function MoviesSearchPage() {
     next.delete('page');
     setParams(next);
   };
-  return <MyListProvider><SearchContent key={query + ':' + type} query={query} type={type} onTypeChange={onTypeChange}/></MyListProvider>;
+  const onFilterChange = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (key === 'clear') {
+      ['year','language','animeGenre','season','format','status','page'].forEach(name => next.delete(name));
+    } else {
+      if (value) next.set(key, value); else next.delete(key);
+      next.delete('page');
+    }
+    setParams(next);
+  };
+  return <MyListProvider><SearchContent key={params.toString()} query={query} type={type} params={params} onTypeChange={onTypeChange} onFilterChange={onFilterChange}/></MyListProvider>;
 }

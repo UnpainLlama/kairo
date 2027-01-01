@@ -125,6 +125,19 @@ describe('KAIRO unified platform shell', () => {
     expect(app).toContain('<AnimeSchedulePage />');
   });
 
+  it('filters unified Search results through the supported TMDB and AnimeSchedule query parameters', () => {
+    const search = readProjectFile('src/pages/MoviesSearchPage.tsx');
+    expect(search).toContain("mediaParams.set('year', year)");
+    expect(search).toContain("mediaParams.set('language', language)");
+    expect(search).toContain("animeParams.set('year', year)");
+    expect(search).toContain("animeParams.set('genre', animeGenre)");
+    expect(search).toContain("animeParams.set('season', season)");
+    expect(search).toContain("animeParams.set('format', format)");
+    expect(search).toContain("animeParams.set('status', status)");
+    expect(search).toContain("onFilterChange('clear','')");
+    expect(search).toContain("key={params.toString()}");
+  });
+
   it('uses the existing Anime episode metadata service in native Anime details', () => {
     const detail = readProjectFile('src/pages/AnimeDetailPage.tsx');
     expect(detail).toContain('/api/anime/episodes/animeschedule/');

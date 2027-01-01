@@ -124,7 +124,8 @@ The first Phase 2 branch changes introduce the following work; this is a partial
 - [x] Extend Anime Browse with genres, studios, sources, years, seasons, formats, statuses, duration, episode-count and sort filters; support direct `/browse/seasonal` links.
 - [ ] Finish remaining shared Browse presentation parity and filter combinations.
 - [x] Merge AnimeSchedule Anime suggestions into global SearchBar autocomplete alongside TMDB Movies/TV.
-- [ ] Complete Search filters, history and end-to-end pagination behaviour.
+- [x] Add URL-backed year/original-language filters for Movies/TV and year/genre/season/format/status filters for Anime.
+- [ ] Complete Search history, advanced suggestions, and final cross-source pagination behaviour.
 - [x] Extend native Anime Details with the existing episode metadata endpoint, episode pagination, related titles and My List controls.
 - [ ] Complete the common Movies/TV/Anime Details composition and legacy Anime detail alias migration.
 - [ ] Run branch CI, responsive visual review and interaction regression tests.
