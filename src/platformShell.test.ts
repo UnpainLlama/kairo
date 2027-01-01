@@ -132,6 +132,22 @@ describe('KAIRO unified platform shell', () => {
     expect(detail).toContain('Related Anime');
   });
 
+  it('keeps Anime Browse studio/source, seasonal, runtime and episode filters on the supported API contract', () => {
+    const browse = readProjectFile('src/pages/BrowsePage.tsx');
+    expect(browse).toContain("loadCategories('studios')");
+    expect(browse).toContain("loadCategories('sources')");
+    expect(browse).toContain("value.set('studio', studio)");
+    expect(browse).toContain("value.set('source', source)");
+    expect(browse).toContain("value.set('duration', duration)");
+    expect(browse).toContain("value.set('episodes', episodes)");
+    expect(browse).toContain("routeCategory === 'seasonal'");
+    const worker = readProjectFile('apps/anime/worker/animeschedule.ts');
+    expect(worker).toContain('source.getAll("studio")');
+    expect(worker).toContain('source.getAll("source")');
+    expect(worker).toContain('source.get("duration")');
+    expect(worker).toContain('source.get("episodes")');
+  });
+
   it('keeps the Anime Worker API and compatibility deep-link service', () => {
     const rootWorker = readProjectFile('worker/index.ts');
     const rootWrangler = readProjectFile('wrangler.jsonc');

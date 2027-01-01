@@ -121,7 +121,8 @@ The first Phase 2 branch changes introduce the following work; this is a partial
 - [x] Add an initial native Anime details page using AnimeSchedule detail data.
 - [x] Display and manage existing device-local Anime My List and History data in the global Library without changing storage keys or record formats.
 - [x] Bring the weekly Anime airing Schedule into the main KAIRO shell at `/schedule`, retaining All/Sub/Dub and local timezone display.
-- [ ] Finish remaining shared Browse filters and migrate the remaining Anime Browse/seasonal behaviours.
+- [x] Extend Anime Browse with genres, studios, sources, years, seasons, formats, statuses, duration, episode-count and sort filters; support direct `/browse/seasonal` links.
+- [ ] Finish remaining shared Browse presentation parity and filter combinations.
 - [x] Merge AnimeSchedule Anime suggestions into global SearchBar autocomplete alongside TMDB Movies/TV.
 - [ ] Complete Search filters, history and end-to-end pagination behaviour.
 - [x] Extend native Anime Details with the existing episode metadata endpoint, episode pagination, related titles and My List controls.
