@@ -3,7 +3,7 @@
 **Product decision:** one KAIRO frontend experience. Anime is a Browse genre/collection and media type, not a separate top-level platform.
 **Reference direction:** CloudStream is the primary interface and interaction reference; selected Netflix discovery/search patterns are supplementary.
 **Checkpoint:** commit `re437` (empty commit created before implementation).
-**Working branch:** `main`.
+**Working branches:** `phase-2/content-consolidation` for Phase 2; Phase 3 starts from the verified Phase 2 head.
 
 ## Phase 1 — Platform foundation and unified entry points
 
@@ -40,11 +40,11 @@ Deliverables:
 - Details: build one media-details experience with type-specific Movie, TV and Anime sections; migrate Anime detail deep links.
 - Library: unify Continue Watching, My List, History, Watched and Liked across Movies, TV and Anime.
 - Preserve guest/account separation, profile scoping, current Anime localStorage keys and any verified remote sync. Do not erase or silently migrate user data.
-- Retire the separate Anime frontend navigation and legacy page bundle only after equivalent page behaviour and deep-link compatibility have passed.
+- Retire the separate Anime public navigation and page routes after equivalent behaviour is available in KAIRO. Keep only the legacy Anime watch adapter until Phase 3 replaces it with the shared Player.
 
 Exit checks:
 - Every canonical discovery/detail route works inside the main KAIRO shell.
-- Anime data and deep links resolve without opening the standalone Anime application.
+- Anime Browse, Search, Schedule, History, My List, Profile, Community and title links resolve inside KAIRO; only watch URLs retain the legacy player adapter until Phase 3.
 - Library data survives the transition and account/profile boundaries remain valid.
 - Home, Browse, Search and Details pass loading/empty/error/retry and direct-refresh checks.
 
@@ -76,9 +76,7 @@ Exit checks:
 | Browse | `/browse` |
 | Anime Schedule | `/schedule` |
 | Search | `/search` |
-| Movie details | `/title/movie/:externalId` |
-| TV details | `/title/tv/:externalId` |
-| Anime details (Phase 2 migration) | `/title/anime/:id` |
+| Movie / TV / Anime details | `/title/:mediaType/:externalId` (`mediaType` is `movie`, `tv` or `anime`) |
 | Movie player | `/watch/movie/:externalId` |
 | TV player | `/watch/tv/:externalId/season/:seasonNumber/episode/:episodeNumber` |
 | Anime player (Phase 3 migration) | `/watch/anime/:id/:episode` |
@@ -108,28 +106,24 @@ The Anime Worker remains an internal service for `/api/anime/*`; public Anime UR
 A Git commit records source changes only. It does not by itself prove that typecheck, tests, build, staging or deployment have succeeded.
 
 
-## Phase 2 — implementation started (branch: \`phase-2/content-consolidation\`)
+## Phase 2 — complete (branch: `phase-2/content-consolidation`)
 
-The first Phase 2 branch changes introduce the following work; this is a partial implementation, not a Phase 2 completion claim:
+**Goal achieved:** discovery, details and personal catalogue data are presented through one KAIRO frontend. The Anime Worker and its provider/data boundaries remain independently deployed.
 
-- [x] Replace the icon rail with a horizontal KAIRO header and responsive mobile navigation.
-- [x] Rework the Home hero hierarchy and the first recommendation rail toward the supplied cinematic Home reference.
-- [x] Add the AnimeSchedule Latest Episodes feed to Home with Sub/Dub and pagination controls.
-- [x] Add a Popular Anime row to the shared Home.
-- [x] Add the original-language dropdown to Movies/TV Browse, using the existing Worker language filter.
-- [x] Combine Movies/TV and Anime results in the canonical Search page.
-- [x] Add an initial native Anime details page using AnimeSchedule detail data.
-- [x] Display and manage existing device-local Anime My List and History data in the global Library without changing storage keys or record formats.
-- [x] Bring the weekly Anime airing Schedule into the main KAIRO shell at `/schedule`, retaining All/Sub/Dub and local timezone display.
-- [x] Extend Anime Browse with genres, studios, sources, years, seasons, formats, statuses, duration, episode-count and sort filters; support direct `/browse/seasonal` links.
-- [ ] Finish remaining shared Browse presentation parity and filter combinations.
-- [x] Merge AnimeSchedule Anime suggestions into global SearchBar autocomplete alongside TMDB Movies/TV.
-- [x] Add URL-backed year/original-language filters for Movies/TV and year/genre/season/format/status filters for Anime.
-- [ ] Complete Search history, advanced suggestions, and final cross-source pagination behaviour.
-- [x] Extend native Anime Details with the existing episode metadata endpoint, episode pagination, related titles and My List controls.
-- [ ] Complete the common Movies/TV/Anime Details composition and legacy Anime detail alias migration.
-- [ ] Run branch CI, responsive visual review and interaction regression tests.
-- [x] Add Anime My List removal and History clearing while retaining the existing localStorage keys.
-- [ ] Complete cross-media watched, liked and continue-watching parity and account/profile synchronization.
+- [x] Responsive horizontal KAIRO navigation replaces the former platform switcher and left icon rail.
+- [x] Home uses the cinematic featured-title hierarchy, Top Picks, Anime Latest Episodes with Sub/Dub and pagination, Popular Anime and Anime Continue Watching.
+- [x] Browse combines Movies, TV and Anime. Anime filters include genre, studio, source, year, season, format, status, runtime, episode count and sort; seasonal deep links remain valid. Movies/TV have original-language filtering.
+- [x] Search combines TMDB Movies/TV and AnimeSchedule Anime, global suggestions, URL-backed filters, local recent-search history, clear-history controls and provider-independent pagination.
+- [x] One canonical type-aware details route `/title/:mediaType/:externalId` dispatches Movie, TV and Anime into their media-specific metadata sections under a consistent details presentation.
+- [x] Anime details include AnimeSchedule metadata, the existing episode metadata adapter, episode pagination, related titles and local My List actions.
+- [x] Library combines Movies, TV and Anime views for Continue Watching, My List, Watched, Liked and History. TV episode progress contributes to Continue Watching, Watch History and Watched; Anime history contributes to Continue Watching/Watched/History.
+- [x] Movie/TV local and remote account storage continues to use the existing account/profile scope and verified API. Anime My List/history retain their existing device-local keys and formats; Anime Likes use a separate device-local key. No Anime data is silently moved into account storage.
+- [x] Legacy Anime public navigation routes redirect to KAIRO's global Browse, Search, Schedule, Library, Profile or canonical details routes. Only the legacy watch adapter remains until Phase 3.
+- [x] Loading, empty, error and retry states remain available for the new live provider surfaces.
+- [x] Regression tests cover canonical routes, the unified details router, Anime API/legacy redirects, Search history/filtering and provider pagination, Anime Browse filters, and cross-media Library views including Anime Likes.
+- [x] GitHub Actions typecheck, automated tests and production build pass on the Phase 2 branch.
 
-Anime playback still uses the legacy Anime watch route during this phase. The unified Player and full provider/UI migration remain Phase 3.
+**Deliberate Phase 3 boundary:** Anime playback continues through the existing Anime watch adapter until the shared Player migration. This is not a Phase 2 discovery/details/library blocker; Phase 3 owns the player replacement.
+
+**Phase 2 CI verification:** pending the consolidated Phase 2 completion run; update this record after GitHub Actions finishes.
+

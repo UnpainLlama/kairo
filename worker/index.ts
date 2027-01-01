@@ -115,7 +115,27 @@ async function proxyAnimeRequest(c: AppContext, stripUiPrefix = false): Promise<
   return service.fetch(new Request(target.toString(), c.req.raw));
 }
 
-app.all('/anime/*', (c) => proxyAnimeRequest(c, true));
+// The standalone Anime shell is retired from public navigation. Keep its existing watch
+// adapter reachable until the shared Anime player is migrated in Phase 3.
+app.all('/anime/watch', (c) => proxyAnimeRequest(c, true));
+app.all('/anime/watch/*', (c) => proxyAnimeRequest(c, true));
+
+// Redirect legacy Anime destinations into the single KAIRO application.
+app.all('/anime/search', (c) => c.redirect('/search?type=anime', 308));
+app.all('/anime/browse', (c) => c.redirect('/browse?genre=anime', 308));
+app.all('/anime/browse/:category', (c) => {
+  const category = encodeURIComponent(c.req.param('category'));
+  return c.redirect('/browse/' + category + '?genre=anime', 308);
+});
+app.all('/anime/schedule', (c) => c.redirect('/schedule', 308));
+app.all('/anime/seasonal', (c) => c.redirect('/browse/seasonal?genre=anime', 308));
+app.all('/anime/history', (c) => c.redirect('/library?filter=history', 308));
+app.all('/anime/my-list', (c) => c.redirect('/library?filter=watchlist', 308));
+app.all('/anime/profile', (c) => c.redirect('/profile', 308));
+app.all('/anime/community', (c) => c.redirect('/browse?genre=anime', 308));
+app.all('/anime/:id', (c) => c.redirect('/title/anime/' + encodeURIComponent(c.req.param('id')), 308));
+app.all('/anime/*', (c) => c.redirect('/browse?genre=anime', 308));
+
 app.all('/api/anime', (c) => proxyAnimeRequest(c));
 app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
 

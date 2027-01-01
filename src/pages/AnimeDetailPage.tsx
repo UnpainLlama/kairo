@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Check, ListVideo, Play, Plus, Star } from 'lucide-react';
+import { ArrowLeft, Check, Play, Plus, Star, ThumbsUp } from 'lucide-react';
 import { normalizeAnimeList, normalizeAnimeTitle, stripAnimeHtml, type AnimeTitleLite } from '../lib/animeCatalog';
-import { readAnimeLocalActivity, toggleAnimeSaved, type SavedAnimeEntry } from '../lib/animeLocalActivity';
+import { readAnimeLocalActivity, toggleAnimeLiked, toggleAnimeSaved, type SavedAnimeEntry } from '../lib/animeLocalActivity';
 
 type EpisodeMetadata = { id: string; number: number; title: string; synopsis?: string; imageUrl?: string; durationSeconds?: number; availableLanguages: string[] };
 type EpisodeResponse = { episodes?: EpisodeMetadata[]; total?: number; hasNextPage?: boolean; episodeProvider?: string };
 
-export default function AnimeDetailPage() {
-  const { id = '' } = useParams();
+export default function AnimeDetailPage({ id: idProp }: { id?: string } = {}) {
+  const params = useParams();
+  const id = idProp ?? params.id ?? params.externalId ?? '';
   const [anime, setAnime] = useState<AnimeTitleLite | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [liked, setLiked] = useState(false);
   const [episodes, setEpisodes] = useState<EpisodeMetadata[]>([]);
   const [episodePage, setEpisodePage] = useState(1);
   const [episodeTotal, setEpisodeTotal] = useState(0);
@@ -48,6 +50,7 @@ export default function AnimeDetailPage() {
   useEffect(() => {
     const activity = readAnimeLocalActivity();
     setSaved(activity.saved.some(item => item.id === id));
+    setLiked(activity.liked.some(item => item.id === id));
     setEpisodes([]); setEpisodePage(1); setEpisodeTotal(0); setEpisodeHasNext(false);
     setEpisodesError(''); setShowAllEpisodes(false);
   }, [id]);
@@ -100,14 +103,17 @@ export default function AnimeDetailPage() {
   }, [anime?.id, anime?.genres.join('|')]);
 
   useEffect(() => {
-    const refresh = () => setSaved(readAnimeLocalActivity().saved.some(item => item.id === id));
+    const refresh = () => {
+      const activity = readAnimeLocalActivity();
+      setSaved(activity.saved.some(item => item.id === id));
+      setLiked(activity.liked.some(item => item.id === id));
+    };
     window.addEventListener('kairo:anime-activity-change', refresh);
     window.addEventListener('storage', refresh);
     return () => { window.removeEventListener('kairo:anime-activity-change', refresh); window.removeEventListener('storage', refresh); };
   }, [id]);
 
   const synopsis = anime?.description ? stripAnimeHtml(anime.description) : '';
-  const facts = anime ? [anime.year ?? anime.seasonYear, anime.season, anime.format, anime.status?.replaceAll('_', ' ').toLowerCase(), anime.episodes ? anime.episodes + ' episodes' : undefined].filter(Boolean) : [];
   const visibleEpisodes = showAllEpisodes ? episodes : episodes.slice(0, 8);
 
   function toggleList() {
@@ -122,55 +128,108 @@ export default function AnimeDetailPage() {
     setSaved(toggleAnimeSaved(entry));
   }
 
+  function toggleLike() {
+    if (!anime) return;
+    const entry: SavedAnimeEntry = {
+      id: anime.id, title: anime.title,
+      ...(anime.coverImage ? { coverImage: anime.coverImage } : {}),
+      ...(anime.bannerImage ? { bannerImage: anime.bannerImage } : {}),
+      ...(anime.format ? { format: anime.format } : {}),
+      ...((anime.year ?? anime.seasonYear) ? { year: anime.year ?? anime.seasonYear } : {}),
+    };
+    setLiked(toggleAnimeLiked(entry));
+  }
+
+  if (loading) return <div className="nf nf-bleed nf-detail-page kairo-anime-detail-page"><Link to="/browse?genre=anime" className="nf-back"><ArrowLeft size={17}/> Browse Anime</Link><div className="nf-modal"><div className="nf-detail"><div className="nf-detail-hero nf-skel"/><div className="nf-detail-pad"><span className="nf-skel nf-skel-line"/><span className="nf-skel nf-skel-line short"/></div></div></div></div>;
+  if (error || !anime) return <div className="nf nf-bleed nf-detail-page kairo-anime-detail-page"><Link to="/browse?genre=anime" className="nf-back"><ArrowLeft size={17}/> Browse Anime</Link><div className="nf-modal"><div className="nf-detail"><div className="nf-detail-pad nf-detail-error" role="alert"><h2>Anime title unavailable</h2><p>{error || 'This title could not be found.'}</p><Link to="/browse?genre=anime" className="nf-btn play">Return to Browse</Link></div></div></div></div>;
+
   return (
-    <article className="kairo-anime-detail">
-      {anime?.bannerImage && <div className="kairo-anime-detail-backdrop" style={{ backgroundImage: 'linear-gradient(90deg,rgba(6,7,9,.95),rgba(6,7,9,.6) 53%,rgba(6,7,9,.15)),linear-gradient(0deg,#090a0c,transparent 58%),url("' + anime.bannerImage + '")' }} />}
-      <div className="kairo-anime-detail-content">
-        <Link to="/browse?genre=anime" className="kairo-anime-detail-back"><ArrowLeft size={16}/> Browse Anime</Link>
-        {loading && <div className="kairo-anime-detail-state" role="status">Loading title details…</div>}
-        {error && <div className="kairo-anime-detail-state" role="alert"><h1>Title unavailable</h1><p>{error}</p><Link to="/browse?genre=anime">Return to Browse</Link></div>}
-        {anime && <>
-          <div className="kairo-anime-detail-layout">
-            <div className="kairo-anime-detail-poster">{anime.coverImage ? <img src={anime.coverImage} alt={anime.title + ' poster'} /> : <span>No artwork</span>}</div>
-            <div className="kairo-anime-detail-copy">
-              <span className="kairo-browse-kicker">ANIME · ANIMESCHEDULE</span><h1>{anime.title}</h1>
-              {anime.nativeTitle && anime.nativeTitle !== anime.title && <p className="kairo-anime-detail-native">{anime.nativeTitle}</p>}
-              <div className="kairo-anime-detail-facts">{facts.map(fact => <span key={String(fact)}>{fact}</span>)}{anime.score !== undefined && <span><Star size={13} fill="currentColor"/> {Math.round(anime.score)}%</span>}</div>
-              {anime.genres.length > 0 && <div className="kairo-anime-detail-genres">{anime.genres.map(genre => <span key={genre}>{genre}</span>)}</div>}
-              <p className="kairo-anime-detail-synopsis">{synopsis || 'Synopsis information is not available for this title.'}</p>
-              <div className="kairo-anime-detail-actions">
-                <Link className="kairo-detail-play" to={'/anime/watch/' + encodeURIComponent(anime.id) + '/1'}><Play size={17} fill="currentColor"/> Watch now</Link>
-                <button className="kairo-detail-list" type="button" aria-pressed={saved} onClick={toggleList}>{saved ? <Check size={17}/> : <Plus size={18}/>} {saved ? 'In My List' : 'Add to My List'}</button>
+    <div className="nf nf-bleed nf-detail-page kairo-anime-detail-page">
+      <Link to="/browse?genre=anime" className="nf-back"><ArrowLeft size={17}/> Browse Anime</Link>
+      <div className="nf-modal">
+        <div className="nf-detail">
+          <div className="nf-detail-hero">
+            {(anime.bannerImage || anime.coverImage) && <img src={anime.bannerImage || anime.coverImage} alt="" referrerPolicy="no-referrer"/>}
+            <div className="nf-detail-fade"/>
+            <div className="nf-detail-head">
+              <p className="nf-bb-tag">ANIME · ANIMESCHEDULE</p>
+              <h1>{anime.title}</h1>
+              {anime.nativeTitle && anime.nativeTitle !== anime.title && <p className="nf-detail-tagline">{anime.nativeTitle}</p>}
+              <div className="nf-detail-actions">
+                <Link className="nf-btn play" to={'/anime/watch/' + encodeURIComponent(anime.id) + '/1'}><Play size={18} fill="currentColor"/> Watch now</Link>
+                <button type="button" className="nf-round big" aria-pressed={saved} aria-label={saved ? 'Remove from My List' : 'Add to My List'} onClick={toggleList}>
+                  {saved ? <Check size={20}/> : <Plus size={20}/>}
+                </button>
+                <button type="button" className="nf-round big" aria-pressed={liked} aria-label={liked ? 'Remove Anime like' : 'Like Anime'} onClick={toggleLike}>
+                  <ThumbsUp size={19} fill={liked ? 'currentColor' : 'none'}/>
+                </button>
+                <span className="nf-box">ANIME</span>
               </div>
-              <div className="kairo-anime-detail-meta">{anime.year && <span><CalendarDays size={14}/> {anime.year}</span>}{anime.episodes && <span><ListVideo size={14}/> {anime.episodes} episodes</span>}{episodeProvider && <span>Episode metadata: {episodeProvider}</span>}</div>
             </div>
           </div>
-          <section className="kairo-anime-detail-section">
-            <div className="kairo-anime-detail-section-head"><div><span className="kairo-browse-kicker">EPISODE GUIDE</span><h2>Episodes</h2></div><span>{episodeTotal || anime.episodes || '—'} episodes</span></div>
-            {episodesError && <div className="kairo-anime-detail-state is-error" role="alert">{episodesError}</div>}
-            {episodesLoading && episodes.length === 0 && <div className="kairo-anime-detail-state" role="status">Loading episode guide…</div>}
-            {!episodesLoading && !episodesError && episodes.length === 0 && <div className="kairo-anime-detail-state">No episode metadata is available from the configured providers.</div>}
-            {visibleEpisodes.length > 0 && <div className="kairo-anime-episode-list">{visibleEpisodes.map(episode => <article className="kairo-anime-episode" key={episode.number}>
-              <Link className="kairo-anime-episode-art" to={'/anime/watch/' + encodeURIComponent(anime.id) + '/' + episode.number}>
-                {episode.imageUrl || anime.bannerImage || anime.coverImage ? <img src={episode.imageUrl || anime.bannerImage || anime.coverImage} alt="" loading="lazy"/> : <span/>}
-                <b>EP {episode.number}</b><i><Play size={14} fill="currentColor"/></i>
-              </Link>
-              <div className="kairo-anime-episode-copy">
-                <Link to={'/anime/watch/' + encodeURIComponent(anime.id) + '/' + episode.number}><strong>{episode.title || 'Episode ' + episode.number}</strong></Link>
-                {episode.synopsis && <small>{stripAnimeHtml(episode.synopsis)}</small>}
-                <span>{episode.durationSeconds ? Math.round(episode.durationSeconds / 60) + ' min' : ''}{episode.availableLanguages?.length ? ' · ' + episode.availableLanguages.map(value => value.toUpperCase()).join(' / ') : ''}</span>
-              </div>
-            </article>)}</div>}
-            {episodes.length > 8 && <button className="kairo-anime-detail-more" type="button" onClick={() => setShowAllEpisodes(value => !value)}>{showAllEpisodes ? 'Show fewer episodes' : 'Show all loaded episodes'}</button>}
-            {episodeHasNext && <button className="kairo-anime-detail-more" type="button" disabled={episodesLoading} onClick={() => {setShowAllEpisodes(true);setEpisodePage(value => value + 1);}}>{episodesLoading ? 'Loading…' : 'Load more episodes'}</button>}
+
+          <div className="nf-detail-pad nf-detail-cols">
+            <div className="nf-detail-main">
+              <p className="nf-detail-meta">
+                {anime.score !== undefined && <b>{Math.round(anime.score)}% rated</b>}
+                {anime.year && <span>{anime.year}</span>}
+                {anime.season && <span>{anime.season}</span>}
+                {anime.format && <span>{anime.format}</span>}
+                {anime.status && <span>{anime.status.replaceAll('_',' ').toLowerCase()}</span>}
+                {anime.episodes && <span>{anime.episodes} episodes</span>}
+              </p>
+              <p className="nf-detail-overview">{synopsis || 'Synopsis information is not available for this title.'}</p>
+              {anime.genres.length > 0 && <div className="kairo-anime-detail-genres">{anime.genres.map(genre => <span key={genre}>{genre}</span>)}</div>}
+              {episodeProvider && <p className="nf-detail-note">Episode metadata: {episodeProvider}</p>}
+            </div>
+            <dl className="nf-detail-side">
+              {anime.nativeTitle && anime.nativeTitle !== anime.title && <div><dt>Native title:</dt><dd>{anime.nativeTitle}</dd></div>}
+              {anime.year && <div><dt>Year:</dt><dd>{anime.year}</dd></div>}
+              {anime.episodes && <div><dt>Episodes:</dt><dd>{anime.episodes}</dd></div>}
+              {anime.format && <div><dt>Format:</dt><dd>{anime.format}</dd></div>}
+              {anime.status && <div><dt>Status:</dt><dd>{anime.status.replaceAll('_',' ').toLowerCase()}</dd></div>}
+            </dl>
+          </div>
+
+          <section className="nf-detail-pad kairo-anime-detail-section" aria-labelledby="kairo-anime-episodes">
+            <div className="nf-tv-section-head kairo-anime-detail-section-head">
+              <h2 id="kairo-anime-episodes" className="nf-detail-h2">Episodes</h2>
+              <span>{episodeTotal || anime.episodes || '—'} episodes</span>
+            </div>
+            {episodesError && <div className="nf-detail-note" role="alert">{episodesError}</div>}
+            {episodesLoading && episodes.length === 0 && <div className="nf-message" role="status">Loading episode guide…</div>}
+            {!episodesLoading && !episodesError && episodes.length === 0 && <div className="nf-message">No episode metadata is available from the configured providers.</div>}
+            {visibleEpisodes.length > 0 && <ol className="nf-tv-episode-list kairo-anime-episode-list">
+              {visibleEpisodes.map(episode => <li key={episode.number}>
+                <Link className="nf-tv-episode-row" to={'/anime/watch/' + encodeURIComponent(anime.id) + '/' + episode.number}>
+                  <span className="nf-tv-episode-number">{episode.number}</span>
+                  <span className="nf-tv-episode-art">
+                    {episode.imageUrl || anime.bannerImage || anime.coverImage
+                      ? <img src={episode.imageUrl || anime.bannerImage || anime.coverImage} alt="" loading="lazy"/>
+                      : <span>No image</span>}
+                  </span>
+                  <span className="nf-tv-episode-copy">
+                    <span className="nf-tv-episode-heading"><b>{episode.title || 'Episode ' + episode.number}</b><small>{episode.durationSeconds ? Math.round(episode.durationSeconds / 60) + ' min' : 'Runtime unavailable'}{episode.availableLanguages?.length ? ' · ' + episode.availableLanguages.map(value => value.toUpperCase()).join(' / ') : ''}</small></span>
+                    <span className="nf-tv-episode-overview">{episode.synopsis ? stripAnimeHtml(episode.synopsis) : 'Episode synopsis is not available.'}</span>
+                  </span>
+                </Link>
+              </li>)}
+            </ol>}
+            <div className="kairo-anime-detail-pagination">
+              {episodes.length > 8 && <button className="nf-btn list" type="button" onClick={() => setShowAllEpisodes(value => !value)}>{showAllEpisodes ? 'Show fewer' : 'Show all loaded'}</button>}
+              {episodeHasNext && <button className="nf-btn info" type="button" disabled={episodesLoading} onClick={() => {setShowAllEpisodes(true);setEpisodePage(value => value + 1);}}>{episodesLoading ? 'Loading…' : 'Load more episodes'}</button>}
+            </div>
           </section>
-          {relatedLoading && <div className="kairo-anime-related-loading" role="status">Loading related Anime…</div>}
-          {!relatedLoading && related.length > 0 && <section className="kairo-anime-detail-section">
-            <div className="kairo-anime-detail-section-head"><div><span className="kairo-browse-kicker">MORE TO DISCOVER</span><h2>Related Anime</h2></div><Link to="/browse?genre=anime">Browse all</Link></div>
-            <div className="kairo-home-anime-grid">{related.map(item => <Link className="kairo-home-anime-card" key={item.id} to={'/title/anime/' + encodeURIComponent(item.id)}><span>{item.coverImage ? <img src={item.coverImage} alt="" loading="lazy"/> : <i/>}</span><strong>{item.title}</strong><small>{[item.format,item.year??item.seasonYear].filter(Boolean).join(' · ') || 'Anime'}</small></Link>)}</div>
+
+          {relatedLoading && <div className="nf-detail-pad nf-detail-note" role="status">Loading related Anime…</div>}
+          {!relatedLoading && related.length > 0 && <section className="nf-detail-pad kairo-anime-related" aria-labelledby="kairo-related-anime">
+            <div className="nf-tv-section-head"><h2 id="kairo-related-anime" className="nf-detail-h2">Related Anime</h2><Link to="/browse?genre=anime">Browse all</Link></div>
+            <div className="kairo-home-anime-grid">{related.map(item => <Link className="kairo-home-anime-card" key={item.id} to={'/title/anime/' + encodeURIComponent(item.id)}>
+              <span>{item.coverImage ? <img src={item.coverImage} alt="" loading="lazy"/> : <i/>}</span><strong>{item.title}</strong><small>{[item.format,item.year??item.seasonYear].filter(Boolean).join(' · ') || 'Anime'}</small>
+            </Link>)}</div>
           </section>}
-        </>}
+        </div>
       </div>
-    </article>
+    </div>
   );
 }

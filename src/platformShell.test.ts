@@ -62,15 +62,18 @@ describe('KAIRO unified platform shell', () => {
       'path="/search"',
       'path="/library"',
       'path="/schedule"',
-      'path="/title/movie/:externalId"',
-      'path="/title/tv/:externalId"',
-      'path="/title/anime/:id"',
+      'path="/title/:mediaType/:externalId"',
       'path="/watch/movie/:externalId"',
       'path="/watch/tv/:externalId/season/:seasonNumber/episode/:episodeNumber"',
       'path="/watch/anime/:id/:episode"',
       'path="/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber"',
     ]) expect(app).toContain(route);
-    expect(app).toContain('<AnimeDetailPage />');
+    expect(app).toContain('<TitleDetailsPage />');
+    const titleRouter = readProjectFile('src/pages/TitleDetailsPage.tsx');
+    expect(titleRouter).toContain("mediaType === 'movie'");
+    expect(titleRouter).toContain("mediaType === 'tv'");
+    expect(titleRouter).toContain("mediaType === 'anime'");
+    expect(app).toContain('path="/title/:mediaType/:externalId"');
     expect(app).toContain('<Route path="/history" element={<Navigate to="/library?filter=history" replace />} />');
   });
 
@@ -107,6 +110,7 @@ describe('KAIRO unified platform shell', () => {
   it('shows the previous Anime local My List and history without changing their storage', () => {
     const library = readProjectFile('src/pages/MoviesLibraryPage.tsx');
     const adapter = readProjectFile('src/lib/animeLocalActivity.ts');
+    const libraryComponent = readProjectFile('src/pages/MoviesLibraryPage.tsx');
     expect(library).toContain('readAnimeLocalActivity');
     expect(library).toContain('Anime · My List');
     expect(library).toContain('Anime · Watch History');
@@ -116,6 +120,17 @@ describe('KAIRO unified platform shell', () => {
     expect(adapter).toContain('removeAnimeSaved');
     expect(adapter).toContain('clearAnimeWatchHistory');
     expect(adapter).toContain("'kairo:anime-activity-change'");
+    expect(adapter).toContain('kairo.anime.liked.v1');
+    expect(adapter).toContain('toggleAnimeLiked');
+    expect(library).toContain('Anime · Liked');
+    expect(libraryComponent).toContain("filter === 'history'");
+    expect(libraryComponent).toContain("filter === 'watched'");
+    expect(libraryComponent).toContain("filter === 'continue'");
+    expect(libraryComponent).toContain("filter === 'history'");
+    expect(libraryComponent).toContain("filter === 'watched'");
+    expect(libraryComponent).toContain("loadTvEpisodeProgress(mediaScopeId, controller.signal, limit, continueOnly)");
+    expect(libraryComponent).toContain('TV Watch History');
+    expect(libraryComponent).toContain('Watched TV Episodes');
   });
 
   it('migrates the Anime weekly schedule into the main shell using a local IANA timezone', () => {
@@ -138,6 +153,26 @@ describe('KAIRO unified platform shell', () => {
     expect(search).toContain("onFilterChange('clear','')");
     expect(search).toContain("key={params.toString()}");
     expect(search).toContain('className="kairo-search-filters"');
+    expect(search).toContain("animeParams.set('studio', animeStudio)");
+    expect(search).toContain("animeParams.set('source', animeSource)");
+    expect(search).toContain("animeParams.set('duration', duration)");
+    expect(search).toContain("animeParams.set('episodes', episodeCount)");
+    expect(search).toContain("animeParams.set('sort', sort)");
+    expect(search).toContain('if (page > mediaPages)');
+    expect(search).toContain('if (page > 1 && !animeHasNext)');
+  });
+
+  it('records recent KAIRO searches and exposes recent-search controls', () => {
+    const search = readProjectFile('src/components/SearchBar.tsx');
+    const history = readProjectFile('src/lib/searchHistory.ts');
+    expect(search).toContain('submitKairoSearch');
+    expect(search).toContain('Recent searches');
+    expect(search).toContain('clearRecentSearches');
+    expect(history).toContain('kairo.search-history.v1');
+    expect(history).toContain('KAIRO_SEARCH_HISTORY_EVENT');
+    expect(history).toContain('MAX_RECENT_SEARCHES = 12');
+    const historyTests = readProjectFile('src/lib/searchHistory.test.ts');
+    expect(historyTests).toContain('deduplicates case-insensitively');
   });
 
   it('uses the existing Anime episode metadata service in native Anime details', () => {
@@ -145,6 +180,10 @@ describe('KAIRO unified platform shell', () => {
     expect(detail).toContain('/api/anime/episodes/animeschedule/');
     expect(detail).toContain('toggleAnimeSaved');
     expect(detail).toContain('Related Anime');
+    expect(detail).toContain('className="nf-detail"');
+    expect(detail).toContain('className="nf-detail-hero"');
+    expect(detail).toContain('toggleAnimeLiked');
+    expect(detail).toContain('aria-pressed={liked}');
   });
 
   it('keeps Anime Browse studio/source, seasonal, runtime and episode filters on the supported API contract', () => {
@@ -170,7 +209,18 @@ describe('KAIRO unified platform shell', () => {
     expect(rootWorker).toContain('ANIME_SERVICE?:');
     expect(rootWorker).toContain("app.all('/api/anime',");
     expect(rootWorker).toContain("app.all('/api/anime/*',");
-    expect(rootWorker).toContain("app.all('/anime/*',");
+    expect(rootWorker).toContain("app.all('/anime/search',");
+    expect(rootWorker).toContain("app.all('/anime/browse',");
+    expect(rootWorker).toContain("app.all('/anime/schedule',");
+    expect(rootWorker).toContain("app.all('/anime/history',");
+    expect(rootWorker).toContain("app.all('/anime/:id',");
+    expect(rootWorker).toContain("app.all('/anime/watch/*',");
+    expect(rootWorker).toContain("app.all('/anime/seasonal',");
+    expect(rootWorker).toContain("app.all('/anime/my-list',");
+    expect(rootWorker).toContain("app.all('/anime/community',");
+    expect(rootWorker).not.toContain("app.all('/anime/*', (c) => proxyAnimeRequest");
+    expect(rootWorker).toContain("app.all('/anime/*', (c) => c.redirect('/browse?genre=anime', 308));");
+    expect(rootWorker).not.toContain("app.all('/anime/*', (c) => proxyAnimeRequest");
     expect(rootWrangler).toContain('"binding": "ANIME_SERVICE"');
   });
 

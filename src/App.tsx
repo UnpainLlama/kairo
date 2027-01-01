@@ -9,8 +9,8 @@ import BrowsePage from './pages/BrowsePage';
 import MoviesSearchPage from './pages/MoviesSearchPage';
 import MoviesLibraryPage from './pages/MoviesLibraryPage';
 import MoviesDetailPage from './pages/MoviesDetailPage';
-import AnimeDetailPage from './pages/AnimeDetailPage';
 import AnimeSchedulePage from './pages/AnimeSchedulePage';
+import TitleDetailsPage from './pages/TitleDetailsPage';
 import MoviesTvDetailPage from './pages/MoviesTvDetailPage';
 import MoviesTvSeasonPage from './pages/MoviesTvSeasonPage';
 import MoviesTvEpisodePage from './pages/MoviesTvEpisodePage';
@@ -113,9 +113,7 @@ export default function App() {
           <Route path="/schedule" element={<AnimeSchedulePage />} />
           <Route path="/library" element={<MoviesLibraryPage />} />
 
-          <Route path="/title/movie/:externalId" element={<MoviesDetailPage />} />
-          <Route path="/title/tv/:externalId" element={<MoviesTvDetailPage />} />
-          <Route path="/title/anime/:id" element={<AnimeDetailPage />} />
+          <Route path="/title/:mediaType/:externalId" element={<TitleDetailsPage />} />
           <Route path="/watch/movie/:externalId" element={<MoviesWatchPage />} />
           <Route path="/watch/tv/:externalId/season/:seasonNumber/episode/:episodeNumber" element={<MoviesTvWatchPage />} />
           <Route path="/watch/anime/:id/:episode" element={<LegacyCanonicalAnimeWatchRedirect />} />

@@ -4143,3 +4143,39 @@ img { display: block; }
 .kairo-search-filters button { min-height:35px; padding:0 12px; border:1px solid #4a515d; border-radius:7px; background:transparent; color:#c9ced7; font-size:10px; font-weight:750; }
 .kairo-search-filters button:hover { border-color:#abb1bc; color:#fff; }
 @media(max-width:650px) { .kairo-search-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .kairo-search-filters label,.kairo-search-filters select { min-width:0; width:100%; } .kairo-search-filters button { grid-column:1/-1; } }
+
+
+/* Unified detail pages and Search history states. */
+.kairo-anime-detail-page .nf-modal { width:min(1180px,100%); }
+.kairo-anime-detail-page .nf-detail-hero { min-height:clamp(390px,58vh,640px); }
+.kairo-anime-detail-page .nf-detail-head { max-width:760px; }
+.kairo-anime-detail-page .nf-detail-head .nf-bb-tag { margin-bottom:10px; }
+.kairo-anime-detail-page .nf-detail-head h1 { max-width:15ch; }
+.kairo-anime-detail-page .nf-detail-actions .nf-box { padding:7px 10px; }
+.kairo-anime-detail-page .kairo-anime-detail-genres { display:flex; flex-wrap:wrap; gap:7px; margin-top:18px; }
+.kairo-anime-detail-page .kairo-anime-detail-genres span { padding:5px 9px; border:1px solid rgba(255,255,255,.12); border-radius:999px; background:rgba(255,255,255,.055); color:#d8dce3; font-size:10px; }
+.kairo-anime-detail-page .kairo-anime-detail-section-head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.kairo-anime-detail-page .kairo-anime-detail-section-head > span { color:#a0a6b1; font-size:11px; }
+.kairo-anime-detail-pagination { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.kairo-anime-detail-pagination .nf-btn { min-height:36px; padding:7px 12px; font-size:11px; }
+.kairo-anime-related { padding-bottom:28px; }
+.kairo-anime-related .nf-tv-section-head { margin-bottom:13px; }
+.kairo-anime-related .nf-tv-section-head > a { color:#c7cbd2; font-size:11px; }
+.kairo-anime-episode-list .nf-tv-episode-art img { object-fit:cover; }
+.kairo-anime-episode-list .nf-tv-episode-number { font-variant-numeric:tabular-nums; }
+.kairo-search-recent { min-height:0; padding-top:5vh; }
+.kairo-search-recent > section { width:min(620px,100%); margin:15px auto 0; text-align:left; }
+.kairo-search-recent > section > div { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:9px; }
+.kairo-search-recent h3 { color:#e9ebef; font-size:13px; font-weight:800; }
+.kairo-search-recent > section > div button { color:#a7aeba; font-size:10px; text-decoration:underline; text-underline-offset:3px; }
+.kairo-search-recent ul { display:grid; gap:6px; }
+.kairo-search-recent li a { display:block; padding:9px 11px; border:1px solid rgba(255,255,255,.075); border-radius:7px; background:rgba(255,255,255,.025); color:#c8cdd6; font-size:12px; }
+.kairo-search-recent li a:hover { border-color:rgba(255,255,255,.2); background:rgba(255,255,255,.055); color:#fff; }
+@media(max-width:650px) {
+ .kairo-anime-detail-page .nf-detail-hero { min-height:390px; }
+ .kairo-anime-detail-page .nf-detail-head h1 { font-size:clamp(30px,9vw,48px); }
+ .kairo-anime-detail-page .nf-detail-pad { padding-inline:18px; }
+}
+
+.kairo-search-filters input { min-width:132px; height:35px; padding:0 10px; border:1px solid #383e49; border-radius:7px; background:#171a20; color:#edf0f4; font-size:11px; }
+.kairo-search-filters input:focus-visible { outline:2px solid #e8ebf0; outline-offset:2px; }

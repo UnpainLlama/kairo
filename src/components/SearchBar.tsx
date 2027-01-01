@@ -5,6 +5,7 @@ import { apiGetWithMeta, isAbort } from '../lib/api';
 import { buildYouTubeSearchSuggestions, normalizeRecentYouTubeSearches, YOUTUBE_RECENT_SEARCHES_KEY } from '../lib/youtubeSearchSuggestions';
 import { mediaHref, type MediaPage, type MediaSummary } from '../lib/media';
 import { normalizeAnimeList, type AnimeTitleLite } from '../lib/animeCatalog';
+import { clearRecentSearches, getRecentSearches, KAIRO_SEARCH_HISTORY_EVENT, rememberSearch, type RecentSearch } from '../lib/searchHistory';
 
 type MediaSuggestionState =
   | { q: string; status: 'ok'; items: MediaSummary[]; total: number }
@@ -25,6 +26,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   const [active, setActive] = useState(-1);
   const [mediaResult, setMediaResult] = useState<MediaSuggestionState | null>(null);
   const [animeResult, setAnimeResult] = useState<AnimeSuggestionState | null>(null);
+  const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([]);
   const [recentYouTubeQueries, setRecentYouTubeQueries] = useState<string[]>([]);
   const query = text.trim();
   const maxLength = isYouTube ? 80 : 120;
@@ -40,6 +42,18 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
     setOpen(false);
     setActive(-1);
   }, [isYouTube, location.pathname, location.search, maxLength]);
+
+  useEffect(() => {
+    if (isYouTube) return;
+    const refresh = () => setRecentSearches(getRecentSearches());
+    refresh();
+    window.addEventListener('storage', refresh);
+    window.addEventListener(KAIRO_SEARCH_HISTORY_EVENT, refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener(KAIRO_SEARCH_HISTORY_EVENT, refresh);
+    };
+  }, [isYouTube]);
 
   useEffect(() => {
     if (!isYouTube) return;
@@ -114,7 +128,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
   const mediaItems = mediaResult?.q === query && mediaResult.status === 'ok' ? mediaResult.items : [];
   const animeItems = animeResult?.q === query && animeResult.status === 'ok' ? animeResult.items : [];
   const suggestionCount = mediaItems.length + animeItems.length;
-  const showPanel = open && searching && !onResultsPage;
+  const showPanel = open && !onResultsPage && (searching || recentSearches.length > 0);
   const resultsHref = (term = query) => isYouTube
     ? '/youtube/search?q=' + encodeURIComponent(term.trim().slice(0, maxLength))
     : '/search?q=' + encodeURIComponent(term.trim().slice(0, maxLength));
@@ -124,6 +138,13 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
     setActive(-1);
     inputRef.current?.blur();
     navigate(path);
+  };
+
+  const submitKairoSearch = (term: string) => {
+    const clean = term.trim().replace(/\s+/g, ' ').slice(0, 120);
+    if (clean.length < 2) { inputRef.current?.focus(); return; }
+    setRecentSearches(rememberSearch(clean));
+    go(resultsHref(clean));
   };
 
   const submitYouTubeSearch = (term: string) => {
@@ -142,7 +163,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       setOpen(true);
-      const count = isYouTube ? youtubeSuggestions.length : suggestionCount;
+      const count = isYouTube ? youtubeSuggestions.length : (searching ? suggestionCount : recentSearches.length);
       setActive((index) => count ? (event.key === 'ArrowDown' ? (index + 1) % count : (index <= 0 ? count - 1 : index - 1)) : -1);
     } else if (event.key === 'Escape') {
       setOpen(false);
@@ -152,12 +173,13 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
       event.preventDefault();
       if (isYouTube) submitYouTubeSearch(youtubeSuggestions[active] ?? query);
       else {
-        if (active >= 0 && active < mediaItems.length) go(mediaHref(mediaItems[active]!));
+        if (!searching && active >= 0 && active < recentSearches.length) submitKairoSearch(recentSearches[active]!.query);
+        else if (active >= 0 && active < mediaItems.length) { rememberSearch(query); go(mediaHref(mediaItems[active]!)); }
         else if (active >= mediaItems.length && active < suggestionCount) {
           const anime = animeItems[active - mediaItems.length];
-          if (anime) go('/title/anime/' + encodeURIComponent(anime.id));
-          else if (searching) go(resultsHref());
-        } else if (searching) go(resultsHref());
+          if (anime) { rememberSearch(query); setRecentSearches(getRecentSearches()); go('/title/anime/' + encodeURIComponent(anime.id)); }
+          else if (searching) submitKairoSearch(query);
+        } else if (searching) submitKairoSearch(query);
       }
     }
   };
@@ -191,7 +213,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
         }}><X size={15} aria-hidden="true" /></button>}
         <button type="button" className="kc-top-go" aria-label="Search" onClick={() => {
           if (isYouTube) submitYouTubeSearch(query);
-          else if (searching) go(resultsHref());
+          else if (searching) submitKairoSearch(query);
           else inputRef.current?.focus();
         }}><Search size={16} aria-hidden="true" /></button>
       </div>
@@ -215,7 +237,20 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
       )}
 
       {showPanel && !isYouTube && (
-        <div className="kc-suggest kc-movie-suggest" id={listId} role="listbox" aria-label="Title search suggestions">
+        <div className="kc-suggest kc-movie-suggest" id={listId} role="listbox" aria-label="KAIRO search suggestions">
+          {!searching && recentSearches.length > 0 && <>
+            <div className="kc-yt-suggest-heading">Recent searches</div>
+            {recentSearches.map((entry, index) => <button key={entry.query.toLowerCase()} type="button" role="option"
+              id={`${listId}-${index}`} aria-selected={index === active}
+              className={`kc-yt-suggest-row${index === active ? ' active' : ''}`}
+              onMouseEnter={() => setActive(index)} onClick={() => submitKairoSearch(entry.query)}>
+              <History size={15} aria-hidden="true"/><span>{entry.query}</span>
+            </button>)}
+            <button type="button" className="kc-yt-suggest-exact" onClick={() => {clearRecentSearches();setRecentSearches([]);}}>
+              <X size={14} aria-hidden="true"/><span>Clear recent searches</span>
+            </button>
+          </>}
+          {searching && <>
           {(!mediaResult || mediaResult.q !== query) && <p className="kc-suggest-note" role="status">Searching Movies and TV…</p>}
           {(!animeResult || animeResult.q !== query) && <p className="kc-suggest-note" role="status">Searching Anime…</p>}
           {mediaResult?.q === query && mediaResult.status === 'error' && <p className="kc-suggest-note" role="alert">Movies and TV search is unavailable right now.</p>}
@@ -225,7 +260,7 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
             <Link key={media.mediaType + ':' + media.providerId + ':' + media.externalId} id={`${listId}-${index}`} role="option"
               aria-selected={index === active} className={`kc-suggest-row${index === active ? ' active' : ''}`}
               to={mediaHref(media)} onMouseEnter={() => setActive(index)}
-              onClick={() => { setOpen(false); inputRef.current?.blur(); }}>
+              onClick={() => { rememberSearch(query); setRecentSearches(getRecentSearches()); setOpen(false); inputRef.current?.blur(); }}>
               <span className="kc-suggest-poster">
                 {media.posterUrl ? <img src={media.posterUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span />}
               </span>
@@ -240,16 +275,17 @@ export default function SearchBar({ mode = 'movies' }: { mode?: 'movies' | 'yout
               className={`kc-suggest-row kc-suggest-anime-row${mediaItems.length + index === active ? ' active' : ''}`}
               to={'/title/anime/' + encodeURIComponent(anime.id)}
               onMouseEnter={() => setActive(mediaItems.length + index)}
-              onClick={() => { setOpen(false); inputRef.current?.blur(); }}>
+              onClick={() => { rememberSearch(query); setRecentSearches(getRecentSearches()); setOpen(false); inputRef.current?.blur(); }}>
               <span className="kc-suggest-poster">{anime.coverImage ? <img src={anime.coverImage} alt="" loading="lazy"/> : <span/>}</span>
               <span className="kc-suggest-copy"><b>{anime.title}</b><small>{['Anime', anime.format, anime.year ?? anime.seasonYear].filter(Boolean).join(' · ')}</small></span>
             </Link>
           ))}
           {(mediaItems.length > 0 || animeItems.length > 0) && (
-            <Link className="kc-suggest-all" to={resultsHref()} onClick={() => setOpen(false)}>
+            <Link className="kc-suggest-all" to={resultsHref()} onClick={() => {rememberSearch(query);setOpen(false);}}>
               See all KAIRO results <ArrowRight size={14} aria-hidden="true" />
             </Link>
           )}
+          </>}
         </div>
       )}
     </div>

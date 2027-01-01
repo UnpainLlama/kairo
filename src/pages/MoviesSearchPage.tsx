@@ -7,6 +7,7 @@ import { MediaGrid } from '../components/MediaCard';
 import { GridSkeleton, useSentinel } from '../components/MovieCard';
 import { MyListProvider } from '../lib/useMyList';
 import { normalizeAnimeList, type AnimeTitleLite } from '../lib/animeCatalog';
+import { clearRecentSearches, getRecentSearches, KAIRO_SEARCH_HISTORY_EVENT, rememberSearch } from '../lib/searchHistory';
 import '../styles-netflix.css';
 
 type SearchType = MediaQueryType | 'anime';
@@ -45,12 +46,21 @@ function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { 
   const season = params.get('season') ?? '';
   const format = params.get('format') ?? '';
   const status = params.get('status') ?? '';
+  const animeStudio = params.get('studio') ?? '';
+  const animeSource = params.get('source') ?? '';
+  const duration = params.get('duration') ?? '';
+  const episodeCount = params.get('episodes') ?? '';
+  const sort = params.get('sort') ?? 'POPULARITY_DESC';
 
   useEffect(() => {
     if (!query || type === 'anime') {
       setMediaItems([]);
       setMediaLoading(false);
       setMediaError(null);
+      return;
+    }
+    if (page > mediaPages) {
+      setMediaLoading(false);
       return;
     }
     const controller = new AbortController();
@@ -74,7 +84,7 @@ function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { 
       })
       .finally(() => { if (!controller.signal.aborted) setMediaLoading(false); });
     return () => controller.abort();
-  }, [query, type, page, retry, year, language]);
+  }, [query, type, page, retry, year, language, mediaPages]);
 
   useEffect(() => {
     if (!query || (type !== 'all' && type !== 'anime')) {
@@ -83,15 +93,23 @@ function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { 
       setAnimeError('');
       return;
     }
+    if (page > 1 && !animeHasNext) {
+      setAnimeLoading(false);
+      return;
+    }
     const controller = new AbortController();
     setAnimeLoading(true);
     setAnimeError('');
-    const animeParams = new URLSearchParams({ q: query, page: String(page), sort: 'POPULARITY_DESC' });
+    const animeParams = new URLSearchParams({ q: query, page: String(page), sort });
     if (year) animeParams.set('year', year);
     if (animeGenre) animeParams.set('genre', animeGenre);
     if (season) animeParams.set('season', season);
     if (format) animeParams.set('format', format);
     if (status) animeParams.set('status', status);
+    if (animeStudio) animeParams.set('studio', animeStudio);
+    if (animeSource) animeParams.set('source', animeSource);
+    if (duration) animeParams.set('duration', duration);
+    if (episodeCount) animeParams.set('episodes', episodeCount);
     fetch('/api/anime/animeschedule/catalogue?' + animeParams.toString(), {
       credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store', signal: controller.signal,
     }).then(async response => {
@@ -110,10 +128,11 @@ function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { 
       if (!controller.signal.aborted) setAnimeError(caught instanceof Error ? caught.message : 'Anime search is unavailable.');
     }).finally(() => { if (!controller.signal.aborted) setAnimeLoading(false); });
     return () => controller.abort();
-  }, [query, type, page, retry, year, animeGenre, season, format, status]);
+  }, [query, type, page, retry, year, animeGenre, season, format, status, animeStudio, animeSource, duration, episodeCount, sort, animeHasNext]);
 
-  const canLoadMore = Boolean(query) && !mediaLoading && !animeLoading && !mediaError && !animeError
-    && ((type !== 'anime' && page < mediaPages) || ((type === 'all' || type === 'anime') && animeHasNext));
+  const mediaCanLoadMore = type !== 'anime' && !mediaError && page < mediaPages;
+  const animeCanLoadMore = (type === 'all' || type === 'anime') && !animeError && animeHasNext;
+  const canLoadMore = Boolean(query) && !mediaLoading && !animeLoading && (mediaCanLoadMore || animeCanLoadMore);
   const sentinel = useSentinel(() => setPage(current => current + 1), canLoadMore, mediaItems.length + animeItems.length);
   const hasAny = mediaItems.length > 0 || animeItems.length > 0;
   const empty = query && !mediaLoading && !animeLoading && !mediaError && !animeError && !hasAny;
@@ -167,14 +186,34 @@ function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { 
             <option value="FINISHED">Finished</option><option value="NOT_YET_RELEASED">Upcoming</option>
           </select>
         </label>
+        <label>Studio
+          <input type="search" value={animeStudio} placeholder="Studio name" onChange={event => onFilterChange('studio', event.target.value)}/>
+        </label>
+        <label>Source
+          <input type="search" value={animeSource} placeholder="Manga, novel, game…" onChange={event => onFilterChange('source', event.target.value)}/>
+        </label>
+        <label>Episode length
+          <select value={duration} onChange={event => onFilterChange('duration', event.target.value)}>
+            <option value="">Any length</option><option value="0-24">Under 25 min</option>
+            <option value="25-45">25–45 min</option><option value="46-90">46–90 min</option><option value="91-240">Over 90 min</option>
+          </select>
+        </label>
+        <label>Episode count
+          <select value={episodeCount} onChange={event => onFilterChange('episodes', event.target.value)}>
+            <option value="">Any count</option><option value="1-12">1–12</option><option value="13-24">13–24</option>
+            <option value="25-50">25–50</option><option value="51-100">51–100</option><option value="101-9999">101+</option>
+          </select>
+        </label>
+        <label>Sort
+          <select value={sort} onChange={event => onFilterChange('sort', event.target.value)}>
+            <option value="POPULARITY_DESC">Most popular</option><option value="SCORE_DESC">Highest rated</option>
+            <option value="START_DATE_DESC">Release date</option><option value="TITLE_ROMAJI">Title</option>
+          </select>
+        </label>
       </>}
       <button type="button" onClick={() => onFilterChange('clear','')}>Clear filters</button>
     </div>}
-    {!query && <div className="kairo-search-empty">
-      <span><SearchIcon size={28}/></span><h2>What are you looking for?</h2>
-      <p>Search by title, keyword or franchise using the search field in the header.</p>
-      <Link to="/browse">Explore the catalogue</Link>
-    </div>}
+    {!query && <RecentSearchPanel/>}
     {query && <p className="nf-search-line">Results for <b>{query}</b></p>}
     {mediaLoading && query && <><div className="kairo-search-section-title">Movies &amp; TV</div><GridSkeleton count={8}/></>}
     {mediaError && <div className="nf-message" role="alert"><h2>Movies &amp; TV search unavailable</h2><p>{mediaError.message}</p><button type="button" className="nf-btn play" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
@@ -188,9 +227,35 @@ function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { 
   </div>;
 }
 
+function RecentSearchPanel() {
+  const [recent, setRecent] = useState(() => getRecentSearches());
+  useEffect(() => {
+    const refresh = () => setRecent(getRecentSearches());
+    window.addEventListener('storage', refresh);
+    window.addEventListener(KAIRO_SEARCH_HISTORY_EVENT, refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener(KAIRO_SEARCH_HISTORY_EVENT, refresh);
+    };
+  }, []);
+  return <div className="kairo-search-empty kairo-search-recent">
+    <span><SearchIcon size={28}/></span>
+    <h2>What are you looking for?</h2>
+    <p>Search by title, keyword or franchise using the field in the header.</p>
+    {recent.length > 0 && <section aria-labelledby="kairo-recent-searches-heading">
+      <div><h3 id="kairo-recent-searches-heading">Recent searches</h3>
+        <button type="button" onClick={() => {clearRecentSearches();setRecent([]);}}>Clear history</button>
+      </div>
+      <ul>{recent.map(item => <li key={item.query.toLowerCase()}><Link to={'/search?q='+encodeURIComponent(item.query)}>{item.query}</Link></li>)}</ul>
+    </section>}
+    <Link to="/browse">Explore the catalogue</Link>
+  </div>;
+}
+
 export default function MoviesSearchPage() {
   const [params, setParams] = useSearchParams();
   const query = (params.get('q') ?? '').trim().slice(0, 200);
+  useEffect(() => { if (query.length >= 2) rememberSearch(query); }, [query]);
   const rawType = params.get('type');
   const type: SearchType = rawType === 'movie' || rawType === 'tv' || rawType === 'anime' ? rawType : 'all';
   const onTypeChange = (nextType: SearchType) => {
@@ -202,7 +267,7 @@ export default function MoviesSearchPage() {
   const onFilterChange = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (key === 'clear') {
-      ['year','language','animeGenre','season','format','status','page'].forEach(name => next.delete(name));
+      ['year','language','animeGenre','season','format','status','studio','source','duration','episodes','sort','page'].forEach(name => next.delete(name));
     } else {
       if (value) next.set(key, value); else next.delete(key);
       next.delete('page');
