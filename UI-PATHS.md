@@ -1,8 +1,8 @@
 # KAIRO UI, routes and behaviour specification
 
-**File:** \`UI-PATHS.md\`  
-**Repository:** \`UnpainLlama/kairo\`  
-**Branch audited:** \`main\`  
+**File:** `UI-PATHS.md`  
+**Repository:** `UnpainLlama/kairo`  
+**Branch audited:** `main`  
 **Purpose:** Record the current website structure and behaviour before importing a replacement theme, changing/removing pages, and making the final Anime platform-structure decision.  
 **Status:** Baseline specification — not an implementation plan approval and not a record of completed UI changes.
 
@@ -38,7 +38,7 @@ The Anime placement decision is intentionally **open** in this document. Do not 
 
 KAIRO currently has a main application and a separately built/deployed Anime application.
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     V[Visitor] --> K[KAIRO main application]
     K --> M[Movies and TV frontend]
@@ -60,21 +60,21 @@ flowchart TD
     AW --> Z[ZokoAnime player]
     AW --> AP[AnimeParadise player]
     AW --> OLD[Legacy Miruro compatibility service]
-\`\`\`
+```
 
 ### Repository responsibility map
 
 | Location | Current responsibility |
 |---|---|
-| \`src/\` | Main frontend: Movies, TV, account, profiles and shared shell |
-| \`worker/\` | Main Worker: authentication, profiles, Movies/TV APIs and YouTube APIs |
-| \`apps/anime/src/\` | Anime frontend, its own navigation and Anime pages |
-| \`apps/anime/worker/\` | Anime catalogue, metadata, artwork, episode and playback adapters |
-| \`apps/miruro-api/\` | Vendored legacy Miruro-compatible Worker |
-| \`ANIME_SERVICE\` | Main Worker service binding to the Anime Worker |
+| `src/` | Main frontend: Movies, TV, account, profiles and shared shell |
+| `worker/` | Main Worker: authentication, profiles, Movies/TV APIs and YouTube APIs |
+| `apps/anime/src/` | Anime frontend, its own navigation and Anime pages |
+| `apps/anime/worker/` | Anime catalogue, metadata, artwork, episode and playback adapters |
+| `apps/miruro-api/` | Vendored legacy Miruro-compatible Worker |
+| `ANIME_SERVICE` | Main Worker service binding to the Anime Worker |
 | D1 migrations | Account, profile, library, history and other server data schemas |
 
-The browser opens Anime under \`/anime\`. The main Worker strips that UI prefix before forwarding the request to the Anime Worker. Anime API calls are forwarded under \`/api/anime/*\`. This keeps the public URL on the KAIRO origin even though the Anime UI and Worker are independently deployed.
+The browser opens Anime under `/anime`. The main Worker strips that UI prefix before forwarding the request to the Anime Worker. Anime API calls are forwarded under `/api/anime/*`. This keeps the public URL on the KAIRO origin even though the Anime UI and Worker are independently deployed.
 
 **Important distinction:** a shared hostname and shared account identity do not, by themselves, mean that two frontends are one application. The current code still has separate app shells, route tables, page bundles and deployment/service boundaries.
 
@@ -88,14 +88,14 @@ The main application currently has a left navigation rail:
 
 | Item | Path | Behaviour |
 |---|---|---|
-| KAIRO brand | \`/\` | Main Movies home |
-| Home | \`/\` | Movies/TV discovery home |
-| TV Shows | \`/tv-shows\` | TV discovery |
-| Movies | \`/movies\` | Movie discovery |
-| New & Popular | \`/new-and-popular\` | Mixed Movies/TV discovery |
-| My List | \`/my-list\` | Movies/TV library |
-| Settings | \`/settings\` | Account settings |
-| Account / Login | \`/profile\` or \`/login\` | Account profile or authentication |
+| KAIRO brand | `/` | Main Movies home |
+| Home | `/` | Movies/TV discovery home |
+| TV Shows | `/tv-shows` | TV discovery |
+| Movies | `/movies` | Movie discovery |
+| New & Popular | `/new-and-popular` | Mixed Movies/TV discovery |
+| My List | `/my-list` | Movies/TV library |
+| Settings | `/settings` | Account settings |
+| Account / Login | `/profile` or `/login` | Account profile or authentication |
 
 The top bar includes the Movies search component, the viewing-profile selector (for a signed-in user with an active profile), and the section switcher.
 
@@ -104,7 +104,7 @@ The top bar includes the Movies search component, the viewing-profile selector (
 The current switcher exposes two sections:
 
 - Movies — main app.
-- Anime — opens \`/anime\`.
+- Anime — opens `/anime`.
 
 Its current copy is “One Kairo. Two worlds.” The Anime shell has its own switcher that returns to Movies.
 
@@ -136,39 +136,39 @@ The tables below describe the routes found in the checked-in application routing
 
 | Current path | Current destination | Status / notes |
 |---|---|---|
-| \`/\` | Movies home | Active |
-| \`/movies\` | Movie browse page | Active |
-| \`/tv-shows\` | TV browse page | Active |
-| \`/new-and-popular\` | Mixed browse page | Active |
-| \`/movies/browse/:category\` | Movies/TV category browse | Active |
-| \`/movies/search\` | Movies/TV search results | Active |
-| \`/movies/:externalId\` | Movie details | Active full-page route |
-| \`/movies/:externalId/watch\` | Movie player | Active |
-| \`/movies/tv/:externalId\` | TV show details | Active full-page route |
-| \`/movies/tv/:externalId/season/:seasonNumber\` | Season/episode list | Active |
-| \`/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber\` | Episode details | Active |
-| \`/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber/watch\` | TV player | Active |
-| \`/my-list\` | Movies/TV library | Active |
-| \`/movies/library\` | Redirect to \`/my-list\` | Compatibility route |
-| \`/login\` | Sign-in | Active |
-| \`/register\` | Registration | Active |
-| \`/verify-email\` | Registration-mode auth page | Not a distinct verification experience in the current route table |
-| \`/profile\` | KAIRO account profile | Active |
-| \`/profiles\` | Viewing profile manager | Active |
-| \`/settings\` | Account settings | Active |
-| \`/about\` | About / provider credits | Active |
-| \`/library\` | Account placeholder | Not an implemented personal library surface |
-| \`/favorites\` | Account placeholder | Not an implemented favorites surface |
-| \`/watch\` | Redirect to \`/anime\` | Legacy Anime alias |
-| \`/search\` | Redirect to \`/anime/search\` | Legacy Anime alias |
-| \`/browse\` | Redirect to \`/anime/browse\` | Legacy Anime alias |
-| \`/browse/:category\` | Redirect to \`/anime/browse/:category\` | Legacy Anime alias |
-| \`/watch/:slug/:episodeNumber\` | Redirect to \`/anime/watch/:slug/:episodeNumber\` | Legacy Anime alias |
-| \`/history\` | Redirect to \`/anime/history\` | Legacy Anime alias |
-| \`/browse/movies\` | Redirect to \`/\` | Legacy browse alias |
-| \`/browse/anime\` | Redirect to \`/anime\` | Legacy browse alias |
-| \`/youtube\` and \`/youtube/*\` | Redirect to \`/\` | YouTube is not reachable from the current main route table |
-| \`*\` | Not-found page | Fallback |
+| `/` | Movies home | Active |
+| `/movies` | Movie browse page | Active |
+| `/tv-shows` | TV browse page | Active |
+| `/new-and-popular` | Mixed browse page | Active |
+| `/movies/browse/:category` | Movies/TV category browse | Active |
+| `/movies/search` | Movies/TV search results | Active |
+| `/movies/:externalId` | Movie details | Active full-page route |
+| `/movies/:externalId/watch` | Movie player | Active |
+| `/movies/tv/:externalId` | TV show details | Active full-page route |
+| `/movies/tv/:externalId/season/:seasonNumber` | Season/episode list | Active |
+| `/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber` | Episode details | Active |
+| `/movies/tv/:externalId/season/:seasonNumber/episode/:episodeNumber/watch` | TV player | Active |
+| `/my-list` | Movies/TV library | Active |
+| `/movies/library` | Redirect to `/my-list` | Compatibility route |
+| `/login` | Sign-in | Active |
+| `/register` | Registration | Active |
+| `/verify-email` | Registration-mode auth page | Not a distinct verification experience in the current route table |
+| `/profile` | KAIRO account profile | Active |
+| `/profiles` | Viewing profile manager | Active |
+| `/settings` | Account settings | Active |
+| `/about` | About / provider credits | Active |
+| `/library` | Account placeholder | Not an implemented personal library surface |
+| `/favorites` | Account placeholder | Not an implemented favorites surface |
+| `/watch` | Redirect to `/anime` | Legacy Anime alias |
+| `/search` | Redirect to `/anime/search` | Legacy Anime alias |
+| `/browse` | Redirect to `/anime/browse` | Legacy Anime alias |
+| `/browse/:category` | Redirect to `/anime/browse/:category` | Legacy Anime alias |
+| `/watch/:slug/:episodeNumber` | Redirect to `/anime/watch/:slug/:episodeNumber` | Legacy Anime alias |
+| `/history` | Redirect to `/anime/history` | Legacy Anime alias |
+| `/browse/movies` | Redirect to `/` | Legacy browse alias |
+| `/browse/anime` | Redirect to `/anime` | Legacy browse alias |
+| `/youtube` and `/youtube/*` | Redirect to `/` | YouTube is not reachable from the current main route table |
+| `*` | Not-found page | Fallback |
 
 The route order and matching patterns matter: broad dynamic routes must not capture more specific TV episode or watch routes.
 
@@ -178,16 +178,16 @@ The main browse page supports these category identifiers:
 
 | Category | Display purpose |
 |---|---|
-| \`trending\` | Trending Now |
-| \`popular\` | Popular |
-| \`top-rated\` | Top Rated |
-| \`upcoming\` | Coming Soon |
-| \`now-playing\` | New Releases |
-| \`airing-today\` | Airing Today |
-| \`on-the-air\` | Currently Airing |
-| \`new-and-popular\` | New & Popular |
+| `trending` | Trending Now |
+| `popular` | Popular |
+| `top-rated` | Top Rated |
+| `upcoming` | Coming Soon |
+| `now-playing` | New Releases |
+| `airing-today` | Airing Today |
+| `on-the-air` | Currently Airing |
+| `new-and-popular` | New & Popular |
 
-The browse route also accepts media-type query state (\`type=movie\`, \`type=tv\`, or all) and genre identifiers. Typed genre paths include \`genre-movie-:id\` and \`genre-tv-:id\`; an older movie-only \`genre-:id\` form is also recognized.
+The browse route also accepts media-type query state (`type=movie`, `type=tv`, or all) and genre identifiers. Typed genre paths include `genre-movie-:id` and `genre-tv-:id`; an older movie-only `genre-:id` form is also recognized.
 
 ### 3.3 Query-backed detail overlays
 
@@ -195,46 +195,46 @@ These are meaningful URL states, not merely local modal state:
 
 | Query parameter | Behaviour |
 |---|---|
-| \`?mid=:externalId\` | Opens a Movie detail modal over the current Movies page |
-| \`?tvid=:externalId\` | Opens a TV detail modal over the current Movies page |
+| `?mid=:externalId` | Opens a Movie detail modal over the current Movies page |
+| `?tvid=:externalId` | Opens a TV detail modal over the current Movies page |
 
 The Movie and TV modal implementations preserve the URL and browser-history behaviour so a title can be opened from a grid without losing the underlying page. The theme replacement must decide whether it keeps overlays, uses full-page routes, or supports both. Do not remove query-backed state until its direct-link, refresh, back-button and close behaviour has a replacement.
 
-### 3.4 Anime routes under the public \`/anime\` prefix
+### 3.4 Anime routes under the public `/anime` prefix
 
 The Anime Worker serves its app at the prefix-stripped root, so these browser-facing routes are:
 
 | Browser path | Current Anime page |
 |---|---|
-| \`/anime\` | Anime home |
-| \`/anime/:id\` | Anime details |
-| \`/anime/search\` | Anime search |
-| \`/anime/browse\` | General browse |
-| \`/anime/browse/:category\` | Trending, popular, top, upcoming, recent browse |
-| \`/anime/browse/seasonal\` | Seasonal page |
-| \`/anime/schedule\` | Weekly schedule |
-| \`/anime/watch/:id/:episode\` | Anime watch page |
-| \`/anime/history\` | Anime watch history |
-| \`/anime/my-list\` | Anime saved list |
-| \`/anime/community\` | Community utility/placeholder |
-| \`/anime/profile\` | Profile utility/placeholder |
+| `/anime` | Anime home |
+| `/anime/:id` | Anime details |
+| `/anime/search` | Anime search |
+| `/anime/browse` | General browse |
+| `/anime/browse/:category` | Trending, popular, top, upcoming, recent browse |
+| `/anime/browse/seasonal` | Seasonal page |
+| `/anime/schedule` | Weekly schedule |
+| `/anime/watch/:id/:episode` | Anime watch page |
+| `/anime/history` | Anime watch history |
+| `/anime/my-list` | Anime saved list |
+| `/anime/community` | Community utility/placeholder |
+| `/anime/profile` | Profile utility/placeholder |
 
 The Anime app's catch-all route displays its own not-found page.
 
-**Route collision note:** \`/anime/browse/seasonal\` is declared explicitly before the general \`/browse/:category\` match. Preserve this specificity if routes are reorganized.
+**Route collision note:** `/anime/browse/seasonal` is declared explicitly before the general `/browse/:category` match. Preserve this specificity if routes are reorganized.
 
 ### 3.5 Anime redirects and legacy compatibility
 
-The main app redirects old top-level Anime routes into the \`/anime\` namespace:
+The main app redirects old top-level Anime routes into the `/anime` namespace:
 
 | Old path | Destination |
 |---|---|
-| \`/search\` | \`/anime/search\` |
-| \`/browse\` | \`/anime/browse\` |
-| \`/browse/:category\` | \`/anime/browse/:category\` |
-| \`/watch/:slug/:episodeNumber\` | \`/anime/watch/:slug/:episodeNumber\` |
-| \`/history\` | \`/anime/history\` |
-| \`/watch\` | \`/anime\` |
+| `/search` | `/anime/search` |
+| `/browse` | `/anime/browse` |
+| `/browse/:category` | `/anime/browse/:category` |
+| `/watch/:slug/:episodeNumber` | `/anime/watch/:slug/:episodeNumber` |
+| `/history` | `/anime/history` |
+| `/watch` | `/anime` |
 
 Keep these aliases or replace them with tested redirects if the public Anime route structure changes. Do not allow the same old path to become a different product page without a deliberate redirect decision.
 
@@ -286,7 +286,7 @@ TV cards can provide:
 - Progress and watched indicators.
 - TV-specific detail modal behaviour.
 
-TV card clicks can open the query-backed \`tvid\` overlay instead of immediately navigating away.
+TV card clicks can open the query-backed `tvid` overlay instead of immediately navigating away.
 
 ### 4.4 Search behaviour
 
@@ -322,13 +322,13 @@ Current detail surface:
 - Like/unlike.
 - Mark watched/unwatched.
 
-Details can be presented in a query-backed modal or standalone \`/movies/:externalId\` page. The detail component is shared between those contexts.
+Details can be presented in a query-backed modal or standalone `/movies/:externalId` page. The detail component is shared between those contexts.
 
 ### 4.6 TV details, seasons and episodes
 
 Current TV flow:
 
-\`\`\`text
+```text
 TV browse
   -> TV show details
       -> Browse episodes
@@ -338,7 +338,7 @@ TV browse
                       -> Play
                           -> TV player
                               -> Next episode event (when supplied by player)
-\`\`\`
+```
 
 TV show details include show metadata, artwork, trailer, seasons and My List/Like/Watched actions.
 
@@ -352,13 +352,13 @@ The shared player handles:
 
 | Player event | KAIRO behaviour |
 |---|---|
-| \`cinesrc:ready\` | Mark player as ready |
-| \`cinesrc:error\` | Show playback error and retry option |
-| \`cinesrc:close\` | Return from player |
-| \`cinesrc:timeupdate\` | Save playback progress |
-| \`cinesrc:pause\` | Save progress |
-| \`cinesrc:ended\` | Mark progress complete |
-| \`cinesrc:nextepisode\` | Update TV season/episode route |
+| `cinesrc:ready` | Mark player as ready |
+| `cinesrc:error` | Show playback error and retry option |
+| `cinesrc:close` | Return from player |
+| `cinesrc:timeupdate` | Save playback progress |
+| `cinesrc:pause` | Save progress |
+| `cinesrc:ended` | Mark progress complete |
+| `cinesrc:nextepisode` | Update TV season/episode route |
 
 Messages are accepted only from the configured CineSrc origin and the active iframe window. For an internal TV next-episode transition, KAIRO updates the URL while preserving the iframe where appropriate.
 
@@ -465,7 +465,7 @@ Schedule controls:
 - Stream platform names when supplied.
 - Title details navigation.
 
-The current timezone is hard-coded to \`Africa/Johannesburg\`. It is not a per-user setting at present.
+The current timezone is hard-coded to `Africa/Johannesburg`. It is not a per-user setting at present.
 
 ### 5.6 Anime playback
 
@@ -479,7 +479,7 @@ Current player selection in the checked-in frontend is:
 
 ZokoAnime supports Sub, HSub and Dub through an external iframe. The iframe is created after the user requests playback. KAIRO listens for readiness, progress, completion and error messages and validates the origin and iframe source.
 
-AnimeParadise uses a different flow: title/episode matching, stream resolution, validated upstream URL, HLS playlist handling and an HLS player using native browser HLS support or \`hls.js\`. The current UI presents AnimeParadise as Sub-only.
+AnimeParadise uses a different flow: title/episode matching, stream resolution, validated upstream URL, HLS playlist handling and an HLS player using native browser HLS support or `hls.js`. The current UI presents AnimeParadise as Sub-only.
 
 The watch page also displays:
 
@@ -493,7 +493,7 @@ The watch page also displays:
 - Recommendations.
 - Comments preview (not connected to a community backend).
 
-Changing source/audio resets the player request state. The Anime watch page does not currently implement the same CineSrc-style application-level \`nextepisode\` event flow.
+Changing source/audio resets the player request state. The Anime watch page does not currently implement the same CineSrc-style application-level `nextepisode` event flow.
 
 **Provider decision still open:** the historical implementation request discussed MegaVid as default and AnimeParadise as additional. The current code inspected here instead selects ZokoAnime when a MAL ID is available. No MegaVid implementation was found in the checked-in code search. This discrepancy must be resolved explicitly before the player UI/provider adapter is redesigned. Do not silently label ZokoAnime as MegaVid or assume the provider change has already happened.
 
@@ -526,9 +526,9 @@ Changing source/audio resets the player request state. The Anime watch page does
 
 There are conflicting documents in the repository about Anime synchronization:
 
-- \`docs/UNIFIED_MEDIA_SYNC.md\` describes account-owned Anime history/progress, account-scoped caches and remote restore.
-- \`docs/SYNC_AUDIT_2026-11.md\` describes an implementation update for signed-in Anime history sync, tombstones and shared account identity.
-- However, the current Anime frontend files inspected for this specification still show \`watchHistory.ts\` writing Anime My List and History to localStorage; \`WatchGuidePage.tsx\` calls those local functions and did not show a remote history request in the inspected implementation. The Anime \`ProfilePage\` copy also says synced profiles are not connected.
+- `docs/UNIFIED_MEDIA_SYNC.md` describes account-owned Anime history/progress, account-scoped caches and remote restore.
+- `docs/SYNC_AUDIT_2026-11.md` describes an implementation update for signed-in Anime history sync, tombstones and shared account identity.
+- However, the current Anime frontend files inspected for this specification still show `watchHistory.ts` writing Anime My List and History to localStorage; `WatchGuidePage.tsx` calls those local functions and did not show a remote history request in the inspected implementation. The Anime `ProfilePage` copy also says synced profiles are not connected.
 - The current root Worker route inventory inspected here did not expose the separate Anime history-sync routes described in the older audit/API-contract discussion.
 
 **Treat cross-device Anime history sync as unverified until code, deployed Worker routes and a two-device staging test agree.** Do not make destructive storage changes based solely on one of these documents. This is a deliberate audit item for the page-replacement stage.
@@ -541,17 +541,17 @@ There are conflicting documents in the repository about Anime synchronization:
 
 | Route / API | Behaviour |
 |---|---|
-| \`/login\` | Email/password sign-in and Google sign-in entry |
-| \`/register\` | Email/password registration and Google sign-in entry |
-| \`/verify-email\` | Currently renders the registration-mode auth page |
-| \`/profile\` | Account profile / sign-out |
-| \`/settings\` | Account settings and Google account-linking entry |
-| \`POST /api/v1/auth/register\` | Create account |
-| \`POST /api/v1/auth/login\` | Create signed-in session |
-| \`GET /api/v1/auth/google\` | Begin Google OAuth |
-| \`GET /api/v1/auth/google/callback\` | OAuth callback |
-| \`POST /api/v1/auth/logout\` | Revoke session |
-| \`GET /api/v1/me\` | Resolve current account |
+| `/login` | Email/password sign-in and Google sign-in entry |
+| `/register` | Email/password registration and Google sign-in entry |
+| `/verify-email` | Currently renders the registration-mode auth page |
+| `/profile` | Account profile / sign-out |
+| `/settings` | Account settings and Google account-linking entry |
+| `POST /api/v1/auth/register` | Create account |
+| `POST /api/v1/auth/login` | Create signed-in session |
+| `GET /api/v1/auth/google` | Begin Google OAuth |
+| `GET /api/v1/auth/google/callback` | OAuth callback |
+| `POST /api/v1/auth/logout` | Revoke session |
+| `GET /api/v1/me` | Resolve current account |
 
 The account shell distinguishes loading, guest, signed-in and unavailable states. A failed account lookup must not be treated as proof that a user is a guest.
 
@@ -588,7 +588,7 @@ The repository contains YouTube code, including:
 - Recommendation settings and topic controls.
 - YouTube OAuth connection and backend routes.
 
-However, the current main \`App.tsx\` redirects \`/youtube\` and \`/youtube/*\` to \`/\`. The Worker also has a \`YOUTUBE_ENABLED\` route guard; the actual flag value must be checked in the target environment rather than inferred from source alone.
+However, the current main `App.tsx` redirects `/youtube` and `/youtube/*` to `/`. The Worker also has a `YOUTUBE_ENABLED` route guard; the actual flag value must be checked in the target environment rather than inferred from source alone.
 
 Therefore, YouTube is **implemented in parts but not a live navigable section in the current main route table**. Do not delete its page modules, migrations or provider logic merely because the routes redirect. First decide whether the replacement theme/product includes YouTube and inspect its current feature flag/deployment state.
 
@@ -602,45 +602,45 @@ These boundaries are important when changing page components. A new theme should
 
 | API family | Current purpose |
 |---|---|
-| \`/api/health\`, \`/api/ready\` | Main Worker health and readiness |
-| \`/api/v1/auth/*\` | Account authentication |
-| \`/api/v1/me\` | Current account/session |
-| \`/api/v1/me/profiles/*\` | Viewing profile CRUD and selection |
-| \`/api/v1/media/discover\` | Shared Movies/TV discovery |
-| \`/api/v1/media/search\` | Movies/TV search |
-| \`/api/v1/media/genres\` | Media genres |
-| \`/api/v1/media/tv/:id/season/:season\` | TV season metadata |
-| \`/api/v1/media/tv/:id/season/:season/episode/:episode\` | TV episode metadata |
-| \`/api/v1/media/:mediaType/:id\` | Shared media details |
-| \`/api/v1/movies/discover\`, \`search\`, \`genres\` | Movie catalogue endpoints |
-| \`/api/v1/movies/:externalId\` | Movie details |
-| \`/api/v1/me/media/library\` | Unified Movies/TV account library |
-| \`/api/v1/me/movies/progress\` | Movie progress |
-| \`/api/v1/me/tv/episodes/progress\` | TV episode progress |
-| \`/api/v1/youtube/*\` | YouTube endpoints, subject to feature guard |
+| `/api/health`, `/api/ready` | Main Worker health and readiness |
+| `/api/v1/auth/*` | Account authentication |
+| `/api/v1/me` | Current account/session |
+| `/api/v1/me/profiles/*` | Viewing profile CRUD and selection |
+| `/api/v1/media/discover` | Shared Movies/TV discovery |
+| `/api/v1/media/search` | Movies/TV search |
+| `/api/v1/media/genres` | Media genres |
+| `/api/v1/media/tv/:id/season/:season` | TV season metadata |
+| `/api/v1/media/tv/:id/season/:season/episode/:episode` | TV episode metadata |
+| `/api/v1/media/:mediaType/:id` | Shared media details |
+| `/api/v1/movies/discover`, `search`, `genres` | Movie catalogue endpoints |
+| `/api/v1/movies/:externalId` | Movie details |
+| `/api/v1/me/media/library` | Unified Movies/TV account library |
+| `/api/v1/me/movies/progress` | Movie progress |
+| `/api/v1/me/tv/episodes/progress` | TV episode progress |
+| `/api/v1/youtube/*` | YouTube endpoints, subject to feature guard |
 
 Exact methods and validation live in the Worker route modules and should be checked before changing request payloads.
 
 ### 8.2 Anime Worker API families
 
-The public same-origin prefix is \`/api/anime\`. The Anime Worker owns these provider-specific operations:
+The public same-origin prefix is `/api/anime`. The Anime Worker owns these provider-specific operations:
 
 | Endpoint family | Purpose |
 |---|---|
-| \`/api/anime/animeschedule/catalogue\` | Anime catalogue and browse/search filters |
-| \`/api/anime/animeschedule/search\` | Catalogue search alias |
-| \`/api/anime/animeschedule/detail/:slug\` | Canonical title details |
-| \`/api/anime/animeschedule/hero/:slug\` | TMDB hero artwork lookup |
-| \`/api/anime/animeschedule/latest-episodes\` | Latest Sub/Dub feed |
-| \`/api/anime/animeschedule/timetables/:type\` | All/Sub/Dub timetable |
-| \`/api/anime/animeschedule/categories/*\` | Genre/source/studio/media-type categories |
-| \`/api/anime/episodes/animeschedule/:slug\` | Episode metadata for canonical AnimeSchedule IDs |
-| \`/api/anime/episodes/:numericId\` | Legacy numeric episode route |
-| \`/api/anime/stream?provider=animeparadise\` | AnimeParadise stream resolution |
-| \`/api/anime/stream-proxy\` | Validated AnimeParadise HLS proxy |
-| \`/api/anime/miruro/*\` | Legacy Miruro compatibility/diagnostics |
+| `/api/anime/animeschedule/catalogue` | Anime catalogue and browse/search filters |
+| `/api/anime/animeschedule/search` | Catalogue search alias |
+| `/api/anime/animeschedule/detail/:slug` | Canonical title details |
+| `/api/anime/animeschedule/hero/:slug` | TMDB hero artwork lookup |
+| `/api/anime/animeschedule/latest-episodes` | Latest Sub/Dub feed |
+| `/api/anime/animeschedule/timetables/:type` | All/Sub/Dub timetable |
+| `/api/anime/animeschedule/categories/*` | Genre/source/studio/media-type categories |
+| `/api/anime/episodes/animeschedule/:slug` | Episode metadata for canonical AnimeSchedule IDs |
+| `/api/anime/episodes/:numericId` | Legacy numeric episode route |
+| `/api/anime/stream?provider=animeparadise` | AnimeParadise stream resolution |
+| `/api/anime/stream-proxy` | Validated AnimeParadise HLS proxy |
+| `/api/anime/miruro/*` | Legacy Miruro compatibility/diagnostics |
 
-The Anime worker health route is \`/api/health\` on its worker origin and reports provider/configuration metadata.
+The Anime worker health route is `/api/health` on its worker origin and reports provider/configuration metadata.
 
 ### 8.3 Provider responsibilities
 
@@ -678,8 +678,8 @@ The Anime provider IDs have different namespaces. Preserve the distinction betwe
 
 Anime local-storage keys in the checked-in Anime storage module:
 
-- \`kairo.anime.watch-history.v1\`
-- \`kairo.anime.my-list.v1\`
+- `kairo.anime.watch-history.v1`
+- `kairo.anime.my-list.v1`
 
 These are migration-sensitive. Do not change their keys or delete them during the theme import. If a replacement data layer is approved, write an explicit migration/import plan and test it with existing browser data.
 
@@ -847,7 +847,7 @@ Potential benefits:
 - Shared design tokens and reusable page components.
 
 Costs/risks:
-- Route migration from \`/anime\` and compatibility aliases.
+- Route migration from `/anime` and compatibility aliases.
 - Frontend bundle/dependency coupling.
 - Anime route, API and deployment boundary changes if consolidation goes beyond the UI.
 - Need to reconcile Anime-specific metadata and provider IDs with the shared app's data contracts.
@@ -857,7 +857,7 @@ Costs/risks:
 Potential benefits:
 - Keeps the Anime catalogue/playback adapter and deployment independently changeable.
 - Limits blast radius when Anime providers or player integrations change.
-- Existing \`ANIME_SERVICE\` boundary and \`/anime\` public paths remain useful.
+- Existing `ANIME_SERVICE` boundary and `/anime` public paths remain useful.
 - The two apps can share a design language without forcing one runtime.
 
 Costs/risks:
@@ -925,45 +925,45 @@ Record the selected option, rejected option, reasoning, route migration, deploym
 
 | Subject | Source |
 |---|---|
-| Main route table and shell | \`src/App.tsx\` |
-| Main entry/provider setup | \`src/main.tsx\` |
-| Main architecture | \`docs/ARCHITECTURE.md\` |
-| API contract | \`docs/API_CONTRACT.md\` |
-| Main Worker | \`worker/index.ts\` |
-| Auth routes | \`worker/auth/routes.ts\` |
-| Viewing profiles | \`worker/auth/profiles.ts\` |
-| Main account provider | \`src/lib/AccountProvider.tsx\` |
-| Viewing profile selector | \`src/components/ViewingProfileControl.tsx\` |
-| Profile manager | \`src/pages/ViewingProfilesPage.tsx\` |
-| Movies home | \`src/pages/MoviesHomePage.tsx\` |
-| Movies browse | \`src/pages/MoviesBrowsePage.tsx\` |
-| Movies search | \`src/pages/MoviesSearchPage.tsx\` |
-| Movies/TV library | \`src/pages/MoviesLibraryPage.tsx\` |
-| Movie details | \`src/components/TitleDetail.tsx\` |
-| TV details | \`src/components/TvTitleDetail.tsx\` |
-| Shared Movies/TV list state | \`src/lib/useMyList.tsx\` |
-| CineSrc player | \`src/components/CineSrcEmbedPlayer.tsx\` |
-| Movie watch page | \`src/pages/MoviesWatchPage.tsx\` |
-| TV watch page | \`src/pages/MoviesTvWatchPage.tsx\` |
-| Anime route table/shell | \`apps/anime/src/App.tsx\` |
-| Anime homepage | \`apps/anime/src/pages/HomePage.tsx\` |
-| Anime search | \`apps/anime/src/pages/SearchPage.tsx\` |
-| Anime browse | \`apps/anime/src/pages/BrowsePage.tsx\` |
-| Anime seasonal | \`apps/anime/src/pages/SeasonalPage.tsx\` |
-| Anime details | \`apps/anime/src/pages/DetailPage.tsx\` |
-| Anime schedule | \`apps/anime/src/pages/SchedulePage.tsx\` |
-| Anime watch | \`apps/anime/src/pages/WatchGuidePage.tsx\` |
-| Anime history | \`apps/anime/src/pages/HistoryPage.tsx\` |
-| Anime list/history storage | \`apps/anime/src/lib/watchHistory.ts\` |
-| Anime player providers | \`apps/anime/src/lib/playbackProviders.ts\` |
-| Anime Worker entry | \`apps/anime/worker/index.ts\` |
-| AnimeSchedule adapter | \`apps/anime/worker/animeschedule.ts\` |
-| AnimeParadise adapter | \`apps/anime/worker/animeparadise.ts\` |
-| Miruro compatibility adapter | \`apps/anime/worker/miruro.ts\` |
-| Unified media sync notes | \`docs/UNIFIED_MEDIA_SYNC.md\` |
-| Sync implementation audit | \`docs/SYNC_AUDIT_2026-11.md\` |
-| Profile boundary notes | \`docs/PHASE_8_PROFILES.md\` |
-| Deployment | \`docs/DEPLOYMENT.md\` |
+| Main route table and shell | `src/App.tsx` |
+| Main entry/provider setup | `src/main.tsx` |
+| Main architecture | `docs/ARCHITECTURE.md` |
+| API contract | `docs/API_CONTRACT.md` |
+| Main Worker | `worker/index.ts` |
+| Auth routes | `worker/auth/routes.ts` |
+| Viewing profiles | `worker/auth/profiles.ts` |
+| Main account provider | `src/lib/AccountProvider.tsx` |
+| Viewing profile selector | `src/components/ViewingProfileControl.tsx` |
+| Profile manager | `src/pages/ViewingProfilesPage.tsx` |
+| Movies home | `src/pages/MoviesHomePage.tsx` |
+| Movies browse | `src/pages/MoviesBrowsePage.tsx` |
+| Movies search | `src/pages/MoviesSearchPage.tsx` |
+| Movies/TV library | `src/pages/MoviesLibraryPage.tsx` |
+| Movie details | `src/components/TitleDetail.tsx` |
+| TV details | `src/components/TvTitleDetail.tsx` |
+| Shared Movies/TV list state | `src/lib/useMyList.tsx` |
+| CineSrc player | `src/components/CineSrcEmbedPlayer.tsx` |
+| Movie watch page | `src/pages/MoviesWatchPage.tsx` |
+| TV watch page | `src/pages/MoviesTvWatchPage.tsx` |
+| Anime route table/shell | `apps/anime/src/App.tsx` |
+| Anime homepage | `apps/anime/src/pages/HomePage.tsx` |
+| Anime search | `apps/anime/src/pages/SearchPage.tsx` |
+| Anime browse | `apps/anime/src/pages/BrowsePage.tsx` |
+| Anime seasonal | `apps/anime/src/pages/SeasonalPage.tsx` |
+| Anime details | `apps/anime/src/pages/DetailPage.tsx` |
+| Anime schedule | `apps/anime/src/pages/SchedulePage.tsx` |
+| Anime watch | `apps/anime/src/pages/WatchGuidePage.tsx` |
+| Anime history | `apps/anime/src/pages/HistoryPage.tsx` |
+| Anime list/history storage | `apps/anime/src/lib/watchHistory.ts` |
+| Anime player providers | `apps/anime/src/lib/playbackProviders.ts` |
+| Anime Worker entry | `apps/anime/worker/index.ts` |
+| AnimeSchedule adapter | `apps/anime/worker/animeschedule.ts` |
+| AnimeParadise adapter | `apps/anime/worker/animeparadise.ts` |
+| Miruro compatibility adapter | `apps/anime/worker/miruro.ts` |
+| Unified media sync notes | `docs/UNIFIED_MEDIA_SYNC.md` |
+| Sync implementation audit | `docs/SYNC_AUDIT_2026-11.md` |
+| Profile boundary notes | `docs/PHASE_8_PROFILES.md` |
+| Deployment | `docs/DEPLOYMENT.md` |
 
 ---
 
