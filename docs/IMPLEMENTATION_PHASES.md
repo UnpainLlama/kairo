@@ -115,7 +115,7 @@ A Git commit records source changes only. It does not by itself prove that typec
 - [x] Browse combines Movies, TV and Anime. Anime filters include genre, studio, source, year, season, format, status, runtime, episode count and sort; seasonal deep links remain valid. Movies/TV have original-language filtering.
 - [x] Search combines TMDB Movies/TV and AnimeSchedule Anime, global suggestions, URL-backed filters, local recent-search history, clear-history controls and provider-independent pagination.
 - [x] One canonical type-aware details route `/title/:mediaType/:externalId` dispatches Movie, TV and Anime into their media-specific metadata sections under a consistent details presentation.
-- [x] Anime details include AnimeSchedule metadata, the existing episode metadata adapter, episode pagination, related titles and local My List actions.
+- [x] Anime details include AnimeSchedule metadata, the existing episode metadata adapter, episode pagination, related titles, and device-local My List and Like actions.
 - [x] Library combines Movies, TV and Anime views for Continue Watching, My List, Watched, Liked and History. TV episode progress contributes to Continue Watching, Watch History and Watched; Anime history contributes to Continue Watching/Watched/History.
 - [x] Movie/TV local and remote account storage continues to use the existing account/profile scope and verified API. Anime My List/history retain their existing device-local keys and formats; Anime Likes use a separate device-local key. No Anime data is silently moved into account storage.
 - [x] Legacy Anime public navigation routes redirect to KAIRO's global Browse, Search, Schedule, Library, Profile or canonical details routes. Only the legacy watch adapter remains until Phase 3.
@@ -125,5 +125,5 @@ A Git commit records source changes only. It does not by itself prove that typec
 
 **Deliberate Phase 3 boundary:** Anime playback continues through the existing Anime watch adapter until the shared Player migration. This is not a Phase 2 discovery/details/library blocker; Phase 3 owns the player replacement.
 
-**Phase 2 CI verification:** pending the consolidated Phase 2 completion run; update this record after GitHub Actions finishes.
+**Phase 2 CI verification:** passed GitHub Actions run `53169789305` (TypeScript typecheck, 264 automated tests across 32 test files, and production build). The Cloudflare deploy job was skipped; no deployment was performed.
 
