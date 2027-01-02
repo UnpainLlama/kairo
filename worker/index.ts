@@ -5,6 +5,7 @@ import { boundedInt } from './lib/validation';
 import { clearSessionCookie, findSessionUser, revokeSession } from './auth/session';
 import { registerAuthRoutes } from './auth/routes';
 import { registerViewingProfileRoutes } from './auth/profiles';
+import { registerSettingsRoutes } from './settings';
 import { registerYouTubeMediaRoutes } from './youtube/routes';
 import { registerYouTubeInnerTubeRoutes } from './youtube/innertube';
 import { createCache } from './cache';
@@ -107,18 +108,19 @@ app.use('/api/v1/auth/youtube', youtubeRouteGuard);
 app.use('/api/v1/auth/youtube/*', youtubeRouteGuard);
 
 /** Keep Anime independently deployed while exposing its UI and API on Kairo's origin. */
-async function proxyAnimeRequest(c: AppContext, stripUiPrefix = false): Promise<Response> {
+async function proxyAnimeRequest(c: AppContext): Promise<Response> {
   const service = c.env.ANIME_SERVICE;
   if (!service) return fail(c, 503, 'ANIME_UNAVAILABLE', 'Anime is temporarily unavailable.');
-  const target = new URL(c.req.url);
-  if (stripUiPrefix) target.pathname = target.pathname.replace(/^\/anime(?=\/|$)/, '') || '/';
-  return service.fetch(new Request(target.toString(), c.req.raw));
+  return service.fetch(new Request(c.req.url, c.req.raw));
 }
 
-// The standalone Anime shell is retired from public navigation. Keep its existing watch
-// adapter reachable until the shared Anime player is migrated in Phase 3.
-app.all('/anime/watch', (c) => proxyAnimeRequest(c, true));
-app.all('/anime/watch/*', (c) => proxyAnimeRequest(c, true));
+// The standalone Anime watch shell is retired. Redirect numeric Kitsu and
+// AnimeSchedule slugs into the canonical type-aware KAIRO player.
+app.all('/anime/watch/:id/:episode', (c) => c.redirect(
+  '/watch/anime/' + encodeURIComponent(c.req.param('id')) + '/' + encodeURIComponent(c.req.param('episode')) + new URL(c.req.url).search, 308,
+));
+app.all('/anime/watch', (c) => c.redirect('/browse?genre=anime', 308));
+app.all('/anime/watch/*', (c) => c.redirect('/browse?genre=anime', 308));
 
 // Redirect legacy Anime destinations into the single KAIRO application.
 app.all('/anime/search', (c) => c.redirect('/search?type=anime', 308));
@@ -141,6 +143,7 @@ app.all('/api/anime/*', (c) => proxyAnimeRequest(c));
 
 registerAuthRoutes(app);
 registerViewingProfileRoutes(app);
+registerSettingsRoutes(app);
 registerYouTubeMediaRoutes(app);
 registerYouTubeInnerTubeRoutes(app);
 

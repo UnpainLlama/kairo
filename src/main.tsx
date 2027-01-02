@@ -5,14 +5,17 @@ import App from './App';
 import './styles.css';
 import './styles-menu.css';
 import { AccountProvider } from './lib/AccountProvider';
+import { SettingsProvider } from './lib/SettingsProvider';
 import './styles-viewing-profiles.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <AccountProvider>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <SettingsProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </SettingsProvider>
     </AccountProvider>
   </React.StrictMode>,
 );

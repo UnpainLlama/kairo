@@ -1,0 +1,92 @@
+/* KAIRO settings and preference-driven interface treatments */
+.kairo-settings-page { width:min(1220px,100%); margin:0 auto; padding:8px 0 64px; color:var(--text); }
+.kairo-settings-heading { display:flex; align-items:end; justify-content:space-between; gap:18px; margin:0 0 24px; }
+.kairo-settings-kicker { color:var(--muted); font-size:10px; font-weight:850; letter-spacing:1.7px; }
+.kairo-settings-heading h1 { margin:4px 0 7px; font-size:clamp(29px,4vw,40px); font-weight:850; letter-spacing:-1px; }
+.kairo-settings-heading p { color:var(--muted); font-size:13px; }
+.kairo-settings-sync { padding:7px 10px; border:1px solid var(--line-2); border-radius:30px; color:var(--muted); font-size:10px; white-space:nowrap; }
+.kairo-settings-notice { margin:0 0 14px; padding:10px 12px; border:1px solid var(--line-2); border-radius:8px; color:var(--muted); font-size:12px; line-height:1.5; }
+.kairo-settings-layout { display:grid; grid-template-columns:245px minmax(0,1fr); align-items:start; gap:25px; }
+.kairo-settings-nav { position:sticky; top:84px; display:grid; gap:4px; padding:8px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.kairo-settings-nav button { display:grid; grid-template-columns:22px minmax(0,1fr) 15px; align-items:center; gap:9px; min-height:54px; padding:8px 9px; border:0; border-radius:8px; background:transparent; color:var(--muted); text-align:left; cursor:pointer; }
+.kairo-settings-nav button:hover { background:var(--surface-2); color:var(--text); }
+.kairo-settings-nav button.active { background:var(--surface-3); color:var(--text); }
+.kairo-settings-nav button > span { display:grid; min-width:0; gap:2px; }
+.kairo-settings-nav strong { font-size:12px; font-weight:750; }
+.kairo-settings-nav small { overflow:hidden; color:var(--dim); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.kairo-settings-nav button.active > svg:last-child { color:var(--accent); }
+.kairo-settings-content { min-width:0; }
+.kairo-settings-section-head { display:flex; align-items:center; justify-content:space-between; margin:0 0 13px; }
+.kairo-settings-section-head h2 { margin-top:4px; font-size:23px; font-weight:850; letter-spacing:-.5px; }
+.kairo-settings-panel { overflow:hidden; margin:0 0 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.kairo-settings-panel > header { padding:17px 18px 12px; border-bottom:1px solid var(--line); }
+.kairo-settings-panel > header h2 { font-size:14px; font-weight:800; }
+.kairo-settings-panel > header p { margin-top:4px; color:var(--muted); font-size:11px; line-height:1.5; }
+.kairo-setting-row { display:flex; min-height:66px; justify-content:space-between; align-items:center; gap:18px; padding:12px 18px; border-bottom:1px solid var(--line); }
+.kairo-setting-row:last-child { border-bottom:0; }
+.kairo-setting-row > div,.kairo-setting-row > span { display:grid; min-width:0; gap:4px; }
+.kairo-setting-row strong { color:var(--text); font-size:12px; font-weight:700; }
+.kairo-setting-row p { max-width:64ch; color:var(--muted); font-size:11px; line-height:1.45; }
+.kairo-setting-select select { width:min(210px,45%); min-height:36px; padding:0 10px; border:1px solid var(--line-2); border-radius:7px; background:var(--surface-2); color:var(--text); font-size:11px; }
+.kairo-setting-switch { position:relative; flex:0 0 40px; width:40px; height:23px; padding:2px; border:1px solid var(--line-2); border-radius:20px; background:var(--surface-3); transition:background .16s,border-color .16s; }
+.kairo-setting-switch i { display:block; width:17px; height:17px; border-radius:50%; background:#aaa; transition:transform .16s,background .16s; }
+.kairo-setting-switch.on { border-color:var(--accent); background:var(--accent-bg); }
+.kairo-setting-switch.on i { background:var(--accent); transform:translateX(16px); }
+.kairo-settings-account,.kairo-settings-about { display:grid; gap:4px; padding:17px 18px; border-bottom:1px solid var(--line); }
+.kairo-settings-account strong,.kairo-settings-about strong { font-size:13px; }
+.kairo-settings-account span,.kairo-settings-about span { color:var(--muted); font-size:11px; }
+.kairo-settings-account small,.kairo-settings-about small { color:var(--dim); font-size:10px; }
+.kairo-settings-link { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; padding:10px 18px; border-bottom:1px solid var(--line); color:var(--text); font-size:11px; }
+.kairo-settings-link:hover { color:var(--accent); background:var(--surface-2); }
+.kairo-settings-link:last-of-type { border-bottom:0; }
+.kairo-settings-copy { padding:14px 18px; color:var(--muted); font-size:11px; line-height:1.6; }
+.kairo-settings-action { margin:17px 18px; min-height:38px; padding:0 12px; border:1px solid var(--line-2); border-radius:7px; background:var(--surface-2); color:var(--text); font-size:11px; font-weight:700; }
+.kairo-settings-action:hover { border-color:var(--accent); }
+.kairo-settings-reset { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 18px; border-top:1px solid var(--line); }
+.kairo-settings-reset strong { font-size:12px; }
+.kairo-settings-reset p { max-width:58ch; margin-top:4px; color:var(--muted); font-size:10px; line-height:1.5; }
+.kairo-settings-reset button { flex:0 0 auto; min-height:34px; padding:0 11px; border:1px solid var(--line-2); border-radius:7px; background:transparent; color:var(--text); font-size:10px; font-weight:700; }
+.kairo-settings-reset button:hover { border-color:var(--accent); }
+:root[data-kairo-theme="dim"] { --bg:#181b22; --surface:#20242d; --surface-2:#282e39; --surface-3:#343c49; --line:#343b46; --line-2:#47515f; }
+:root[data-kairo-theme="black"] { --bg:#000; --surface:#090909; --surface-2:#111; --surface-3:#1a1a1a; --line:#242424; --line-2:#353535; }
+:root[data-kairo-accent="blue"] { --accent:#69a8ff; --accent-bg:#172943; }
+:root[data-kairo-accent="teal"] { --accent:#55d3c2; --accent-bg:#12302e; }
+:root[data-kairo-accent="rose"] { --accent:#fb86aa; --accent-bg:#351c28; }
+:root[data-kairo-density="compact"] { --pad:clamp(12px,1.8vw,28px); }
+:root[data-kairo-density="compact"] .kc-grid { gap:17px 12px; }
+:root[data-kairo-high-contrast="true"] { --muted:#c4c4ca; --dim:#a2a2aa; --line:#55555d; --line-2:#72727d; }
+:root[data-kairo-large-text="true"] body { font-size:17px; }
+:root[data-kairo-reduce-motion="true"] *, :root[data-kairo-reduce-motion="true"] *::before, :root[data-kairo-reduce-motion="true"] *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+@media (max-width:800px) {
+  .kairo-settings-layout { grid-template-columns:1fr; gap:14px; }
+  .kairo-settings-nav { position:relative; top:auto; display:flex; overflow:auto; gap:5px; padding:6px; scrollbar-width:thin; }
+  .kairo-settings-nav button { flex:0 0 auto; grid-template-columns:18px auto; min-height:40px; padding:7px 9px; }
+  .kairo-settings-nav button > span small,.kairo-settings-nav button > svg:last-child { display:none; }
+  .kairo-settings-nav strong { font-size:11px; }
+}
+@media (max-width:520px) {
+  .kairo-settings-heading { align-items:flex-start; flex-direction:column; gap:9px; }
+  .kairo-setting-row { padding:12px; gap:10px; }
+  .kairo-settings-panel > header,.kairo-settings-reset { padding-left:12px; padding-right:12px; }
+  .kairo-setting-select { align-items:flex-start; flex-direction:column; }
+  .kairo-setting-select select { width:100%; }
+  .kairo-settings-reset { align-items:flex-start; flex-direction:column; }
+}
+
+
+/* HLS quality and subtitle menus share one compact control row above native video controls. */
+.kairo-hls-controls { position:absolute; right:16px; bottom:58px; z-index:4; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; max-width:calc(100% - 32px); }
+.kairo-hls-controls .kairo-hls-quality,
+.kairo-hls-controls .kairo-hls-subtitles { position:static; display:flex; align-items:center; gap:8px; min-height:34px; max-width:100%; padding:6px 9px; border:1px solid rgba(255,255,255,.18); border-radius:7px; background:rgba(0,0,0,.78); color:#eee; font-size:11px; backdrop-filter:blur(8px); }
+.kairo-hls-controls label > span { color:#c9c9d0; white-space:nowrap; }
+.kairo-hls-controls select { min-width:0; max-width:150px; border:0; outline-offset:2px; background:transparent; color:#fff; font-size:11px; }
+.kairo-hls-controls option { color:#111; }
+.kairo-hls-controls select:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.kairo-verification-icon { display:grid; width:54px; height:54px; place-items:center; margin:10px 0 16px; border:1px solid var(--line-2); border-radius:14px; background:var(--surface-2); color:var(--accent); }
+.kairo-auth-link-button { display:flex; align-items:center; justify-content:center; text-decoration:none; }
+@media (max-width:600px) {
+  .kairo-hls-controls { right:8px; bottom:62px; max-width:calc(100% - 16px); gap:5px; }
+  .kairo-hls-controls .kairo-hls-quality,
+  .kairo-hls-controls .kairo-hls-subtitles { min-height:30px; gap:5px; padding:5px 7px; font-size:10px; }
+  .kairo-hls-controls select { max-width:110px; font-size:10px; }
+}

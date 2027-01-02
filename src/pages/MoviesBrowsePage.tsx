@@ -8,6 +8,7 @@ import MediaTypeFilter from '../components/MediaTypeFilter';
 import { GridSkeleton, useSentinel } from '../components/MovieCard';
 import { NotFoundPage } from './StaticPages';
 import { MyListProvider } from '../lib/useMyList';
+import { useKairoSettings } from '../lib/SettingsProvider';
 import '../styles-netflix.css';
 
 const CATEGORIES: Record<string, { title: string; kind: string }> = {
@@ -92,6 +93,7 @@ function LanguageMenu({ value, onChange }: { value: string; onChange: (value: st
 }
 
 function BrowseContent({ category, defaultType, showTypeFilter }: { category: string; defaultType: MediaQueryType; showTypeFilter: boolean }) {
+  const { profile: preferences } = useKairoSettings();
   const [params, setParams] = useSearchParams();
   const language = params.get('language') ?? '';
   const selectedType = params.get('type') === null ? defaultType : readType(params.get('type'));
@@ -137,7 +139,7 @@ function BrowseContent({ category, defaultType, showTypeFilter }: { category: st
     if (page === 1) setLoading(true); else setMore(true);
     setError(null);
     const kind = category === 'now-playing' && mediaType === 'tv' ? 'on_the_air' : activeConfig.kind;
-    const query = new URLSearchParams({ type: mediaType, kind, page: String(page) });
+    const query = new URLSearchParams({ type: mediaType, kind, page: String(page), include_adult: String(preferences.includeAdultContent) });
     if (genreId) query.set('genres', genreId);
     if (language) query.set('language', language);
     apiGet<MediaPage>('/media/discover?' + query.toString(), controller.signal)
@@ -154,7 +156,7 @@ function BrowseContent({ category, defaultType, showTypeFilter }: { category: st
         if (!controller.signal.aborted) { setLoading(false); setMore(false); }
       });
     return () => controller.abort();
-  }, [activeConfig.kind, category, config, genreId, invalidGenre, language, mediaType, page, retry]);
+  }, [activeConfig.kind, category, config, genreId, invalidGenre, language, mediaType, page, retry, preferences.includeAdultContent]);
 
   const genreName = useMemo(() => genres.find(genre => genre.externalId === genreId && genre.mediaType === (genreType ?? mediaType))?.name, [genres, genreId, genreType, mediaType]);
   const title = genreId ? (genreName ? genreName + (genreType === 'tv' ? ' TV Shows' : ' Movies') : 'Titles') : category === 'now-playing' && mediaType === 'tv' ? 'Currently Airing' : activeConfig.title;

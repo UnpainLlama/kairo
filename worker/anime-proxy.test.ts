@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import app from './index';
 
 describe('Anime Service Binding routes', () => {
-  it('strips the /anime mount prefix before forwarding UI and asset paths', async () => {
+  it('redirects numeric legacy Anime watch URLs to the shared player', async () => {
     const forwarded: string[] = [];
     const service = {
       async fetch(request: Request): Promise<Response> {
@@ -18,9 +18,9 @@ describe('Anime Service Binding routes', () => {
       { ANIME_SERVICE: service } as never,
     );
 
-    expect(response.status).toBe(200);
-    expect(await response.text()).toBe('anime worker');
-    expect(forwarded).toEqual(['/watch/11/1?autoplay=1']);
+    expect(response.status).toBe(308);
+    expect(response.headers.get('Location')).toBe('/watch/anime/11/1?autoplay=1');
+    expect(forwarded).toEqual([]);
   });
 
 
@@ -40,7 +40,7 @@ describe('Anime Service Binding routes', () => {
     }
   });
 
-  it('keeps legacy Anime watch paths on the existing Anime Worker until the shared player is ready', async () => {
+  it('redirects AnimeSchedule slug watch URLs to the shared player without proxying the old shell', async () => {
     const forwarded: string[] = [];
     const service = {
       async fetch(request: Request): Promise<Response> {
@@ -50,12 +50,13 @@ describe('Anime Service Binding routes', () => {
       },
     };
     const response = await app.request(
-      'https://kairo.example/anime/watch/11/2?autoplay=1',
+      'https://kairo.example/anime/watch/frieren/2?autoplay=1',
       {},
       { ANIME_SERVICE: service } as never,
     );
-    expect(response.status).toBe(200);
-    expect(forwarded).toEqual(['/watch/11/2?autoplay=1']);
+    expect(response.status).toBe(308);
+    expect(response.headers.get('Location')).toBe('/watch/anime/frieren/2?autoplay=1');
+    expect(forwarded).toEqual([]);
   });
 
   it('forwards the /api/anime namespace without changing its path or query', async () => {

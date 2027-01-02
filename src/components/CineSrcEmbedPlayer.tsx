@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { CINESRC_ORIGIN, cinesrcMovieEmbedUrl, cinesrcTvEpisodeEmbedUrl } from '../lib/moviePlayback';
 import { PLAYER_IFRAME_SANDBOX } from '../lib/playerSandbox';
+import PlayerShell from './PlayerShell';
 import '../styles-netflix.css';
 
 type ProgressReason = 'timeupdate' | 'pause' | 'ended' | 'pagehide';
@@ -146,26 +146,22 @@ export default function CineSrcEmbedPlayer({
     };
   }, [mediaType, onBack]);
 
-  const backButton = (
-    <button type="button" className="nf-player-back" onClick={onBack} aria-label={mediaType === 'tv' ? 'Back to episode list' : 'Back to movie details'}>
-      <ArrowLeft size={32} aria-hidden="true" />
-    </button>
-  );
-
   if (!embedUrl || !activeEmbedUrl) {
     return (
-      <div className="nf nf-player" role="alert">
-        {backButton}
-        <div className="nf-player-msg">
-          <h2>This title can&apos;t be played</h2>
-          <p>It is missing a valid {mediaType === 'tv' ? 'TV show, season or episode' : 'movie'} ID.</p>
+      <PlayerShell title={title} mediaLabel={mediaType === 'tv' ? 'TV' : 'Movie'} onBack={onBack}>
+        <div className="nf nf-player" role="alert">
+          <div className="nf-player-msg">
+            <h2>This title can&apos;t be played</h2>
+            <p>It is missing a valid {mediaType === 'tv' ? 'TV show, season or episode' : 'movie'} ID.</p>
+          </div>
         </div>
-      </div>
+      </PlayerShell>
     );
   }
 
   return (
-    <div className="nf nf-player">
+    <PlayerShell title={title} mediaLabel={mediaType === 'tv' ? 'TV' : 'Movie'} onBack={onBack}>
+      <div className="nf nf-player">
       <iframe
         key={attempt}
         ref={frameRef}
@@ -178,7 +174,7 @@ export default function CineSrcEmbedPlayer({
         referrerPolicy="origin"
         onLoad={() => { setLoaded(true); setFailed(false); }}
       />
-      {!loaded && !failed && <>{backButton}<span className="nf-spinner" role="status" aria-label="Loading" /></>}
+      {!loaded && !failed && <span className="nf-spinner" role="status" aria-label="Loading" />}
       {failed && (
         <div className="nf-player-msg nf-player-error" role="alert">
           <h2>Playback error</h2>
@@ -193,6 +189,7 @@ export default function CineSrcEmbedPlayer({
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </PlayerShell>
   );
 }

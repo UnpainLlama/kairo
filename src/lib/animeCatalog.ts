@@ -9,6 +9,7 @@ export type AnimeTitleLite = {
   format?: string;
   season?: string;
   status?: string;
+  malId?: string;
   episodes?: number;
   score?: number;
   genres: string[];
@@ -109,6 +110,7 @@ export function normalizeAnimeTitle(value: unknown): AnimeTitleLite | null {
     format: text(item.format),
     season: text(item.season),
     status: text(item.status),
+    malId: text(item.malId) ?? text(record(item.websites)?.mal) ?? text(record(item.websites)?.myanimelist),
     episodes: number(item.episodes) ?? number(item.episodeCount),
     score: number(item.averageScore) ?? number(item.meanScore) ?? number(item.score),
     genres: genres.length ? genres : studioNames,
