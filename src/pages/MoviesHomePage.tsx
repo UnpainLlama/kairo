@@ -14,6 +14,7 @@ import type { TvEpisodeProgressEntry } from '../lib/tvEpisodeProgressStorage';
 import { MediaRail } from '../components/MediaCard';
 import { TitleModal } from '../components/TitleDetail';
 import { MyListProvider, useMyList } from '../lib/useMyList';
+import { useMoviesPreferences } from '../lib/moviesPreferences';
 import '../styles-netflix.css';
 
 type HomeData = {
@@ -362,7 +363,8 @@ function GenreRow({ genre }: { genre: MediaGenre }) {
 
 function HomeContent() {
   const [params] = useSearchParams();
-  const type = mediaFilter(params.get('type'));
+  const preferences = useMoviesPreferences();
+  const type = params.has('type') ? mediaFilter(params.get('type')) : preferences.homeContentType;
   const [data, setData] = useState<HomeData>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -401,7 +403,7 @@ function HomeContent() {
   }, [load, refresh]);
 
   useEffect(() => {
-    if (!accountResolved || type === 'tv') {
+    if (!preferences.showContinueWatching || !accountResolved || type === 'tv') {
       setContinueWatching([]);
       setProgressLoading(false);
       return;
@@ -426,10 +428,10 @@ function HomeContent() {
         if (!controller.signal.aborted) setProgressLoading(false);
       });
     return () => controller.abort();
-  }, [accountId, mediaScopeId, accountResolved, accountError, progressRetry, type]);
+  }, [accountId, mediaScopeId, accountResolved, accountError, progressRetry, type, preferences.showContinueWatching]);
 
   useEffect(() => {
-    if (!accountResolved || type === 'movie') {
+    if (!preferences.showContinueWatching || !accountResolved || type === 'movie') {
       setContinueTv([]);
       setTvProgressLoading(false);
       return;
@@ -454,7 +456,7 @@ function HomeContent() {
         if (!controller.signal.aborted) setTvProgressLoading(false);
       });
     return () => controller.abort();
-  }, [accountId, mediaScopeId, accountResolved, accountError, tvProgressRetry, type]);
+  }, [accountId, mediaScopeId, accountResolved, accountError, tvProgressRetry, type, preferences.showContinueWatching]);
 
   const featuredItems = uniqueMediaSummaries([
     ...data.trending.slice(0, 6),
@@ -494,21 +496,21 @@ function HomeContent() {
           </p>
         )}
 
-        {type !== 'tv' && progressLoading && <RowSkeleton title={type === 'all' ? 'Continue Watching Movies' : 'Continue Watching'} />}
-        {type !== 'tv' && !progressLoading && continueWatching.length > 0 && (
+        {preferences.showContinueWatching && type !== 'tv' && progressLoading && <RowSkeleton title={type === 'all' ? 'Continue Watching Movies' : 'Continue Watching'} />}
+        {preferences.showContinueWatching && type !== 'tv' && !progressLoading && continueWatching.length > 0 && (
           <MovieRail title="Continue Watching" items={continueWatching} to="/my-list" />
         )}
-        {type !== 'tv' && progressError && (
+        {preferences.showContinueWatching && type !== 'tv' && progressError && (
           <p className="nf-detail-note" role="status">
             {progressError} <button type="button" onClick={() => accountError ? retryAccount() : setProgressRetry(value => value + 1)}>Retry</button>
           </p>
         )}
 
-        {type !== 'movie' && tvProgressLoading && <RowSkeleton title={type === 'all' ? 'Continue Watching TV' : 'Continue Watching'} />}
-        {type !== 'movie' && !tvProgressLoading && continueTv.length > 0 && (
+        {preferences.showContinueWatching && type !== 'movie' && tvProgressLoading && <RowSkeleton title={type === 'all' ? 'Continue Watching TV' : 'Continue Watching'} />}
+        {preferences.showContinueWatching && type !== 'movie' && !tvProgressLoading && continueTv.length > 0 && (
           <TvEpisodeProgressRail title="Continue Watching TV" items={continueTv} />
         )}
-        {type !== 'movie' && tvProgressError && (
+        {preferences.showContinueWatching && type !== 'movie' && tvProgressError && (
           <p className="nf-detail-note" role="status">
             {tvProgressError} <button type="button" onClick={() => accountError ? retryAccount() : setTvProgressRetry(value => value + 1)}>Retry</button>
           </p>

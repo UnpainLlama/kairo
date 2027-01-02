@@ -3696,3 +3696,31 @@ img { display: block; }
   color: var(--yt-muted, #858585);
   font-size: .65rem;
 }
+
+
+/* CloudStream-inspired Movies theme surfaces.
+   Movies keeps its cinematic white/black player controls; these tokens theme the app chrome and detail surfaces. */
+:root[data-movies-theme="dark"] {
+  --surface-3: #303030;
+  --line: #303030;
+  --line-2: #414141;
+  --dim: #858585;
+}
+:root[data-movies-theme="amoled"] {
+  --surface-3: #181818;
+  --line: #202020;
+  --line-2: #353535;
+  --dim: #7f7f7f;
+}
+:root[data-movies-theme="dracula"] {
+  --surface-3: #44475a;
+  --line: #3a3d4d;
+  --line-2: #53566a;
+  --dim: #a5a8c0;
+}
+:root[data-movies-theme="silent-blue"] {
+  --surface-3: #3a446a;
+  --line: #303958;
+  --line-2: #46527a;
+  --dim: #7b83b0;
+}

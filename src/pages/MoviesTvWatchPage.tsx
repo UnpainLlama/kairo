@@ -9,6 +9,7 @@ import { useAccountScope } from '../hooks/useAccountScope';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { loadTvEpisodeProgressForEpisode } from '../lib/tvEpisodeProgress';
 import { writeTvEpisodeProgress } from '../lib/tvEpisodeProgressStorage';
+import { useMoviesPreferences } from '../lib/moviesPreferences';
 import '../styles-netflix.css';
 
 type InternalNavigationState = { cinesrcInternalNavigation?: unknown };
@@ -26,6 +27,7 @@ export default function MoviesTvWatchPage() {
     Number.isInteger(seasonNumber) && seasonNumber >= 0 &&
     Number.isInteger(episodeNumber) && episodeNumber >= 0;
   const { accountId, mediaScopeId, resolved: accountResolved, error: accountError } = useAccountScope();
+  const preferences = useMoviesPreferences();
   const preserveIframeSource = Boolean(
     location.state &&
     typeof location.state === 'object' &&
@@ -82,7 +84,7 @@ export default function MoviesTvWatchPage() {
         setShow(showResult);
         setEpisode(episodeResult);
         if (!preserveIframeSource) {
-          setInitialTime(progress && !progress.completed ? progress.currentTime : 0);
+          setInitialTime(preferences.resumePlayback && progress && !progress.completed ? progress.currentTime : 0);
         }
       } catch (caught) {
         if (controller.signal.aborted || (caught instanceof DOMException && caught.name === 'AbortError')) return;
@@ -95,7 +97,7 @@ export default function MoviesTvWatchPage() {
     };
     void load();
     return () => controller.abort();
-  }, [accountId, mediaScopeId, accountError, accountResolved, externalId, seasonNumber, episodeNumber, validNumbers, retry, preserveIframeSource]);
+  }, [accountId, mediaScopeId, accountError, accountResolved, externalId, seasonNumber, episodeNumber, validNumbers, retry, preserveIframeSource, preferences.resumePlayback]);
 
   useEffect(() => {
     lastLocalSaveAt.current = 0;

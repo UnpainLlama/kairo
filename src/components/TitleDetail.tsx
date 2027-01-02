@@ -6,6 +6,7 @@ import { ApiError, apiGet } from '../lib/api';
 import { movieHref, movieRating, movieYear, type MovieDetail, type MoviePage, type MovieSummary } from '../lib/movies';
 import { useMyList } from '../lib/useMyList';
 import TrailerPreview from './TrailerPreview';
+import { useMoviesPreferences } from '../lib/moviesPreferences';
 import { useOpenTitle, watchHref } from './MovieCard';
 import '../styles-netflix.css';
 
@@ -40,6 +41,7 @@ export function TitleDetail({ externalId, onClose }: { externalId: string; onClo
   const openTitle = useOpenTitle();
   const navigateTo = useNavigate();
   const list = useMyList();
+  const preferences = useMoviesPreferences();
   const [movie, setMovie] = useState<MovieDetail | null>(null);
   const [similar, setSimilar] = useState<MovieSummary[]>([]);
   const [error, setError] = useState<ApiError | null>(null);
@@ -113,7 +115,7 @@ export function TitleDetail({ externalId, onClose }: { externalId: string; onClo
         </div>
       </div>
 
-      <TrailerPreview title={movie.title} trailers={movie.trailers ?? []} />
+      {preferences.showTrailers && <TrailerPreview title={movie.title} trailers={movie.trailers ?? []} />}
 
       {(list.locked || list.error) && <p className="nf-detail-note" role="alert">{list.locked ? 'We could not verify your account, so My List is locked. ' : list.error + ' '}{list.locked && <button type="button" onClick={list.retry}>Try again</button>}</p>}
 
@@ -130,7 +132,7 @@ export function TitleDetail({ externalId, onClose }: { externalId: string; onClo
           <p className="nf-detail-overview">{movie.overview || 'No synopsis is available for this title yet.'}</p>
         </div>
         <dl className="nf-detail-side">
-          {cast.length > 0 && <div><dt>Cast:</dt><dd>{cast.slice(0, 4).map(person => person.name).join(', ')}</dd></div>}
+          {preferences.showCast && cast.length > 0 && <div><dt>Cast:</dt><dd>{cast.slice(0, 4).map(person => person.name).join(', ')}</dd></div>}
           {movie.genres.length > 0 && <div><dt>Genres:</dt><dd>{movie.genres.map((genre, index) => <span key={genre.externalId}>{index > 0 && ', '}<Link to={'/movies/browse/genre-' + genre.externalId}>{genre.name}</Link></span>)}</dd></div>}
           {directors.length > 0 && <div><dt>Director:</dt><dd>{directors.map(person => person.name).join(', ')}</dd></div>}
         </dl>
@@ -149,7 +151,7 @@ export function TitleDetail({ externalId, onClose }: { externalId: string; onClo
         <h2 id="nf-about" className="nf-detail-h2">About <b>{movie.title}</b></h2>
         <dl>
           {directors.length > 0 && <div><dt>Director:</dt><dd>{directors.map(person => person.name).join(', ')}</dd></div>}
-          {cast.length > 0 && <div><dt>Cast:</dt><dd>{cast.map(person => person.name).join(', ')}</dd></div>}
+          {preferences.showCast && cast.length > 0 && <div><dt>Cast:</dt><dd>{cast.map(person => person.name).join(', ')}</dd></div>}
           {movie.genres.length > 0 && <div><dt>Genres:</dt><dd>{movie.genres.map(genre => genre.name).join(', ')}</dd></div>}
           {movie.originalTitle && movie.originalTitle !== movie.title && <div><dt>Original title:</dt><dd>{movie.originalTitle}</dd></div>}
           {movie.spokenLanguages.length > 0 && <div><dt>Audio:</dt><dd>{movie.spokenLanguages.slice(0, 4).map(language => language.englishName ?? language.name).join(', ')}</dd></div>}

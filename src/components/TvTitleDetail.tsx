@@ -7,6 +7,7 @@ import type { MediaDetail } from '../lib/media';
 import { mediaSeasonHref, mediaYear } from '../lib/media';
 import { MyListProvider, useMyList } from '../lib/useMyList';
 import TrailerPreview from './TrailerPreview';
+import { useMoviesPreferences } from '../lib/moviesPreferences';
 import '../styles-netflix.css';
 
 function dateLabel(value: string | null): string | null {
@@ -21,6 +22,7 @@ function dateLabel(value: string | null): string | null {
 export function TvTitleDetail({ externalId, onClose }: { externalId: string; onClose?: () => void }) {
   const navigate = useNavigate();
   const list = useMyList();
+  const preferences = useMoviesPreferences();
   const [detail, setDetail] = useState<MediaDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
@@ -96,7 +98,7 @@ export function TvTitleDetail({ externalId, onClose }: { externalId: string; onC
           </div>
         </div>
       </div>
-      <TrailerPreview title={detail.title} trailers={detail.trailers ?? []} />
+      {preferences.showTrailers && <TrailerPreview title={detail.title} trailers={detail.trailers ?? []} />}
       {(list.locked || list.error) && <p className="nf-detail-note" role="alert">{list.locked ? 'We could not verify your account, so My List is locked. ' : list.error + ' '}{list.locked && <button type="button" onClick={list.retry}>Try again</button>}</p>}
       <div className="nf-detail-pad nf-detail-cols">
         <div className="nf-detail-main">
@@ -150,7 +152,7 @@ export function TvTitleDetail({ externalId, onClose }: { externalId: string; onC
             </div>
           </section>
         )}
-        {detail.cast.length > 0 && (
+        {preferences.showCast && detail.cast.length > 0 && (
           <section>
             <h2 className="nf-detail-h2">Cast</h2>
             <p className="nf-detail-overview">{detail.cast.slice(0, 8).map(person => person.name).join(' · ')}</p>

@@ -7,12 +7,14 @@ import { ApiError, apiGet } from '../lib/api';
 import MovieEmbedPlayer from '../components/MovieEmbedPlayer';
 import { loadMovieProgressForMovie } from '../lib/movieProgress';
 import { writeMovieProgress } from '../lib/movieProgressStorage';
+import { useMoviesPreferences } from '../lib/moviesPreferences';
 import type { MovieDetail } from '../lib/movies';
 import '../styles-netflix.css';
 
 export default function MoviesWatchPage() {
   const { externalId = '' } = useParams();
   const navigate = useNavigate();
+  const preferences = useMoviesPreferences();
   const { accountId, mediaScopeId, resolved: accountResolved, error: accountError, retry: retryAccount } = useAccountScope();
   const [movie, setMovie] = useState<MovieDetail | null>(null);
   const [initialTime, setInitialTime] = useState(0);
@@ -43,7 +45,7 @@ export default function MoviesWatchPage() {
           : await loadMovieProgressForMovie(mediaScopeId, result, controller.signal);
         if (controller.signal.aborted) return;
         setMovie(result);
-        setInitialTime(progress && !progress.completed ? progress.currentTime : 0);
+        setInitialTime(preferences.resumePlayback && progress && !progress.completed ? progress.currentTime : 0);
       } catch (caught) {
         if (controller.signal.aborted || (caught instanceof DOMException && caught.name === 'AbortError')) return;
         setError(caught instanceof ApiError ? caught : new ApiError(0, 'MOVIES_UNAVAILABLE', 'Could not load this title.'));
@@ -53,7 +55,7 @@ export default function MoviesWatchPage() {
     };
     void load();
     return () => controller.abort();
-  }, [externalId, accountId, mediaScopeId, accountResolved, accountError]);
+  }, [externalId, accountId, mediaScopeId, accountResolved, accountError, preferences.resumePlayback]);
 
   const saveProgress = useCallback((
     currentTime: number,

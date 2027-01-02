@@ -94,7 +94,7 @@ The main application currently has a left navigation rail:
 | Movies | `/movies` | Movie discovery |
 | New & Popular | `/new-and-popular` | Mixed Movies/TV discovery |
 | My List | `/my-list` | Movies/TV library |
-| Settings | `/settings` | Account settings |
+| Settings | `/settings` | Movies and TV preferences; legacy account settings entry at `/settings/account` |
 | Account / Login | `/profile` or `/login` | Account profile or authentication |
 
 The top bar includes the Movies search component, the viewing-profile selector (for a signed-in user with an active profile), and the section switcher.
@@ -155,7 +155,8 @@ The tables below describe the routes found in the checked-in application routing
 | `/verify-email` | Registration-mode auth page | Not a distinct verification experience in the current route table |
 | `/profile` | KAIRO account profile | Active |
 | `/profiles` | Viewing profile manager | Active |
-| `/settings` | Account settings | Active |
+| `/settings` | Movies and TV settings: theme, accent, home defaults, playback, detail visibility and account linking | Active |
+| `/settings/account` | Legacy account settings entry; retained for compatibility | Active |
 | `/about` | About / provider credits | Active |
 | `/library` | Account placeholder | Not an implemented personal library surface |
 | `/favorites` | Account placeholder | Not an implemented favorites surface |
