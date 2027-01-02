@@ -150,6 +150,8 @@ export function saveMoviesPreferences(update: Partial<MoviesPreferences>): Movie
     } catch {
       // Settings remain usable during this session if browser storage is unavailable.
     }
+    // Apply synchronously so the current page updates even before React processes the preference event.
+    applyMoviesPreferences(next);
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }
   return next;
@@ -165,6 +167,15 @@ export function applyMoviesPreferences(preferences: MoviesPreferences): void {
   const theme = MOVIE_THEME_PRESETS[preferences.theme] ?? MOVIE_THEME_PRESETS.gray;
   const accent = MOVIE_ACCENTS[preferences.accent] ?? MOVIE_ACCENTS.violet;
   root.dataset.moviesTheme = preferences.theme;
+  root.dataset.moviesAccent = preferences.accent;
+  root.style.colorScheme = "dark";
+  root.style.setProperty("--nf-bg", theme.background);
+  root.style.setProperty("--nf-surface", theme.surface);
+  root.style.setProperty("--nf-surface-2", theme.surface2);
+  root.style.setProperty("--nf-text", theme.text);
+  root.style.setProperty("--nf-muted", theme.muted);
+  root.style.setProperty("--nf-accent", accent.color);
+  root.style.setProperty("--nf-accent-bg", accent.soft);
   root.style.setProperty("--bg", theme.background);
   root.style.setProperty("--surface", theme.surface);
   root.style.setProperty("--surface-2", theme.surface2);
