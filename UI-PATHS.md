@@ -215,7 +215,7 @@ The Anime Worker serves its app at the prefix-stripped root, so these browser-fa
 | `/anime/schedule` | Weekly schedule |
 | `/anime/watch/:id/:episode` | Anime watch page |
 | `/anime/history` | Anime watch history |
-| `/anime/settings` | Anime preferences: playback defaults, latest-episode feed, schedule time zone, accent colour and local data controls |
+| `/anime/settings` | Anime preferences: playback defaults, latest-episode feed, schedule time zone, nine CloudStream themes, 22 primary colours and local data controls |
 | `/anime/my-list` | Anime saved list |
 | `/anime/community` | Legacy community placeholder; removed from primary navigation |
 | `/anime/profile` | Profile utility/placeholder |
