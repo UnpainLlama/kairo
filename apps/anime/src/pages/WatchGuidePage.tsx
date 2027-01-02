@@ -5,6 +5,7 @@ import {
   ArrowRight, Check, ChevronRight, Ellipsis, ListVideo, Play, Plus, Radio, Star, Users,
 } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
+import { useAnimePreferences } from "../lib/preferences";
 import { normalizeAnimeDetail, normalizeAnimeList, stripHtml } from "../lib/normalize";
 import {
   buildZokoAnimeEmbedUrl,
@@ -140,6 +141,7 @@ function WatchSidePanel({ title, items, loading, to }: {
 
 export function WatchGuidePage() {
   const { id = "", episode = "1" } = useParams();
+  const preferences = useAnimePreferences();
   const legacyKitsuId = /^\d+$/.test(id);
   const titlePath = !id ? null : legacyKitsuId
     ? "/detail/" + encodeURIComponent(id)
@@ -178,7 +180,7 @@ export function WatchGuidePage() {
   const showEpisodeQueue = !isMovie && (episodes.length > 1 || providerData?.hasNextPage === true);
 
   const [providerOverride, setProviderOverride] = useState<PlaybackProvider | null>(null);
-  const [audioLanguage, setAudioLanguage] = useState<AudioLanguage>("sub");
+  const [audioLanguage, setAudioLanguage] = useState<AudioLanguage>(() => preferences.defaultAudioLanguage);
   const [playbackRequested, setPlaybackRequested] = useState(false);
   const [zokoAnimeError, setZokoAnimeError] = useState(false);
   const [zokoAnimeStarted, setZokoAnimeStarted] = useState(false);
@@ -188,7 +190,12 @@ export function WatchGuidePage() {
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const zokoAnimeFrameRef = useRef<HTMLIFrameElement | null>(null);
   const lastHistoryWriteRef = useRef(0);
-  const selectedProvider = providerOverride ?? defaultPlaybackProvider(anime?.malId);
+  const preferredProvider = preferences.defaultPlaybackProvider === "zokoanime"
+    ? (hasZokoAnime ? "zokoanime" : defaultPlaybackProvider(anime?.malId))
+    : preferences.defaultPlaybackProvider === "animeparadise"
+      ? (hasAnimeParadise ? "animeparadise" : defaultPlaybackProvider(anime?.malId))
+      : defaultPlaybackProvider(anime?.malId);
+  const selectedProvider = providerOverride ?? preferredProvider;
   const streamPath = playbackRequested && selectedProvider === "animeparadise" && mediaId && animeParadiseEpisodeId
     ? "/stream?provider=animeparadise&mediaId=" + encodeURIComponent(mediaId) + "&episodeId=" + encodeURIComponent(animeParadiseEpisodeId)
     : null;
@@ -226,13 +233,13 @@ export function WatchGuidePage() {
   useEffect(() => {
     lastHistoryWriteRef.current = 0;
     setProviderOverride(null);
-    setAudioLanguage("sub");
+    setAudioLanguage(preferences.defaultAudioLanguage);
     setPlaybackRequested(false);
     setZokoAnimeError(false);
     setZokoAnimeStarted(false);
     setHlsError(false);
     setDescriptionExpanded(false);
-  }, [id, selectedNumber]);
+  }, [id, selectedNumber, preferences.defaultAudioLanguage, preferences.defaultPlaybackProvider]);
 
   useEffect(() => {
     setSaved(anime ? isAnimeSaved(anime.id) : false);
@@ -307,7 +314,7 @@ export function WatchGuidePage() {
     setZokoAnimeError(false);
     setZokoAnimeStarted(false);
     setHlsError(false);
-    if (next === "animeparadise") setAudioLanguage("sub");
+    setAudioLanguage(next === "animeparadise" ? "sub" : preferences.defaultAudioLanguage);
   };
   const selectLanguage = (next: AudioLanguage) => {
     setAudioLanguage(next);
