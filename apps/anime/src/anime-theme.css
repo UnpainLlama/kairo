@@ -211,3 +211,84 @@ html,body,#root,.anime-app,.anime-app--miruro {
   .anime-settings-accents { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 @media(max-width:420px) { .anime-settings-accents { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+
+/* Complete the CloudStream palette coverage for legacy Anime UI components. */
+.anime-settings-card__heading h2,
+.anime-settings-field strong,
+.anime-settings-data-actions strong,
+.anime-settings-reset strong,
+.anime-history-empty h2,
+.anime-history-card__copy strong,
+.anime-row-card__content>strong,
+.anime-detail-episode__copy strong,
+.miruro-detail-hero__copy h1,
+.miruro-detail-section-heading h2 {
+  color:var(--anime-text) !important;
+}
+.anime-settings-card__heading small,
+.anime-settings-field small,
+.anime-settings-data-actions small,
+.anime-settings-reset p,
+.anime-history-empty p,
+.anime-history-card__copy small,
+.anime-profile-links a,
+.anime-note,
+.anime-results-heading {
+  color:var(--anime-muted) !important;
+}
+.anime-settings-card,
+.anime-settings-data-actions>div,
+.anime-settings-reset,
+.anime-history-empty,
+.anime-history-item,
+.anime-history-card__poster,
+.anime-profile-links a,
+.anime-detail-block,
+.anime-about-card,
+.anime-watch-placeholder,
+.anime-watch-episode,
+.anime-watch-provider,
+.anime-watch-side-panel,
+.miruro-detail-side-panel,
+.miruro-watch-side-panel,
+.miruro-about-card {
+  background-color:var(--anime-surface) !important;
+  border-color:var(--anime-line) !important;
+}
+.anime-history-card__poster,
+.anime-detail-episode,
+.anime-watch-episode,
+.anime-watch-episode__number,
+.anime-profile-links a {
+  border-color:var(--anime-line-strong) !important;
+}
+.anime-history-card__poster i b,
+.anime-watch-placeholder button,
+.anime-episode-play:hover,
+.anime-episode-play[aria-current="true"] {
+  background:var(--anime-accent) !important;
+  color:var(--anime-accent-contrast) !important;
+}
+.anime-history-empty>svg,
+.anime-profile-links a svg:last-child,
+.anime-watch-placeholder__play,
+.anime-about-external,
+.anime-about-mappings>span {
+  color:var(--anime-accent) !important;
+}
+.anime-segmented button.is-active,
+.anime-season-tabs button.is-active,
+.anime-search-tabs button.is-active,
+.anime-schedule-days button.is-active,
+.anime-schedule-event.is-active {
+  background:var(--anime-accent) !important;
+  border-color:var(--anime-accent-border) !important;
+  color:var(--anime-accent-contrast) !important;
+}
+.anime-segmented button.is-active *,
+.anime-season-tabs button.is-active *,
+.anime-search-tabs button.is-active *,
+.anime-schedule-days button.is-active * {
+  color:var(--anime-accent-contrast) !important;
+}

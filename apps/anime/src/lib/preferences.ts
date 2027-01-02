@@ -291,6 +291,8 @@ export function saveAnimePreferences(update: Partial<AnimePreferences>): AnimePr
     } catch {
       // Preferences remain usable for this page even if browser storage is unavailable.
     }
+    // Apply synchronously instead of waiting for the settings component to re-render.
+    applyAnimeTheme(next.theme, next.accentColor);
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }
   return next;
