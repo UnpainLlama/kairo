@@ -1,10 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Radio } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
 import { RequestState } from "./StateViews";
-
-const TIME_ZONE = "Africa/Johannesburg";
+import { resolveScheduleTimeZone, useAnimePreferences } from "../lib/preferences";
 
 type DayItem = { key: string; date: Date; short: string; weekday: string; full: string };
 type TimetableEvent = {
@@ -27,9 +26,9 @@ type TimetableEvent = {
 
 type TimetablePayload = { airType: string; timezone: string; events: TimetableEvent[] };
 
-function johannesburgDateParts(value: Date): { year: number; month: number; day: number } {
+function zonedDateParts(value: Date, timeZone: string): { year: number; month: number; day: number } {
   const parts = new Intl.DateTimeFormat("en", {
-    timeZone: TIME_ZONE,
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -38,13 +37,13 @@ function johannesburgDateParts(value: Date): { year: number; month: number; day:
   return { year: part("year"), month: part("month"), day: part("day") };
 }
 
-function dateKey(date: Date): string {
-  const parts = johannesburgDateParts(date);
+function dateKey(date: Date, timeZone: string): string {
+  const parts = zonedDateParts(date, timeZone);
   return parts.year + "-" + String(parts.month).padStart(2, "0") + "-" + String(parts.day).padStart(2, "0");
 }
 
-function getWeekDays(weekOffset: number): DayItem[] {
-  const local = johannesburgDateParts(new Date());
+function getWeekDays(weekOffset: number, timeZone: string): DayItem[] {
+  const local = zonedDateParts(new Date(), timeZone);
   const today = new Date(Date.UTC(local.year, local.month - 1, local.day));
   const weekday = today.getUTCDay() || 7;
   const monday = new Date(today);
@@ -55,7 +54,7 @@ function getWeekDays(weekOffset: number): DayItem[] {
     date.setUTCDate(monday.getUTCDate() + index);
     const formatterDate = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12));
     return {
-      key: dateKey(date),
+      key: dateKey(date, timeZone),
       date,
       short: new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }).format(formatterDate),
       weekday: new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(formatterDate),
@@ -74,12 +73,12 @@ function isoWeek(date: Date): { year: number; week: number } {
   return { year, week };
 }
 
-function formatTime(value?: string): string {
+function formatTime(value: string | undefined, timeZone: string): string {
   if (!value) return "Time TBA";
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "Time TBA";
-  return new Intl.DateTimeFormat("en-ZA", {
-    timeZone: TIME_ZONE,
+  return new Intl.DateTimeFormat("en", {
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -95,11 +94,14 @@ function episodeLabel(event: TimetableEvent): string {
 }
 
 export function SchedulePage() {
+  const preferences = useAnimePreferences();
+  const timeZone = resolveScheduleTimeZone(preferences.scheduleTimeZone);
   const [weekOffset, setWeekOffset] = useState(0);
   const [filter, setFilter] = useState<"All" | "Sub" | "Dub">("All");
-  const todayKey = dateKey(new Date());
+  const todayKey = dateKey(new Date(), timeZone);
   const [selectedDay, setSelectedDay] = useState(todayKey);
-  const days = useMemo(() => getWeekDays(weekOffset), [weekOffset]);
+  useEffect(() => setSelectedDay(todayKey), [todayKey]);
+  const days = useMemo(() => getWeekDays(weekOffset, timeZone), [weekOffset, timeZone]);
   const activeDay = days.find((day) => day.key === selectedDay) ?? days[0]!;
   const week = isoWeek(days[0]!.date);
   const path = useMemo(() => {
@@ -107,16 +109,16 @@ export function SchedulePage() {
     const query = new URLSearchParams({
       year: String(week.year),
       week: String(week.week),
-      tz: TIME_ZONE,
+      tz: timeZone,
     });
     return "/animeschedule/timetables/" + airType + "?" + query.toString();
-  }, [filter, week.year, week.week]);
+  }, [filter, week.year, week.week, timeZone]);
   const request = useAnimeData<TimetablePayload>(path);
   const events = request.data?.events ?? [];
   const activeEvents = events.filter((event) => {
     if (!event.episodeDate) return false;
     const date = new Date(event.episodeDate);
-    return Number.isFinite(date.getTime()) && dateKey(date) === activeDay.key;
+    return Number.isFinite(date.getTime()) && dateKey(date, timeZone) === activeDay.key;
   }).sort((left, right) => new Date(left.episodeDate ?? 0).getTime() - new Date(right.episodeDate ?? 0).getTime());
 
   const range = days[0]!.full + " – " + days[6]!.full;
@@ -125,7 +127,7 @@ export function SchedulePage() {
   return (
     <main className="anime-content-page anime-content-page--miruro anime-schedule-page">
       <div className="anime-page-heading anime-page-heading--split anime-schedule-heading">
-        <div><span><CalendarDays size={13} /> KAIRO AIRING GUIDE</span><h1>Schedule</h1><p>Weekly Japanese anime releases, converted to South African time.</p></div>
+        <div><span><CalendarDays size={13} /> KAIRO AIRING GUIDE</span><h1>Schedule</h1><p>Weekly Japanese anime releases, shown in your selected time zone.</p></div>
         <div className="anime-schedule-controls">
           <div className="anime-segmented" aria-label="Audio filter">
             {(["All", "Sub", "Dub"] as const).map((value) => <button key={value} className={filter === value ? "is-active" : ""} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{value}</button>)}
@@ -153,13 +155,13 @@ export function SchedulePage() {
             <div className="anime-schedule-empty__icon"><Clock3 size={22} /></div>
             <h2>No releases listed for this day</h2>
             <p>AnimeSchedule has no matching releases for this day and audio filter. Try another day or switch between All, Sub and Dub.</p>
-            <div className="anime-schedule-empty__filters"><span>{filter} releases</span><span>{range}</span><span>South Africa · SAST</span></div>
+            <div className="anime-schedule-empty__filters"><span>{filter} releases</span><span>{range}</span><span>{timeZone}</span></div>
           </section>}
 
           {activeEvents.map((event) => (
             <article className="anime-schedule-event" key={event.id + "-" + event.episodeDate + "-" + event.airType}>
               <div className="anime-schedule-event__time">
-                <strong>{formatTime(event.episodeDate)}</strong>
+                <strong>{formatTime(event.episodeDate, timeZone)}</strong>
                 <span>{(event.airType ?? filter).toUpperCase()}</span>
               </div>
               <Link className="anime-schedule-event__poster" to={"/" + encodeURIComponent(event.route || event.id)}>
@@ -177,7 +179,7 @@ export function SchedulePage() {
           ))}
         </section>
       </div>
-      <p className="anime-schedule-credit">Airing times are supplied by <a href="https://animeschedule.net" target="_blank" rel="noreferrer">AnimeSchedule.net</a> and displayed in {TIME_ZONE}.</p>
+      <p className="anime-schedule-credit">Airing times are supplied by <a href="https://animeschedule.net" target="_blank" rel="noreferrer">AnimeSchedule.net</a> and displayed in {timeZone}.</p>
     </main>
   );
 }

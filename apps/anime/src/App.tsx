@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
-  CalendarDays, Compass, Flame, History, Home, Search, MessageCircle, UserRound,
+  CalendarDays, Compass, Flame, History, Home, Search, UserRound,
   Settings, ArrowUpRight, Bookmark, Clock3,
 } from "lucide-react";
 import { HomePage } from "./pages/HomePage";
@@ -13,6 +13,8 @@ import { SchedulePage } from "./pages/SchedulePage";
 import { WatchGuidePage } from "./pages/WatchGuidePage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { PageHeading } from "./pages/StateViews";
+import { SettingsPage } from "./pages/SettingsPage";
+import { applyAnimeAccent, useAnimePreferences } from "./lib/preferences";
 import { getSavedAnime, type SavedAnime } from "./lib/watchHistory";
 
 function UtilityPage({ eyebrow, title, description, children }: {
@@ -65,7 +67,7 @@ const primaryNavigation = [
   { to: "/search", label: "Search", Icon: Search, matches: (path: string) => path === "/search" },
   { to: "/schedule", label: "Schedule", Icon: CalendarDays, matches: (path: string) => path === "/schedule" },
   { to: "/history", label: "History", Icon: History, matches: (path: string) => path === "/history" },
-  { to: "/community", label: "Community", Icon: MessageCircle, matches: (path: string) => path === "/community" },
+  { to: "/settings", label: "Settings", Icon: Settings, matches: (path: string) => path === "/settings" },
   { to: "/profile", label: "Profile", Icon: UserRound, matches: (path: string) => path === "/profile" || path === "/my-list" },
 ];
 
@@ -158,15 +160,15 @@ function AppHeader() {
             </Link>
           ))}
         </nav>
-        <nav className="miruro-rail__secondary" aria-label="Preferences">
-          <a className="miruro-rail__item" href="/settings" aria-label="Settings" title="Settings"><Settings size={19} /></a>
-        </nav>
       </aside>
     </>
   );
 }
 
 export default function App() {
+  const preferences = useAnimePreferences();
+  useEffect(() => applyAnimeAccent(preferences.accentColor), [preferences.accentColor]);
+
   return (
     <div className="anime-app anime-app--miruro">
       <AppHeader />
@@ -179,6 +181,7 @@ export default function App() {
         <Route path="/browse/:category" element={<BrowsePage />} />
         <Route path="/schedule" element={<SchedulePage />} />
         <Route path="/history" element={<HistoryPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/my-list" element={<MyListPage />} />
         <Route path="/community" element={<CommunityPage />} />
         <Route path="/profile" element={<ProfilePage />} />

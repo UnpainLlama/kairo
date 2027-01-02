@@ -215,8 +215,9 @@ The Anime Worker serves its app at the prefix-stripped root, so these browser-fa
 | `/anime/schedule` | Weekly schedule |
 | `/anime/watch/:id/:episode` | Anime watch page |
 | `/anime/history` | Anime watch history |
+| `/anime/settings` | Anime preferences: playback defaults, latest-episode feed, schedule time zone, accent colour and local data controls |
 | `/anime/my-list` | Anime saved list |
-| `/anime/community` | Community utility/placeholder |
+| `/anime/community` | Legacy community placeholder; removed from primary navigation |
 | `/anime/profile` | Profile utility/placeholder |
 
 The Anime app's catch-all route displays its own not-found page.

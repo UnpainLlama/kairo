@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Info, ListVideo, Play, Plus, Star } from "lucide-react";
 import { useAnimeData } from "../hooks/useAnimeData";
+import { resolveScheduleTimeZone, saveAnimePreferences, useAnimePreferences } from "../lib/preferences";
 import { RequestState } from "./StateViews";
 import { normalizeAnimeDetail, normalizeAnimeList, normalizeLatestEpisodeFeed, stripHtml } from "../lib/normalize";
 import type { AnimeEpisodeRelease, AnimeTitle } from "../lib/types";
@@ -76,16 +77,17 @@ function episodeDestination(episode: AnimeEpisodeRelease): string {
 }
 
 export function HomePage() {
+  const preferences = useAnimePreferences();
+  const episodeAirType = preferences.latestEpisodesAirType;
   const featuredRequest = useAnimeData<unknown>("/animeschedule/catalogue?page=1&sort=POPULARITY_DESC");
   const airingRequest = useAnimeData<unknown>("/animeschedule/catalogue?status=RELEASING&sort=POPULARITY_DESC&page=1");
   const upcomingRequest = useAnimeData<unknown>("/animeschedule/catalogue?status=NOT_YET_RELEASED&sort=START_DATE_DESC&page=1");
-  const [episodeAirType, setEpisodeAirType] = useState<"sub" | "dub">("sub");
   const [episodePage, setEpisodePage] = useState(1);
   const latestEpisodesPath = "/animeschedule/latest-episodes?" + new URLSearchParams({
     airType: episodeAirType,
     page: String(episodePage),
     limit: "12",
-    tz: "Africa/Johannesburg",
+    tz: resolveScheduleTimeZone(preferences.scheduleTimeZone),
   }).toString();
   const latestEpisodesRequest = useAnimeData<unknown>(latestEpisodesPath);
 
@@ -179,8 +181,8 @@ export function HomePage() {
             <h2>Latest Episodes</h2>
             <div className="anime-latest-episode-controls">
               <div className="anime-segmented" role="group" aria-label="Latest episode audio">
-                <button type="button" className={episodeAirType === "sub" ? "is-active" : ""} aria-pressed={episodeAirType === "sub"} onClick={() => { setEpisodeAirType("sub"); setEpisodePage(1); }}>Sub</button>
-                <button type="button" className={episodeAirType === "dub" ? "is-active" : ""} aria-pressed={episodeAirType === "dub"} onClick={() => { setEpisodeAirType("dub"); setEpisodePage(1); }}>Dub</button>
+                <button type="button" className={episodeAirType === "sub" ? "is-active" : ""} aria-pressed={episodeAirType === "sub"} onClick={() => { saveAnimePreferences({ latestEpisodesAirType: "sub" }); setEpisodePage(1); }}>Sub</button>
+                <button type="button" className={episodeAirType === "dub" ? "is-active" : ""} aria-pressed={episodeAirType === "dub"} onClick={() => { saveAnimePreferences({ latestEpisodesAirType: "dub" }); setEpisodePage(1); }}>Dub</button>
               </div>
               {episodeFeedMatchesRequest && episodeFeed.totalPages > 1 && <nav className="anime-latest-episode-pagination" aria-label="Latest episode pages">
                 <button type="button" aria-label="Previous feed page" disabled={episodePage <= 1 || latestEpisodesRequest.loading} onClick={() => setEpisodePage((page) => Math.max(1, page - 1))}><ChevronLeft size={13} /></button>
