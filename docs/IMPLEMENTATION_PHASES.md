@@ -50,23 +50,61 @@ Exit checks:
 
 ## Phase 3 — Shared player, settings, hardening and release
 
+**Implementation status:** all planned Phase 3 code paths are implemented on `phase-3/shared-player` and are presented in PR #160 for maintainer review. Final-head CI, keyboard/focus/screen-reader checks, responsive visual acceptance and release-environment verification remain separate gates; staging validation and deployment have not been run.
+
 **Goal:** finish the shared platform experience and close regression/release risks.
 
-Deliverables:
-- One Player page shell with media-specific playback adapters.
-- Preserve CineSrc Movie/TV behaviour and the chosen Anime playback provider order, subtitle/audio/source controls and episode navigation.
-- Playback progress/resume, completion, next episode and error recovery across supported media types.
-- CloudStream-inspired Settings: Appearance, Playback, Subtitles & Audio, Content, Accessibility, Account, Profiles, Data & Privacy and About.
-- Complete Account, Viewing Profiles, Sign In, Registration and Email Verification flows.
-- Retire obsolete Anime-only shell/page placeholders and obsolete route aliases only after tested redirects are in place.
-- Responsive, keyboard, focus, screen-reader, visual and performance verification.
-- Run tests, typecheck, production build, staging smoke tests and route/deep-link regression checks before any production release.
+**Shared player**
+- [x] One shared Player shell and type-aware route dispatcher for Movie, TV and Anime.
+- [x] Preserve Movie/TV CineSrc inside the shared shell, including strict origin/source message validation, resume/progress events, and TV episode hand-off without remounting its iframe.
+- [x] Add Anime playback inside the KAIRO app using AnimeSchedule detail and episode APIs; preserve numeric Kitsu ID compatibility.
+- [x] Preserve provider selection: ZokoAnime when a valid MAL ID exists; otherwise AnimeParadise when a provider media/episode mapping exists.
+- [x] Add ZokoAnime Sub/HSub/Dub controls and validated parent-page message handling.
+- [x] Apply ZokoAnime `time`, `resume`, `asi`, `autonext` and autoplay embed options. KAIRO, not the iframe, performs next-episode route navigation after a validated `complete` event or a validated `ended` event carrying `auto_next`.
+- [x] Add AnimeParadise HLS.js playback where Media Source Extensions are available, native-HLS fallback, adaptive quality selection, retry/recovery states and progress events.
+- [x] Normalize AnimeParadise `subData` into allowlisted HTTPS VTT tracks, route them through the same-origin proxy, and expose subtitle selection, language default, size and contrast background controls.
+- [x] Resolve short-lived AnimeParadise stream tokens on demand and keep tokens behind the same-origin HLS proxy; send provider Referer on API resolution.
+- [x] Preserve Anime history schema/key `kairo.anime.watch-history.v1`, add resume and previous/next episode navigation, honor the profile-level autoplay-on-open preference, and auto-advance when enabled and the provider reports completion.
+- [x] Route Home, Anime Details and Library episode/resume links through `/watch/anime/:id/:episode`.
+- [x] Retire the old public Anime watch-shell proxy. Legacy `/anime/watch/:id/:episode` and `/watch/:id/:episode` URLs resolve into the shared KAIRO player; the Anime Worker remains a separate internal Service Binding at `/api/anime/*`.
+- [x] Add HLS.js 1.6.15 to the root app dependencies and lockfile.
 
-Exit checks:
-- Shared player handles each supported media type without provider cross-contamination.
-- Settings persist according to account-wide or viewing-profile scope.
-- No data loss or broken legacy links.
-- Staging verification complete; production deployment requires separate explicit approval.
+**Settings and preferences**
+- [x] Add a persistent settings centre for Appearance, Playback, Subtitles & Audio, Content, Accessibility, Account, Profiles, Data & Privacy and About.
+- [x] Separate account-wide UI preferences from viewing-profile playback, subtitle and discovery preferences.
+- [x] Persist signed-in settings through authenticated D1-backed GET/PATCH routes and cache locally by account/profile scope; guest preferences remain on the device.
+- [x] Apply theme, accent, density, reduced motion, contrast and text-size preferences to the UI.
+- [x] Apply Browse category and TMDB adult-content preferences to Movies/TV discovery and search. AnimeSchedule has no equivalent adult-content flag in the current integration; the setting does not modify AnimeSchedule catalogue responses.
+- [x] Export preferences only and reset settings without touching watch history, library entries or existing Anime local-storage records.
+
+**Account and verification**
+- [x] Implement registration-triggered email verification using one-time hashed tokens, expiry, consumption and the existing verification-token table.
+- [x] Add authenticated, rate-limited verification email resend and a dedicated verification status screen.
+- [x] Keep account creation usable when email delivery is not configured; the UI explains that verification delivery is unavailable.
+- [x] Surface email verification status in Account settings while retaining Google sign-in/linking and existing viewing-profile routes.
+
+**Provider documentation reviewed**
+- ZokoAnime embed docs: https://zokoanime.video/docs. This is the provider's published embed guide. It documents the MAL iframe route, Sub/HSub/Dub variants, resume/start-time options, intro/outro skip, and parent-page auto-next signalling. KAIRO validates the iframe origin and source before consuming its messages.
+- AnimeParadise: no first-party public developer documentation was found for the current API. The KAIRO Worker adapter and the community-maintained anime-sdk reference were reviewed: https://anime-sdk.hexxt.dev/docs/providers/animeparadise/ (source: https://github.com/hexxt-git/anime-sdk). The community reference describes the Sub-only episode stream, short-lived IP-bound stream token, HLS master and VTT subtitle metadata. It is explicitly not treated as a first-party API guarantee.
+
+**Operational configuration notes**
+- Email verification uses the Resend email API. Configure Worker secrets `RESEND_API_KEY` and `AUTH_EMAIL_FROM`; set `APP_BASE_URL` to the public KAIRO origin so verification links return to the same deployment. If these bindings are absent, registration still succeeds and the app reports that email delivery is unavailable.
+- The settings migration is `0019_user_settings.sql`; apply it to each target D1 environment as part of the separately approved deployment process.
+
+**Remaining validation and release gates**
+- [x] Final-head verification passed on commit `ac700182`: root TypeScript typecheck, complete test suite and production build (run `53179508576`); Anime Worker adapter tests, frontend build and vendored Miruro syntax check (run `53179508497`); YouTube gateway typecheck/build and local KAIRO/proxy smoke tests (run `53179508578`). All deploy jobs were skipped.
+- [x] Add automated regression coverage for ZokoAnime URL/episode/auto-next contracts, AnimeParadise HLS and proxied VTT subtitle handling, numeric Kitsu compatibility, AnimeSchedule route IDs and legacy redirects. Live provider smoke tests remain a staging gate.
+- [ ] Complete keyboard/focus/screen-reader and responsive visual acceptance for player, settings and account screens.
+- [ ] Review migration `0019_user_settings.sql` against the target D1 environment and verify settings survive account/profile switching.
+- [ ] Verify email delivery using configured `RESEND_API_KEY`, `AUTH_EMAIL_FROM` and `APP_BASE_URL`; these bindings are not verified here.
+- [ ] Perform staging smoke tests after explicit staging approval. No Worker or D1 deployment has been performed by this change.
+- [ ] Production deployment remains a separate explicit approval.
+
+**Phase 3 release exit checks**
+- The shared player handles each supported media type without cross-provider message or progress contamination.
+- Account settings remain account-wide and viewing-profile settings remain profile-scoped.
+- Existing movie/TV account records, Anime history, Anime My List and legacy links are preserved.
+- Staging verification completed before release; production is never deployed without explicit approval.
 
 ## Canonical route contract
 

@@ -6,6 +6,7 @@ import type { MediaPage, MediaQueryType, MediaSummary } from '../lib/media';
 import { MediaGrid } from '../components/MediaCard';
 import { GridSkeleton, useSentinel } from '../components/MovieCard';
 import { MyListProvider } from '../lib/useMyList';
+import { useKairoSettings } from '../lib/SettingsProvider';
 import { normalizeAnimeList, type AnimeTitleLite } from '../lib/animeCatalog';
 import { clearRecentSearches, getRecentSearches, KAIRO_SEARCH_HISTORY_EVENT, rememberSearch } from '../lib/searchHistory';
 import '../styles-netflix.css';
@@ -30,6 +31,7 @@ function AnimeSearchGrid({ items }: { items: AnimeTitleLite[] }) {
 }
 
 function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { query: string; type: SearchType; params: URLSearchParams; onTypeChange: (type: SearchType) => void; onFilterChange: (key: string, value: string) => void }) {
+  const { profile: preferences } = useKairoSettings();
   const [mediaItems, setMediaItems] = useState<MediaSummary[]>([]);
   const [animeItems, setAnimeItems] = useState<AnimeTitleLite[]>([]);
   const [page, setPage] = useState(1);
@@ -66,7 +68,7 @@ function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { 
     const controller = new AbortController();
     setMediaLoading(true);
     setMediaError(null);
-    const mediaParams = new URLSearchParams({ q: query, type, page: String(page) });
+    const mediaParams = new URLSearchParams({ q: query, type, page: String(page), include_adult: String(preferences.includeAdultContent) });
     if (year) mediaParams.set('year', year);
     if (language) mediaParams.set('language', language);
     apiGet<MediaPage>('/media/search?' + mediaParams.toString(), controller.signal)
@@ -84,7 +86,7 @@ function SearchContent({ query, type, params, onTypeChange, onFilterChange }: { 
       })
       .finally(() => { if (!controller.signal.aborted) setMediaLoading(false); });
     return () => controller.abort();
-  }, [query, type, page, retry, year, language, mediaPages]);
+  }, [query, type, page, retry, year, language, mediaPages, preferences.includeAdultContent]);
 
   useEffect(() => {
     if (!query || (type !== 'all' && type !== 'anime')) {

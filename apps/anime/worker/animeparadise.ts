@@ -65,6 +65,7 @@ async function requestJson(url: URL): Promise<ApiResult> {
       method: "GET",
       headers: {
         Accept: "application/json",
+        Referer: "https://animeparadise.moe/",
         "User-Agent": USER_AGENT,
       },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -391,6 +392,32 @@ async function handleAnimeScheduleEpisodes(route: string, env: AnimeScheduleEnv,
   }, page);
 }
 
+function animeParadiseSubtitleTracks(value: unknown, requestUrl: string): Array<{ src: string; label: string; language: string }> {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const tracks: Array<{ src: string; label: string; language: string }> = [];
+  for (const entry of value) {
+    const item = record(entry);
+    const rawUrl = string(item.url) ?? string(item.src) ?? string(item.file);
+    if (!rawUrl || rawUrl.length > 4096) continue;
+    const url = allowedStreamUrl(rawUrl);
+    if (!url) continue;
+    const format = (string(item.format) ?? string(item.type) ?? "").toLowerCase();
+    if (format && format !== "vtt" && format !== "text/vtt" && format !== "subtitles") continue;
+    if (!format && !url.pathname.toLowerCase().endsWith(".vtt")) continue;
+    if (seen.has(url.toString())) continue;
+    seen.add(url.toString());
+    const label = (string(item.label) ?? string(item.name) ?? string(item.language) ?? "Subtitle").slice(0, 80);
+    const language = (string(item.language) ?? ({
+      english: "en", japanese: "ja", french: "fr", spanish: "es",
+      german: "de", italian: "it", portuguese: "pt", arabic: "ar",
+    }[label.toLowerCase()] ?? label.slice(0, 2).toLowerCase())).slice(0, 12);
+    tracks.push({ src: proxyUrlFor(url, requestUrl), label, language });
+    if (tracks.length >= 12) break;
+  }
+  return tracks;
+}
+
 async function handleStream(request: Request): Promise<Response> {
   const source = new URL(request.url).searchParams;
   const mediaId = source.get("mediaId") ?? "";
@@ -423,6 +450,7 @@ async function handleStream(request: Request): Promise<Response> {
       provider: "animeparadise",
       type: "hls",
       url: proxyUrl.toString(),
+      subtitles: animeParadiseSubtitleTracks(episode.subData, request.url),
     },
   }, 200, 0);
 }

@@ -52,3 +52,35 @@ export function removeAnimeLiked(id: string): boolean {
   const current = readAnimeLocalActivity().liked;
   return writeArray(LIKED_KEY, current.filter(item => item.id !== id));
 }
+
+
+/** Update the legacy Anime watch-history record format so existing Library cards keep working. */
+export function recordAnimeWatchProgress(
+  anime: { id: string; title: string; coverImage?: string; bannerImage?: string },
+  episodeNumber: number,
+  episodeTitle: string,
+  positionSeconds: number,
+  durationSeconds: number,
+): void {
+  if (typeof window === 'undefined' || !Number.isSafeInteger(episodeNumber) || episodeNumber < 1) return;
+  const position = Number.isFinite(positionSeconds) ? Math.max(0, positionSeconds) : 0;
+  const duration = Number.isFinite(durationSeconds) ? Math.max(0, durationSeconds) : 0;
+  const progressPercent = duration > 0 ? Math.min(100, Math.round(position / duration * 100)) : 0;
+  const entry: AnimeWatchHistoryEntry = {
+    animeId: anime.id,
+    animeTitle: anime.title,
+    episodeNumber,
+    episodeTitle: episodeTitle || 'Episode ' + episodeNumber,
+    ...(anime.coverImage ? { coverImage: anime.coverImage } : {}),
+    ...(anime.bannerImage ? { bannerImage: anime.bannerImage } : {}),
+    positionSeconds: Math.min(position, duration > 0 ? duration : position),
+    durationSeconds: duration,
+    progressPercent,
+    updatedAt: Date.now(),
+  };
+  const next = [
+    entry,
+    ...readAnimeLocalActivity().history.filter(item => !(item.animeId === anime.id && item.episodeNumber === episodeNumber)),
+  ].slice(0, 60);
+  writeArray(HISTORY_KEY, next);
+}

@@ -156,7 +156,7 @@ export default function AnimeDetailPage({ id: idProp }: { id?: string } = {}) {
               <h1>{anime.title}</h1>
               {anime.nativeTitle && anime.nativeTitle !== anime.title && <p className="nf-detail-tagline">{anime.nativeTitle}</p>}
               <div className="nf-detail-actions">
-                <Link className="nf-btn play" to={'/anime/watch/' + encodeURIComponent(anime.id) + '/1'}><Play size={18} fill="currentColor"/> Watch now</Link>
+                <Link className="nf-btn play" to={'/watch/anime/' + encodeURIComponent(anime.id) + '/1'}><Play size={18} fill="currentColor"/> Watch now</Link>
                 <button type="button" className="nf-round big" aria-pressed={saved} aria-label={saved ? 'Remove from My List' : 'Add to My List'} onClick={toggleList}>
                   {saved ? <Check size={20}/> : <Plus size={20}/>}
                 </button>
@@ -201,7 +201,7 @@ export default function AnimeDetailPage({ id: idProp }: { id?: string } = {}) {
             {!episodesLoading && !episodesError && episodes.length === 0 && <div className="nf-message">No episode metadata is available from the configured providers.</div>}
             {visibleEpisodes.length > 0 && <ol className="nf-tv-episode-list kairo-anime-episode-list">
               {visibleEpisodes.map(episode => <li key={episode.number}>
-                <Link className="nf-tv-episode-row" to={'/anime/watch/' + encodeURIComponent(anime.id) + '/' + episode.number}>
+                <Link className="nf-tv-episode-row" to={'/watch/anime/' + encodeURIComponent(anime.id) + '/' + episode.number}>
                   <span className="nf-tv-episode-number">{episode.number}</span>
                   <span className="nf-tv-episode-art">
                     {episode.imageUrl || anime.bannerImage || anime.coverImage

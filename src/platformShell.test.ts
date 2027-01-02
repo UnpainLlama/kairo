@@ -49,7 +49,11 @@ describe('KAIRO unified platform shell', () => {
   });
 
   it('uses Home, Browse, Search and Library as primary destinations', () => {
-    for (const route of ["to: '/'", "to: '/browse'", "to: '/schedule'", "to: '/search'", "to: '/library'"]) expect(app).toContain(route);
+    for (const route of ["to: '/'", "to: '/schedule'", "to: '/search'", "to: '/library'"]) expect(app).toContain(route);
+    expect(app).toContain("{ to: browseDestination, label: 'Browse' }");
+    expect(app).toContain("preferences.defaultBrowseType === 'anime'");
+    expect(app).toContain("'/browse?type=movie'");
+    expect(app).toContain("'/browse?type=tv'");
     expect(app).not.toContain('One Kairo. Two worlds.');
     expect(app).not.toContain('href="/anime"');
     expect(app).toContain('path="/anime"');
@@ -206,6 +210,7 @@ describe('KAIRO unified platform shell', () => {
 
   it('keeps the Anime Worker API and compatibility deep-link service', () => {
     const rootWorker = readProjectFile('worker/index.ts');
+    const app = readProjectFile('src/App.tsx');
     const rootWrangler = readProjectFile('wrangler.jsonc');
     expect(rootWorker).toContain('ANIME_SERVICE?:');
     expect(rootWorker).toContain("app.all('/api/anime',");
@@ -215,7 +220,10 @@ describe('KAIRO unified platform shell', () => {
     expect(rootWorker).toContain("app.all('/anime/schedule',");
     expect(rootWorker).toContain("app.all('/anime/history',");
     expect(rootWorker).toContain("app.all('/anime/:id',");
-    expect(rootWorker).toContain("app.all('/anime/watch/*',");
+    expect(rootWorker).toContain("app.all('/anime/watch/:id/:episode'");
+    expect(rootWorker).toContain("app.all('/anime/watch/*', (c) => c.redirect('/browse?genre=anime', 308));");
+    expect(rootWorker).not.toContain("app.all('/anime/watch/*', (c) => proxyAnimeRequest");
+    expect(app).toContain("const destination = '/watch/anime/' + encodeURIComponent(slug)");
     expect(rootWorker).toContain("app.all('/anime/seasonal',");
     expect(rootWorker).toContain("app.all('/anime/my-list',");
     expect(rootWorker).toContain("app.all('/anime/community',");
@@ -223,6 +231,57 @@ describe('KAIRO unified platform shell', () => {
     expect(rootWorker).toContain("app.all('/anime/*', (c) => c.redirect('/browse?genre=anime', 308));");
     expect(rootWorker).not.toContain("app.all('/anime/*', (c) => proxyAnimeRequest");
     expect(rootWrangler).toContain('"binding": "ANIME_SERVICE"');
+  });
+
+  it('routes Movie, TV and Anime through the shared type-aware Player entry point', () => {
+    const app = readProjectFile('src/App.tsx');
+    const player = readProjectFile('src/pages/PlayerPage.tsx');
+    const shell = readProjectFile('src/components/PlayerShell.tsx');
+    expect(app).toContain('<Route path="/watch/movie/:externalId" element={<PlayerPage mediaType="movie" />} />');
+    expect(app).toContain('<Route path="/watch/tv/:externalId/season/:seasonNumber/episode/:episodeNumber" element={<PlayerPage mediaType="tv" />} />');
+    expect(app).toContain('<Route path="/watch/anime/:id/:episode" element={<PlayerPage mediaType="anime" />} />');
+    expect(player).toContain("mediaType === 'movie'");
+    expect(player).toContain("mediaType === 'tv'");
+    expect(player).toContain('<AnimePlayerPage />');
+    expect(shell).toContain('kairo-player-topbar');
+    const cine = readProjectFile('src/components/CineSrcEmbedPlayer.tsx');
+    expect(cine).toContain('<PlayerShell title={title}');
+    expect(cine).toContain('event.origin !== CINESRC_ORIGIN');
+    expect(cine).toContain('event.source !== frameRef.current?.contentWindow');
+    const anime = readProjectFile('src/pages/AnimePlayerPage.tsx');
+    expect(anime).toContain('<PlayerShell');
+    expect(anime).toContain('recordAnimeWatchProgress');
+    expect(anime).toContain('aria-label="Previous episode"');
+    expect(anime).toContain('aria-label="Next episode"');
+    expect(anime).toContain('const canGoNext');
+    expect(anime).toContain('/api/anime/stream?');
+    expect(anime).toContain('event.origin !== ZOKOANIME_MESSAGE_ORIGIN');
+    expect(anime).toContain('event.source !== zokoFrame.current?.contentWindow');
+    const queueLinks = readProjectFile('src/pages/MoviesHomePage.tsx');
+    expect(queueLinks).not.toContain('/anime/watch/');
+  });
+
+  it('preserves CineSrc and ZokoAnime message-origin/source validation', () => {
+    const cine = readProjectFile('src/components/CineSrcEmbedPlayer.tsx');
+    const anime = readProjectFile('src/pages/AnimePlayerPage.tsx');
+    expect(cine).toContain('event.origin !== CINESRC_ORIGIN');
+    expect(cine).toContain('event.source !== frameRef.current?.contentWindow');
+    expect(anime).toContain('event.origin !== ZOKOANIME_MESSAGE_ORIGIN');
+    expect(anime).toContain('event.source !== zokoFrame.current?.contentWindow');
+    expect(anime).toContain("'/api/anime/stream?'");
+    expect(anime).toContain("'/api/anime/episodes/animeschedule/'");
+    expect(anime).toContain('recordAnimeWatchProgress');
+  });
+
+  it('includes the HLS.js dependency and common HLS player surface', () => {
+    const rootPackage = readProjectFile('package.json');
+    const lock = readProjectFile('package-lock.json');
+    const hls = readProjectFile('src/components/KairoHlsPlayer.tsx');
+    expect(rootPackage).toContain('"hls.js": "1.6.15"');
+    expect(lock).toContain('"node_modules/hls.js"');
+    expect(hls).toContain('Hls.isSupported()');
+    expect(hls).toContain('MANIFEST_PARSED');
+    expect(hls).toContain('currentLevel');
   });
 
   it('keeps Movie CSS isolated from unrelated pages', () => {

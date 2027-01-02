@@ -4179,3 +4179,96 @@ img { display: block; }
 
 .kairo-search-filters input { min-width:132px; height:35px; padding:0 10px; border:1px solid #383e49; border-radius:7px; background:#171a20; color:#edf0f4; font-size:11px; }
 .kairo-search-filters input:focus-visible { outline:2px solid #e8ebf0; outline-offset:2px; }
+
+
+/* Phase 3 — one KAIRO player frame shared by Movie, TV and Anime adapters. */
+.kairo-player-shell { position:fixed; inset:0; z-index:75; overflow:hidden; background:#000; color:#f4f5f7; }
+.kairo-player-topbar { position:absolute; z-index:100; inset:0 0 auto; display:flex; align-items:center; gap:14px; min-height:58px; padding:0 clamp(14px,2.2vw,30px); background:linear-gradient(180deg,rgba(0,0,0,.87),rgba(0,0,0,.48) 72%,transparent); }
+.kairo-player-topbar > button { display:grid; place-items:center; width:38px; height:38px; flex:none; border:1px solid rgba(255,255,255,.17); border-radius:50%; background:rgba(0,0,0,.26); color:#fff; }
+.kairo-player-topbar > button:hover { background:rgba(255,255,255,.16); }
+.kairo-player-brand { display:inline-flex; align-items:center; gap:7px; flex:none; color:#fff; font-size:10px; font-weight:900; letter-spacing:.14em; }
+.kairo-player-brand i { width:3px; height:3px; border-radius:50%; background:#858b96; }
+.kairo-player-topbar > strong { overflow:hidden; min-width:0; color:rgba(245,246,248,.83); font-size:12px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+.kairo-player-topbar-actions { display:flex; align-items:center; justify-content:flex-end; gap:9px; margin-left:auto; }
+.kairo-player-source { display:inline-flex; align-items:center; gap:6px; padding:7px 9px; border:1px solid rgba(255,255,255,.18); border-radius:7px; background:rgba(0,0,0,.52); color:#dfe2e8; }
+.kairo-player-source select { max-width:145px; background:transparent; color:#fff; font-size:11px; }
+.kairo-player-source option { color:#111; }
+.kairo-player-language { display:flex; gap:3px; padding:3px; border:1px solid rgba(255,255,255,.15); border-radius:999px; background:rgba(0,0,0,.55); }
+.kairo-player-language button { padding:5px 8px; border-radius:999px; color:#afb5bf; font-size:9px; font-weight:850; }
+.kairo-player-language button.active { background:#f0f1f3; color:#15171b; }
+.kairo-player-state { position:absolute; inset:58px 0 0; display:grid; place-content:center; justify-items:center; gap:14px; padding:25px; background:#08090b; color:#aeb5c0; text-align:center; }
+.kairo-player-state.is-error { color:#ffb9b9; }
+.kairo-player-state p { max-width:50ch; }
+.kairo-player-canvas { position:absolute; inset:0; }
+.kairo-player-inline-error { padding:12px 15px; border:1px solid rgba(255,130,130,.2); border-radius:7px; background:rgba(92,20,20,.24); color:#ffb4b4; font-size:12px; }
+.kairo-anime-player-layout { position:absolute; inset:58px 0 0; display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,330px); min-height:0; background:#070809; }
+.kairo-anime-player-primary { display:grid; grid-template-rows:minmax(0,1fr) auto auto; min-width:0; min-height:0; overflow:auto; }
+.kairo-anime-player-stage { position:relative; display:grid; place-items:center; min-height:260px; overflow:hidden; background-color:#050607; background-position:center; background-size:cover; }
+.kairo-anime-player-iframe { width:100%; height:100%; min-height:360px; border:0; background:#000; }
+.kairo-hls-player { position:absolute; inset:0; display:grid; place-items:center; background:#000; }
+.kairo-hls-player video { width:100%; height:100%; max-height:100%; background:#000; object-fit:contain; }
+.kairo-hls-quality { position:absolute; right:16px; bottom:58px; display:flex; align-items:center; gap:7px; padding:6px 9px; border:1px solid rgba(255,255,255,.18); border-radius:6px; background:rgba(0,0,0,.72); color:#dfe3e9; font-size:10px; }
+.kairo-hls-quality select { background:transparent; color:#fff; font-size:10px; }
+.kairo-hls-quality option { color:#111; }
+.kairo-anime-player-placeholder { display:grid; justify-items:center; gap:13px; padding:30px; color:#c4cad4; text-align:center; }
+.kairo-anime-player-placeholder > span { max-width:50ch; font-size:13px; }
+.kairo-anime-player-placeholder button { display:inline-flex; align-items:center; gap:9px; padding:11px 18px; border-radius:7px; background:#f0f1f3; color:#111318; font-size:12px; font-weight:850; }
+.kairo-anime-player-placeholder button:disabled { opacity:.45; cursor:not-allowed; }
+.kairo-anime-player-summary { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 20px 5px; background:#0b0d10; }
+.kairo-anime-player-summary > div { min-width:0; }
+.kairo-anime-player-summary span { color:#9299a5; font-size:9px; font-weight:850; letter-spacing:.13em; }
+.kairo-anime-player-summary h1 { margin-top:5px; color:#f5f6f8; font-size:19px; font-weight:850; letter-spacing:-.025em; }
+.kairo-anime-player-summary p { margin-top:4px; color:#a9b0bc; font-size:11px; }
+.kairo-anime-player-summary > button { display:inline-flex; align-items:center; gap:6px; flex:none; padding:8px 11px; border:1px solid rgba(255,255,255,.17); border-radius:6px; background:rgba(255,255,255,.05); color:#f2f3f6; font-size:10px; font-weight:750; }
+.kairo-anime-player-queue { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-width:0; min-height:0; border-left:1px solid rgba(255,255,255,.09); background:#0c0e11; }
+.kairo-anime-player-queue > header { display:flex; align-items:center; justify-content:space-between; padding:15px 15px 12px; border-bottom:1px solid rgba(255,255,255,.08); }
+.kairo-anime-player-queue > header h2 { color:#f2f3f5; font-size:13px; font-weight:850; }
+.kairo-anime-player-queue > header span { color:#8f97a4; font-size:10px; }
+.kairo-anime-player-queue-list { overflow-y:auto; min-height:0; padding:6px; }
+.kairo-anime-player-queue-list > a { position:relative; display:grid; grid-template-columns:74px 24px minmax(0,1fr); gap:9px; align-items:center; min-height:62px; padding:7px; border:1px solid transparent; border-radius:7px; color:#c8ced7; }
+.kairo-anime-player-queue-list > a:hover { background:rgba(255,255,255,.055); }
+.kairo-anime-player-queue-list > a.active { border-color:rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#fff; }
+.kairo-anime-player-queue-list > a > span { display:block; overflow:hidden; aspect-ratio:16/9; border-radius:4px; background:#20242c; }
+.kairo-anime-player-queue-list img { width:100%; height:100%; object-fit:cover; }
+.kairo-anime-player-queue-list > a > b { color:#929aa6; font-size:10px; font-variant-numeric:tabular-nums; }
+.kairo-anime-player-queue-list > a > strong { overflow:hidden; font-size:10px; font-weight:750; text-overflow:ellipsis; white-space:nowrap; }
+.kairo-anime-player-queue-list > a > small { position:absolute; right:8px; bottom:5px; color:#bfc6d0; font-size:7px; font-weight:850; letter-spacing:.1em; }
+.kairo-anime-player-queue > button { display:flex; align-items:center; justify-content:center; gap:8px; margin:8px; padding:9px; border:1px solid rgba(255,255,255,.12); border-radius:6px; color:#dce1e8; font-size:10px; }
+.kairo-anime-player-queue > button:disabled { opacity:.45; }
+.kairo-anime-player-footer { position:absolute; right:0; bottom:0; display:flex; gap:14px; padding:0 12px 7px; color:#7f8794; font-size:8px; pointer-events:none; }
+@media(max-width:850px) {
+ .kairo-anime-player-layout { grid-template-columns:minmax(0,1fr) 230px; }
+ .kairo-player-brand { display:none; }
+ .kairo-anime-player-summary h1 { font-size:15px; }
+}
+@media(max-width:650px) {
+ .kairo-player-topbar { min-height:52px; gap:8px; padding-inline:9px; }
+ .kairo-player-topbar > strong { font-size:10px; }
+ .kairo-player-topbar-actions { gap:5px; }
+ .kairo-player-source { padding:6px; }
+ .kairo-player-source select { max-width:96px; font-size:9px; }
+ .kairo-player-language { gap:1px; }
+ .kairo-player-language button { padding:5px 6px; font-size:8px; }
+ .kairo-anime-player-layout { inset:52px 0 0; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) minmax(160px,32vh); }
+ .kairo-anime-player-primary { grid-template-rows:minmax(180px,1fr) auto; }
+ .kairo-anime-player-queue { border-left:0; border-top:1px solid rgba(255,255,255,.1); }
+ .kairo-anime-player-queue-list { display:flex; gap:7px; overflow-x:auto; padding:7px 9px; }
+ .kairo-anime-player-queue-list > a { flex:0 0 200px; min-height:54px; }
+ .kairo-anime-player-queue-list > a > span { width:65px; }
+ .kairo-anime-player-queue > button { margin:4px 9px 7px; }
+ .kairo-anime-player-summary { padding:10px 12px 7px; }
+ .kairo-anime-player-summary h1 { font-size:13px; }
+ .kairo-anime-player-footer { display:none; }
+}
+@media(prefers-reduced-motion:reduce) { .kairo-player-shell * { transition:none!important; animation:none!important; } }
+
+.kairo-anime-player-summary-actions { display:flex; align-items:center; gap:9px; flex:none; }
+.kairo-anime-player-stepper { display:flex; gap:4px; }
+.kairo-anime-player-stepper button { display:grid; place-items:center; width:30px; height:30px; border:1px solid rgba(255,255,255,.16); border-radius:6px; background:rgba(255,255,255,.04); color:#f0f2f5; }
+.kairo-anime-player-stepper button:hover { background:rgba(255,255,255,.12); }
+.kairo-anime-player-stepper button:disabled { opacity:.35; cursor:not-allowed; }
+@media(max-width:650px) {
+ .kairo-anime-player-summary-actions { gap:5px; }
+ .kairo-anime-player-stepper button { width:27px; height:27px; }
+ .kairo-anime-player-summary > button { padding:7px; font-size:9px; }
+}

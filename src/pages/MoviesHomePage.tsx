@@ -88,7 +88,7 @@ function episodeAge(value?: string): string {
 
 function episodeHref(episode: AnimeEpisodeLite): string {
  return episode.airType === 'sub' || Boolean(episode.malId)
-  ? '/anime/watch/' + encodeURIComponent(episode.route) + '/' + episode.episodeNumber
+  ? '/watch/anime/' + encodeURIComponent(episode.route) + '/' + episode.episodeNumber
   : '/title/anime/' + encodeURIComponent(episode.id);
 }
 
@@ -193,7 +193,7 @@ function AnimeContinueWatchingRail() {
   <div className="kairo-home-continue-anime-grid">
    {items.map(item=>{
     const percent=Math.max(0,Math.min(100,Number(item.progressPercent)||0));
-    return <Link className="kairo-home-continue-anime-card" to={'/anime/watch/'+encodeURIComponent(item.animeId)+'/'+item.episodeNumber} key={item.animeId+':'+item.episodeNumber}>
+    return <Link className="kairo-home-continue-anime-card" to={'/watch/anime/'+encodeURIComponent(item.animeId)+'/'+item.episodeNumber} key={item.animeId+':'+item.episodeNumber}>
      <span className="kairo-home-continue-anime-art">{item.coverImage?<img src={item.coverImage} alt="" loading="lazy" decoding="async"/>:<i/>}<b>EP {item.episodeNumber}</b><span className="kairo-home-continue-progress"><i style={{width:percent+'%'}}/></span></span>
      <strong>{item.animeTitle}</strong><small>{item.episodeTitle||'Episode '+item.episodeNumber} · {Math.round(percent)}% watched</small>
     </Link>;

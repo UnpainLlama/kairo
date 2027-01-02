@@ -203,13 +203,24 @@ describe("AnimeParadise independent playback adapter", () => {
   });
 
   it("resolves a provider-native episode ID into a proxied HLS URL", async () => {
-    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
       expect(url.hostname).toBe("api.animeparadise.moe");
       expect(url.pathname).toBe("/ep/naruto-ep-1");
+      expect(new Headers(init?.headers).get("Referer")).toBe("https://animeparadise.moe/");
       expect(url.searchParams.get("origin")).toBe("ap-naruto");
       return Response.json({
-        data: { episode: { streamLink: "signed-stream-token", subData: [] } },
+        data: { episode: {
+          streamLink: "signed-stream-token",
+          subData: [
+            { url: "https://cdn.animeparadise.moe/subs/episode-1.vtt", label: "English", language: "en", format: "vtt" },
+            { url: "https://cdn.animeparadise.moe/subs/episode-1.vtt", label: "English duplicate", language: "en", format: "vtt" },
+            { url: "http://cdn.animeparadise.moe/subs/insecure.vtt", label: "Insecure", language: "en", format: "vtt" },
+            { url: "https://attacker.example/subs/tracker.vtt", label: "Untrusted host", language: "en", format: "vtt" },
+            { url: "https://attacker.example/subs/tracker.vtt", label: "Untrusted host", language: "en", format: "vtt" },
+            { url: "https://cdn.animeparadise.moe/subs/episode-1.ass", label: "ASS", language: "en", format: "ass" },
+          ],
+        } },
       });
     });
     vi.stubGlobal("fetch", mockFetch);
@@ -217,7 +228,7 @@ describe("AnimeParadise independent playback adapter", () => {
     const response = await handleAnimeParadiseRequest(new Request(
       "https://anime.example/api/anime/stream?provider=animeparadise&mediaId=ap-naruto&episodeId=naruto-ep-1",
     ));
-    const body = await response?.json() as { success: boolean; data: { provider: string; type: string; url: string } };
+    const body = await response?.json() as { success: boolean; data: { provider: string; type: string; url: string; subtitles: Array<{ src: string; label: string; language: string }> } };
     const proxyUrl = new URL(body.data.url);
 
     expect(response?.status).toBe(200);
@@ -226,6 +237,40 @@ describe("AnimeParadise independent playback adapter", () => {
     expect(body.data.type).toBe("hls");
     expect(proxyUrl.pathname).toBe("/api/anime/stream-proxy");
     expect(proxyUrl.searchParams.get("url")).toBe("https://stream.animeparadise.moe/m3u8?url=signed-stream-token");
+    expect(body.data.subtitles).toEqual([{
+      src: expect.stringContaining("/api/anime/stream-proxy?url="),
+      label: "English",
+      language: "en",
+    }]);
+    const subtitleProxy = new URL(body.data.subtitles[0]!.src);
+    expect(subtitleProxy.pathname).toBe("/api/anime/stream-proxy");
+    expect(subtitleProxy.searchParams.get("url")).toBe("https://cdn.animeparadise.moe/subs/episode-1.vtt");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("serves proxied AnimeParadise VTT subtitles with provider request headers", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      expect(url.toString()).toBe("https://cdn.animeparadise.moe/subs/episode-1.vtt");
+      expect(new Headers(init?.headers).get("Referer")).toBe("https://animeparadise.moe/");
+      return new Response("WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello\n", {
+        status: 200,
+        headers: { "Content-Type": "text/vtt; charset=utf-8" },
+      });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await handleAnimeParadiseRequest(new Request(
+      "https://anime.example/api/anime/stream-proxy?url=" +
+        encodeURIComponent("https://cdn.animeparadise.moe/subs/episode-1.vtt"),
+    ));
+    const body = await response?.text();
+
+    expect(response?.status).toBe(200);
+    expect(response?.headers.get("content-type")).toContain("text/vtt");
+    expect(response?.headers.get("access-control-allow-origin")).toBe("https://anime.example");
+    expect(body).toContain("WEBVTT");
+    expect(body).toContain("Hello");
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
