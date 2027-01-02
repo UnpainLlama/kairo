@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MOVIES_PREFERENCES,
   sanitizeMoviesPreferences,
+  resolveMovieAccentContrast,
 } from "./moviesPreferences";
 
 describe("Movies preferences", () => {
@@ -29,6 +30,13 @@ describe("Movies preferences", () => {
       showTrailers: true,
       showCast: false,
     });
+  });
+
+  it("chooses readable text for light and dark accent swatches", () => {
+    expect(resolveMovieAccentContrast("white")).toBe("#171717");
+    expect(resolveMovieAccentContrast("violet")).toBe("#171717");
+    expect(resolveMovieAccentContrast("maroon")).toBe("#FFFFFF");
+    expect(resolveMovieAccentContrast("navy-blue")).toBe("#FFFFFF");
   });
 
   it("repairs individual invalid values without discarding valid preferences", () => {
