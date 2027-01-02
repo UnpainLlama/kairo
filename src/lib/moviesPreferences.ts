@@ -176,6 +176,9 @@ export function applyMoviesPreferences(preferences: MoviesPreferences): void {
   root.style.setProperty("--nf-muted", theme.muted);
   root.style.setProperty("--nf-accent", accent.color);
   root.style.setProperty("--nf-accent-bg", accent.soft);
+  root.style.setProperty("--surface-3", theme.surface2);
+  root.style.setProperty("--line", "color-mix(in srgb, " + theme.text + " 12%, transparent)");
+  root.style.setProperty("--line-2", "color-mix(in srgb, " + theme.text + " 20%, transparent)");
   root.style.setProperty("--bg", theme.background);
   root.style.setProperty("--surface", theme.surface);
   root.style.setProperty("--surface-2", theme.surface2);
@@ -184,7 +187,6 @@ export function applyMoviesPreferences(preferences: MoviesPreferences): void {
   root.style.setProperty("--dim", theme.muted);
   root.style.setProperty("--accent", accent.color);
   root.style.setProperty("--accent-bg", accent.soft);
-  root.style.setProperty("--nf-accent", accent.color);
 }
 
 export function useMoviesPreferences(): MoviesPreferences {
