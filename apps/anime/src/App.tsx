@@ -14,7 +14,7 @@ import { WatchGuidePage } from "./pages/WatchGuidePage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { PageHeading } from "./pages/StateViews";
 import { SettingsPage } from "./pages/SettingsPage";
-import { applyAnimeAccent, useAnimePreferences } from "./lib/preferences";
+import { applyAnimeTheme, useAnimePreferences } from "./lib/preferences";
 import { getSavedAnime, type SavedAnime } from "./lib/watchHistory";
 
 function UtilityPage({ eyebrow, title, description, children }: {
@@ -167,7 +167,14 @@ function AppHeader() {
 
 export default function App() {
   const preferences = useAnimePreferences();
-  useEffect(() => applyAnimeAccent(preferences.accentColor), [preferences.accentColor]);
+  useEffect(() => {
+    const apply = () => applyAnimeTheme(preferences.theme, preferences.accentColor);
+    apply();
+    if (preferences.theme !== "system") return;
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [preferences.theme, preferences.accentColor]);
 
   return (
     <div className="anime-app anime-app--miruro">

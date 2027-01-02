@@ -1,0 +1,586 @@
+/* CloudStream-compatible Anime theme layer.
+   Loaded after styles.css and miruro-overrides.css so these tokens are authoritative. */
+:root {
+  color-scheme: dark;
+  --anime-bg: #000000;
+  --anime-surface: #000000;
+  --anime-surface-2: #121212;
+  --anime-surface-3: #000000;
+  --anime-text: #e9eaee;
+  --anime-muted: #9ba0a4;
+  --anime-dim: rgba(155,160,164,.78);
+  --anime-icon: #9ba0a6;
+  --anime-line: rgba(255,255,255,.10);
+  --anime-line-strong: rgba(255,255,255,.18);
+  --anime-header-bg: rgba(0,0,0,.94);
+  --anime-control-bg: #000000;
+  --anime-hover: rgba(255,255,255,.07);
+  --anime-accent: #3d50fa;
+  --anime-accent-soft: rgba(61,80,250,.15);
+  --anime-accent-contrast: #fff;
+  --anime-accent-border: rgba(61,80,250,.45);
+}
+
+html,
+body,
+#root {
+  background: var(--anime-bg) !important;
+  color: var(--anime-text);
+}
+
+body,
+.anime-app,
+.anime-app--miruro {
+  background: var(--anime-bg) !important;
+  color: var(--anime-text) !important;
+}
+
+.anime-app {
+  min-height: 100vh;
+  transition: background-color .18s ease, color .18s ease;
+}
+
+/* Shared shell, navigation and page canvases */
+.miruro-searchbar__form,
+.miruro-rail,
+.miruro-footer,
+.anime-settings-card,
+.anime-settings-data-actions > div,
+.anime-settings-theme,
+.anime-settings-accent,
+.anime-settings-reset button,
+.anime-history-empty,
+.anime-history-item,
+.anime-provider-block,
+.anime-playback-section,
+.anime-side-panel,
+.miruro-detail-side-panel,
+.miruro-watch-side-panel,
+.miruro-about-card,
+.anime-detail-block,
+.anime-about-card,
+.anime-filter-panel,
+.anime-filters,
+.anime-search-tabs,
+.anime-schedule-week,
+.anime-schedule-toolbar,
+.anime-schedule-days button,
+.anime-schedule-event,
+.anime-schedule-empty,
+.anime-episode-item {
+  background-color: var(--anime-surface) !important;
+  border-color: var(--anime-line) !important;
+  color: var(--anime-text);
+}
+
+.miruro-rail,
+.miruro-footer {
+  background-color: var(--anime-header-bg) !important;
+  border-color: var(--anime-line) !important;
+}
+
+.miruro-searchbar__form {
+  background: var(--anime-header-bg) !important;
+  border: 1px solid var(--anime-line) !important;
+}
+
+.anime-content-page,
+.anime-home,
+.anime-home--miruro,
+.anime-home__below,
+.anime-home__below--miruro,
+.miruro-detail-page,
+.miruro-watch-page {
+  background: var(--anime-bg) !important;
+  color: var(--anime-text) !important;
+}
+
+.miruro-detail-hero {
+  background-color: var(--anime-surface) !important;
+}
+
+.anime-detail-hero {
+  background-color: var(--anime-surface) !important;
+}
+
+/* Main copy and secondary copy */
+.anime-page-heading h1,
+.anime-section__heading h2,
+.anime-section-intro h2,
+.anime-side-panel__heading h2,
+.anime-home__below--miruro .anime-side-panel__heading h2,
+.anime-detail-hero__copy h1,
+.anime-detail-section-heading h2,
+.anime-block-heading h2,
+.anime-schedule-empty h2,
+.anime-schedule-event__copy > a,
+.anime-schedule-days button > strong,
+.anime-schedule-week > strong,
+.anime-schedule-toolbar strong,
+.anime-latest-episode-card > strong,
+.anime-latest-episode-card > strong > span,
+.miruro-detail-hero__copy h1,
+.miruro-detail-section-heading h2,
+.miruro-detail-side-panel__heading h2,
+.miruro-watch-side-panel__heading h2,
+.miruro-detail-related-grid .anime-card__meta strong,
+.miruro-detail-more-track .anime-card__meta strong,
+.anime-card__meta strong,
+.anime-row-card__content > strong,
+.anime-detail-episode__copy strong,
+.anime-detail-block > p,
+.anime-detail-episode,
+.miruro-about-card dd,
+.miruro-detail-episode > strong,
+.miruro-detail-synopsis > strong {
+  color: var(--anime-text) !important;
+}
+
+.anime-page-heading p,
+.anime-section__heading a,
+.anime-section-intro > a,
+.anime-section__heading > a,
+.anime-side-panel__empty,
+.anime-row-card__description,
+.anime-row-card__meta,
+.anime-card__meta span,
+.anime-detail-description,
+.anime-detail-romanji,
+.anime-genre-list span,
+.anime-episode-group h3,
+.anime-note,
+.anime-results-heading,
+.anime-filters label,
+.anime-schedule-toolbar span,
+.anime-schedule-days button > small,
+.anime-schedule-empty p,
+.anime-schedule-event__time span,
+.anime-schedule-event__copy > span,
+.anime-schedule-event__copy > small,
+.anime-schedule-credit,
+.miruro-detail-hero__native,
+.miruro-detail-hero__metadata > span,
+.miruro-detail-synopsis > p,
+.miruro-detail-synopsis > span,
+.miruro-detail-section-heading > span,
+.miruro-detail-section-heading p,
+.miruro-detail-taxonomy h3,
+.miruro-detail-external h3,
+.miruro-detail-side-item__copy small,
+.miruro-watch-side-item__copy small,
+.miruro-detail-footnote,
+.miruro-detail-empty,
+.anime-settings-card__heading p,
+.anime-settings-field small,
+.anime-settings-note,
+.anime-settings-data-actions small,
+.anime-settings-reset p {
+  color: var(--anime-muted) !important;
+}
+
+/* Cards, list rows and filter surfaces */
+.anime-card__poster,
+.anime-latest-episode-card__poster,
+.anime-side-item__poster,
+.anime-row-card__poster,
+.anime-detail-hero__poster,
+.anime-detail-episode,
+.anime-detail-episode__number,
+.anime-schedule-event__poster,
+.miruro-detail-hero__poster,
+.miruro-detail-episode__art,
+.miruro-detail-side-item,
+.miruro-watch-side-item,
+.miruro-about-card,
+.miruro-detail-taxonomy > div > span,
+.miruro-detail-related-grid .anime-card__poster,
+.miruro-detail-more-track .anime-card__facts i,
+.anime-latest-episode-card__facts i,
+.anime-schedule-event__details {
+  background-color: var(--anime-surface-3) !important;
+  border-color: var(--anime-line) !important;
+}
+
+.anime-side-panel,
+.anime-home__below--miruro .anime-side-panel,
+.miruro-detail-side-panel,
+.miruro-watch-side-panel,
+.anime-settings-card,
+.anime-filter-panel,
+.anime-filters,
+.anime-search-tabs,
+.anime-schedule-toolbar,
+.anime-schedule-week,
+.anime-schedule-empty,
+.anime-detail-block,
+.anime-about-card,
+.anime-provider-block,
+.anime-playback-section {
+  background: var(--anime-surface) !important;
+  border-color: var(--anime-line) !important;
+}
+
+.anime-row-card,
+.anime-home__below--miruro .anime-side-item,
+.anime-schedule-event,
+.anime-detail-episode,
+.miruro-detail-side-item,
+.miruro-watch-side-item {
+  background: var(--anime-surface-3) !important;
+  border-color: var(--anime-line) !important;
+}
+
+.anime-row-card:hover,
+.anime-home__below--miruro .anime-side-item:hover,
+.miruro-detail-side-item:hover,
+.miruro-watch-side-item:hover,
+.anime-detail-episode:hover {
+  background: var(--anime-hover) !important;
+  border-color: var(--anime-accent-border) !important;
+}
+
+.anime-row-card__wash {
+  background: linear-gradient(90deg, var(--anime-surface-3), color-mix(in srgb, var(--anime-surface-3) 80%, transparent)) !important;
+}
+
+.anime-detail-episode__number {
+  color: var(--anime-accent) !important;
+  background: var(--anime-accent-soft) !important;
+}
+
+.anime-detail-episode__copy small,
+.anime-detail-episode > svg,
+.anime-about-card dt,
+.anime-detail-footnote,
+.miruro-detail-footnote a,
+.miruro-detail-external a,
+.miruro-detail-show-all,
+.miruro-detail-empty,
+.miruro-schedule-period {
+  color: var(--anime-muted) !important;
+}
+
+/* Form fields and segmented controls */
+.anime-search-form input,
+.anime-filters select,
+.anime-filters input,
+.anime-season-controls select,
+.anime-settings-field select {
+  color: var(--anime-text) !important;
+  background: var(--anime-control-bg) !important;
+  border-color: var(--anime-line-strong) !important;
+  color-scheme: inherit;
+}
+
+.anime-search-form input::placeholder,
+.anime-filters input::placeholder {
+  color: var(--anime-muted) !important;
+}
+
+.anime-segmented,
+.anime-latest-episode-controls .anime-segmented,
+.anime-schedule-search,
+.anime-latest-episode-pagination button {
+  background: var(--anime-surface-3) !important;
+  border-color: var(--anime-line) !important;
+}
+
+.anime-segmented button,
+.anime-season-tabs button,
+.anime-search-tabs button {
+  color: var(--anime-muted) !important;
+}
+
+.anime-segmented button.is-active,
+.anime-latest-episode-controls .anime-segmented button.is-active,
+.anime-season-tabs button.is-active,
+.anime-search-tabs button.is-active,
+.anime-schedule-days button.is-active {
+  color: var(--anime-accent-contrast) !important;
+  background: var(--anime-accent) !important;
+  border-color: var(--anime-accent-border) !important;
+}
+
+.anime-schedule-days button.is-active > span,
+.anime-schedule-days button.is-active > strong {
+  color: var(--anime-accent-contrast) !important;
+}
+
+.anime-schedule-event__details,
+.anime-schedule-event__details:hover,
+.anime-latest-episode-pagination button {
+  color: var(--anime-text) !important;
+  border-color: var(--anime-line) !important;
+}
+
+/* Primary actions, selected navigation, focus and status indicators */
+.anime-button--primary,
+.anime-search-form button,
+.anime-pagination button,
+.anime-episode-play:hover,
+.anime-episode-play[aria-current="true"],
+.miruro-action-primary {
+  background: var(--anime-accent) !important;
+  border-color: var(--anime-accent) !important;
+  color: var(--anime-accent-contrast) !important;
+}
+
+.anime-button--primary:hover,
+.anime-search-form button:hover,
+.anime-pagination button:hover,
+.miruro-action-primary:hover {
+  filter: brightness(1.08);
+}
+
+.anime-button--secondary,
+.miruro-action-secondary {
+  background: var(--anime-surface-3) !important;
+  border-color: var(--anime-line-strong) !important;
+  color: var(--anime-text) !important;
+}
+
+.anime-episode-item a,
+.anime-episode-play,
+.anime-episode-play:hover,
+.anime-episode-play[aria-current="true"],
+.anime-provider-label > span,
+.anime-latest-episode-controls > a,
+.anime-detail-facts .anime-status-pill,
+.anime-status-pill,
+.anime-settings-card__heading > span,
+.anime-settings-data-actions > div > span svg,
+.anime-settings-feedback,
+.anime-settings-reset button:hover {
+  color: var(--anime-accent) !important;
+}
+
+.anime-episode-play,
+.anime-status-pill,
+.anime-provider-label > span,
+.anime-settings-card__heading > span {
+  border-color: var(--anime-accent-border) !important;
+  background: var(--anime-accent-soft) !important;
+}
+
+.anime-status-pill i,
+.anime-spinner {
+  background-color: var(--anime-accent) !important;
+  border-top-color: var(--anime-accent) !important;
+}
+
+.miruro-rail__item.is-active,
+.anime-sidebar nav a.is-active,
+.anime-settings-accent.is-active,
+.anime-settings-theme.is-active {
+  border-color: var(--anime-accent) !important;
+  color: var(--anime-accent) !important;
+  background: var(--anime-accent-soft) !important;
+}
+
+.anime-episode-item a,
+.anime-detail-episode__number,
+.anime-schedule-empty__icon,
+.anime-settings-card__heading > span {
+  color: var(--anime-accent) !important;
+}
+
+:focus-visible {
+  outline-color: var(--anime-accent) !important;
+}
+
+/* Settings: nine palette options with full palette previews */
+.anime-settings-card--appearance {
+  min-width: 0;
+}
+
+.anime-settings-themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.anime-settings-theme {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--anime-line) !important;
+  border-radius: 7px;
+  background: var(--anime-surface-3) !important;
+  color: var(--anime-text) !important;
+  text-align: left;
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+
+.anime-settings-theme:hover {
+  border-color: var(--anime-accent-border) !important;
+  transform: translateY(-1px);
+}
+
+.anime-settings-theme.is-active {
+  border-color: var(--anime-accent) !important;
+  box-shadow: inset 0 0 0 1px var(--anime-accent);
+}
+
+.anime-settings-theme__preview {
+  display: flex;
+  height: 44px;
+  align-items: flex-end;
+  gap: 4px;
+  overflow: hidden;
+  padding: 5px;
+  border: 1px solid rgba(128,128,128,.16);
+  border-radius: 5px;
+  background: var(--anime-theme-preview-bg);
+}
+
+.anime-settings-theme__preview i {
+  display: block;
+  height: 15px;
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: var(--anime-theme-preview-surface);
+}
+
+.anime-settings-theme__preview i:nth-child(2) {
+  height: 25px;
+  background: var(--anime-theme-preview-variant);
+}
+
+.anime-settings-theme__preview i:nth-child(3) {
+  height: 10px;
+  background: var(--anime-theme-preview-item);
+}
+
+.anime-settings-theme__preview b {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin-bottom: 1px;
+  border-radius: 50%;
+  background: var(--anime-theme-preview-accent);
+}
+
+.anime-settings-theme__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.anime-settings-theme__copy strong {
+  color: var(--anime-text);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.anime-settings-theme__copy small {
+  min-height: 27px;
+  color: var(--anime-muted);
+  font-size: 8px;
+  line-height: 1.45;
+}
+
+.anime-settings-theme__selected {
+  color: var(--anime-accent);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.anime-settings-accents {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.anime-settings-accent {
+  display: flex;
+  min-width: 0;
+  min-height: 66px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 4px;
+  border: 1px solid transparent !important;
+  border-radius: 7px;
+  background: var(--anime-surface-3) !important;
+  color: var(--anime-muted) !important;
+  font-size: 8px;
+  text-align: center;
+}
+
+.anime-settings-accent:hover {
+  border-color: var(--anime-accent-border) !important;
+}
+
+.anime-settings-accent.is-active {
+  border-color: var(--anime-accent) !important;
+  background: var(--anime-accent-soft) !important;
+  color: var(--anime-text) !important;
+}
+
+.anime-settings-accent i {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(128,128,128,.26);
+  border-radius: 50%;
+  background: var(--anime-accent-swatch);
+  box-shadow: 0 0 0 2px rgba(128,128,128,.08);
+}
+
+.anime-settings-accent.is-dynamic i {
+  outline: 1px dashed var(--anime-muted);
+  outline-offset: 3px;
+}
+
+.anime-settings-accent > small {
+  color: var(--anime-muted);
+  font-size: 7px;
+}
+
+.anime-settings-feedback {
+  color: var(--anime-accent) !important;
+}
+
+.anime-settings-data-actions button,
+.anime-settings-reset button {
+  background: var(--anime-surface-3) !important;
+  border-color: var(--anime-line-strong) !important;
+  color: var(--anime-text) !important;
+}
+
+.anime-settings-data-actions button:hover,
+.anime-settings-reset button:hover {
+  border-color: var(--anime-accent) !important;
+  color: var(--anime-accent) !important;
+}
+
+@media (max-width: 900px) {
+  .anime-settings-accents {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .anime-settings-themes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .anime-settings-accents {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .anime-settings-themes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .anime-settings-accents {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
