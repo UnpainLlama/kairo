@@ -118,7 +118,7 @@ export function SchedulePage() {
   const activeEvents = events.filter((event) => {
     if (!event.episodeDate) return false;
     const date = new Date(event.episodeDate);
-    return Number.isFinite(date.getTime()) && dateKey(date) === activeDay.key;
+    return Number.isFinite(date.getTime()) && dateKey(date, timeZone) === activeDay.key;
   }).sort((left, right) => new Date(left.episodeDate ?? 0).getTime() - new Date(right.episodeDate ?? 0).getTime());
 
   const range = days[0]!.full + " – " + days[6]!.full;
