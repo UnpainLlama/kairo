@@ -328,3 +328,299 @@
 .nf-trailer-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .nf a:focus-visible,.nf button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.nf-trailer-card{transition:none}}
+
+
+/* -------------------------------------------------------------------------
+   Movies home: responsive device presentation.
+   The catalogue stays shared across wide displays, laptops, tablets and
+   phones; only the density and interaction model change at each size.
+   ------------------------------------------------------------------------- */
+
+.nf-home .nf-billboard {
+  min-height: 560px;
+  height: clamp(580px, 76vh, 920px);
+  isolation: isolate;
+}
+
+.nf-home .nf-bb-art {
+  object-position: center 20%;
+}
+
+.nf-home .nf-bb-fade {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .88) 0%, rgba(0, 0, 0, .58) 34%, rgba(0, 0, 0, .12) 68%, transparent 86%),
+    linear-gradient(0deg, #141414 0%, rgba(20, 20, 20, .94) 8%, rgba(20, 20, 20, .62) 21%, rgba(20, 20, 20, .15) 42%, transparent 58%),
+    linear-gradient(180deg, rgba(0, 0, 0, .62), transparent 22%);
+}
+
+.nf-home .nf-bb-info {
+  width: min(56vw, 48rem);
+  padding-bottom: clamp(5.5rem, 11vh, 8.5rem);
+}
+
+.nf-home .nf-bb-title {
+  max-width: 10ch;
+  font-size: clamp(3.4rem, 7.4vw, 7.2rem);
+}
+
+.nf-home .nf-bb-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem .8rem;
+  margin: 0 0 .2rem;
+  color: #e5e5e5;
+  font-size: clamp(.72rem, .95vw, .9rem);
+  font-weight: 600;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .7);
+}
+
+.nf-home .nf-bb-meta span + span::before {
+  content: "•";
+  margin-right: .8rem;
+  color: rgba(255, 255, 255, .62);
+}
+
+.nf-home .nf-bb-buttons {
+  margin-top: 1.15rem;
+}
+
+.nf-home .nf-bb-buttons .nf-btn {
+  min-height: 42px;
+}
+
+.nf-bb-dots {
+  position: absolute;
+  z-index: 4;
+  left: var(--nf-l);
+  bottom: 2.4rem;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.nf-bb-dot {
+  width: 20px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .34) !important;
+  transition: width .2s ease, background .2s ease;
+}
+
+.nf-bb-dot[aria-pressed="true"] {
+  width: 36px;
+  background: #fff !important;
+}
+
+.nf-bb-arrow {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, .24) !important;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .38) !important;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity .16s, background .16s;
+  backdrop-filter: blur(8px);
+}
+
+.nf-bb-arrow.prev { left: calc(var(--nf-l) + 1rem); }
+.nf-bb-arrow.next { right: var(--nf-r); }
+.nf-billboard:hover .nf-bb-arrow,
+.nf-bb-arrow:focus-visible { opacity: 1; }
+.nf-bb-arrow:hover { background: rgba(0, 0, 0, .72) !important; }
+
+.nf-home .nf-rows {
+  margin-top: -3.3vw;
+  padding-bottom: 4vh;
+}
+
+.nf-home .nf-row {
+  margin-bottom: clamp(1.5rem, 3.3vw, 3rem);
+}
+
+/* Large TVs and wide desktop monitors. */
+@media (min-width: 1600px) {
+  .nf-home { --nf-l: calc(var(--rail) + 4vw); --nf-r: 4vw; }
+  .nf-home .nf-billboard { height: min(88vh, 1000px); }
+  .nf-home .nf-bb-info { width: min(52vw, 54rem); }
+  .nf-home .nf-bb-title { font-size: clamp(6rem, 7.2vw, 8.5rem); }
+}
+
+/* Laptop and tablet landscape. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .nf-home { --nf-l: calc(var(--rail) + 2.2vw); --nf-r: 2.2vw; }
+  .nf-home .nf-billboard { min-height: 500px; height: clamp(500px, 68svh, 720px); }
+  .nf-home .nf-bb-info { width: min(68vw, 42rem); padding-bottom: 5.6rem; }
+  .nf-home .nf-bb-title { font-size: clamp(3.2rem, 7.5vw, 5.6rem); }
+  .nf-home .nf-bb-text { max-width: 44ch; }
+  .nf-home .nf-rows { margin-top: -2.4rem; }
+}
+
+/* Phones and narrow tablet portrait. */
+@media (max-width: 700px) {
+  .nf-home .nf-billboard {
+    min-height: 470px;
+    height: clamp(470px, 82svh, 690px);
+  }
+
+  .nf-home .nf-bb-art { object-position: 60% center; }
+
+  .nf-home .nf-bb-fade {
+    background:
+      linear-gradient(90deg, rgba(0, 0, 0, .46), rgba(0, 0, 0, .08) 78%),
+      linear-gradient(0deg, #141414 0%, rgba(20, 20, 20, .95) 13%, rgba(20, 20, 20, .66) 34%, rgba(20, 20, 20, .12) 70%, rgba(0, 0, 0, .3) 100%);
+  }
+
+  .nf-home .nf-bb-info {
+    width: 100%;
+    padding: 0 var(--nf-r) clamp(5.2rem, 12vh, 6rem) var(--nf-l);
+  }
+
+  .nf-home .nf-bb-tag {
+    font-size: .62rem;
+    letter-spacing: .3em;
+  }
+
+  .nf-home .nf-bb-title {
+    max-width: 9ch;
+    margin-bottom: .55rem;
+    font-size: clamp(2.55rem, 11vw, 4.3rem);
+    line-height: .94;
+  }
+
+  .nf-home .nf-bb-meta {
+    gap: .3rem .55rem;
+    font-size: .7rem;
+  }
+
+  .nf-home .nf-bb-meta span + span::before { margin-right: .55rem; }
+
+  .nf-home .nf-bb-text {
+    max-width: 42ch;
+    margin-top: .75rem;
+    font-size: .84rem;
+    line-height: 1.45;
+    -webkit-line-clamp: 3;
+  }
+
+  .nf-home .nf-bb-buttons {
+    gap: .5rem;
+    margin-top: .9rem;
+  }
+
+  .nf-home .nf-bb-buttons .nf-btn {
+    min-height: 42px;
+    padding: .55rem .95rem;
+    font-size: .88rem;
+  }
+
+  .nf-bb-dots {
+    left: var(--nf-l);
+    bottom: 1.55rem;
+  }
+
+  .nf-bb-arrow { display: none !important; }
+
+  .nf-home .nf-rows {
+    margin-top: -1.5rem;
+    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+
+  .nf-home .nf-row { margin-bottom: 1.8rem; }
+  .nf-home .nf-row-head { margin-bottom: .55rem; }
+  .nf-home .nf-row-title { font-size: 1rem; }
+}
+
+/* Very narrow phones. */
+@media (max-width: 380px) {
+  .nf-home .nf-bb-title { font-size: clamp(2.35rem, 10.5vw, 3rem); }
+  .nf-home .nf-bb-text { -webkit-line-clamp: 2; }
+  .nf-home .nf-bb-buttons .nf-btn { padding: .52rem .75rem; font-size: .82rem; }
+}
+
+/* Touch-first devices: actions stay visible instead of depending on hover. */
+@media (hover: none), (pointer: coarse) {
+  .nf-handle,
+  .nf-pager { display: none !important; }
+
+  .nf-slider {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+
+  .nf-track {
+    width: max-content;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .nf-cell { scroll-snap-align: start; }
+
+  .nf-card-box {
+    height: auto;
+    aspect-ratio: auto;
+    overflow: hidden;
+    border-radius: 5px;
+    background: #181818;
+  }
+
+  .nf-thumb {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 5px 5px 0 0;
+  }
+
+  .nf-card.nf-poster .nf-thumb { aspect-ratio: 2 / 3; }
+
+  .nf-panel {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    display: block;
+    padding: .48rem .42rem .6rem;
+    border-radius: 0 0 5px 5px;
+    background: #181818;
+    box-shadow: none;
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+  }
+
+  .nf-panel-actions { gap: .35rem; }
+  .nf-panel .nf-round { width: 29px; height: 29px; }
+  .nf-panel-title { display: none; }
+  .nf-card.nf-poster .nf-panel-title {
+    display: block;
+    margin-top: .45rem;
+    font-size: .72rem;
+  }
+
+  .nf-panel-meta {
+    gap: .3rem;
+    margin-top: .38rem;
+    font-size: .66rem;
+    line-height: 1.3;
+  }
+
+  .nf-panel-overview { display: none; }
+
+  .nf-ten .nf-card { flex-basis: 62%; width: 62%; }
+  .nf-rank {
+    font-size: clamp(3.2rem, 9vw, 7rem);
+    -webkit-text-stroke-width: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-bb-dot,
+  .nf-bb-arrow { transition: none; }
+}
