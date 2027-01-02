@@ -92,7 +92,7 @@ export const MOVIE_ACCENTS: Record<MoviesAccent, { label: string; color: string;
 
 export function resolveMovieAccentContrast(accentName: MoviesAccent): "#171717" | "#FFFFFF" {
   const value = MOVIE_ACCENTS[accentName]?.color ?? MOVIE_ACCENTS.violet.color;
-  const match = value.match(/^#([\\da-f]{6})$/i);
+  const match = value.match(/^#([0-9a-f]{6})$/i);
   if (!match) return "#FFFFFF";
   const hex = match[1];
   const channels = [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
