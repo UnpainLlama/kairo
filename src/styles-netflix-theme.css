@@ -22,6 +22,18 @@
     linear-gradient(0deg,var(--nf-bg) 0,color-mix(in srgb,var(--nf-bg) 92%,transparent) 8%,color-mix(in srgb,var(--nf-bg) 60%,transparent) 18%,color-mix(in srgb,var(--nf-bg) 25%,transparent) 30%,transparent 44%),
     linear-gradient(180deg,rgba(0,0,0,.6),transparent 20%) !important;
 }
+.nf-btn.play,
+.nf-round.solid,
+.kc-btn-primary {
+  background:var(--nf-accent) !important;
+  border-color:var(--nf-accent) !important;
+  color:var(--nf-accent-contrast) !important;
+}
+.nf-btn.play:hover,
+.nf-round.solid:hover,
+.kc-btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
+  filter:brightness(1.08);
+}
 .nf-row-title,
 .nf-bb-tag,
 .nf-detail-meta b,
@@ -105,7 +117,7 @@
 .nf-chips button[aria-pressed="true"] {
   background:var(--nf-accent) !important;
   border-color:var(--nf-accent) !important;
-  color:var(--nf-text) !important;
+  color:var(--nf-accent-contrast) !important;
 }
 .nf-detail-side a,
 .nf-about a,
