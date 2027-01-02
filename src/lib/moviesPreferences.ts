@@ -90,6 +90,18 @@ export const MOVIE_ACCENTS: Record<MoviesAccent, { label: string; color: string;
   lavender: { label: "Lavender", color: "#6f55af", soft: "rgba(111,85,175,.18)" },
 };
 
+export function resolveMovieAccentContrast(accentName: MoviesAccent): "#171717" | "#FFFFFF" {
+  const value = MOVIE_ACCENTS[accentName]?.color ?? MOVIE_ACCENTS.violet.color;
+  const match = value.match(/^#([\\da-f]{6})$/i);
+  if (!match) return "#FFFFFF";
+  const hex = match[1];
+  const channels = [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const [r, g, b] = channels.map((channel) => channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.42 ? "#171717" : "#FFFFFF";
+}
+
 export const DEFAULT_MOVIES_PREFERENCES: MoviesPreferences = {
   theme: "gray",
   accent: "violet",
@@ -176,6 +188,8 @@ export function applyMoviesPreferences(preferences: MoviesPreferences): void {
   root.style.setProperty("--nf-muted", theme.muted);
   root.style.setProperty("--nf-accent", accent.color);
   root.style.setProperty("--nf-accent-bg", accent.soft);
+  root.style.setProperty("--nf-accent-contrast", resolveMovieAccentContrast(preferences.accent));
+  root.style.setProperty("--accent-contrast", resolveMovieAccentContrast(preferences.accent));
   root.style.setProperty("--surface-3", theme.surface2);
   root.style.setProperty("--line", "color-mix(in srgb, " + theme.text + " 12%, transparent)");
   root.style.setProperty("--line-2", "color-mix(in srgb, " + theme.text + " 20%, transparent)");
