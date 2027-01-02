@@ -2400,3 +2400,10 @@ body { background:#080808; }
   .anime-settings-data-actions { grid-template-columns: 1fr; }
   .anime-settings-data-actions>div { align-items: flex-start; }
 }
+
+@media (max-width:720px) {
+  /* Eight primary destinations, including Settings, must fit on narrow phones. */
+  .miruro-rail__item,.miruro-rail__item.is-active {
+    width:36px; min-width:36px; height:39px; flex:0 0 36px;
+  }
+}
