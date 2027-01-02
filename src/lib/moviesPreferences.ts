@@ -99,7 +99,7 @@ export function resolveMovieAccentContrast(accentName: MoviesAccent): "#171717" 
   const [r, g, b] = channels.map((channel) => channel <= 0.04045
     ? channel / 12.92
     : ((channel + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.42 ? "#171717" : "#FFFFFF";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#171717" : "#FFFFFF";
 }
 
 export const DEFAULT_MOVIES_PREFERENCES: MoviesPreferences = {
