@@ -109,3 +109,22 @@ export function toggleSavedAnime(anime: AnimeTitle): boolean {
   }
   return !exists;
 }
+
+
+export function clearWatchHistory(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(HISTORY_KEY);
+  } catch {
+    // Clearing local data must not interrupt navigation.
+  }
+}
+
+export function clearSavedAnime(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(LIST_KEY);
+  } catch {
+    // Clearing local data must not interrupt navigation.
+  }
+}
