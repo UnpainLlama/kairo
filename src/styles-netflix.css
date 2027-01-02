@@ -624,3 +624,18 @@
   .nf-bb-dot,
   .nf-bb-arrow { transition: none; }
 }
+
+
+
+/* Theme-aware Movies shell and metadata surfaces. The embedded CineSrc player remains provider-controlled. */
+.nf-bleed,.nf-billboard { background: var(--bg); }
+.nf { color: var(--text); }
+.nf-detail,.nf-modal { background: var(--surface); }
+.nf-detail-hero { background: var(--surface-2); }
+.nf-detail-fade { background: linear-gradient(0deg,var(--surface),rgba(24,24,24,0) 55%),linear-gradient(180deg,rgba(0,0,0,.35),transparent 25%); }
+.nf-more-card { background: var(--surface-2); }
+.nf-season-picker select { border-color: var(--line-2); background: var(--surface-2); }
+.nf-detail-side a,.nf-about a { color: var(--accent); }
+.nf-detail-side a:hover,.nf-about a:hover { color: var(--text); }
+.nf-card-progress i { background: var(--accent); }
+.nf-player { color: #fff; }

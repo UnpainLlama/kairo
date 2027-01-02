@@ -22,6 +22,8 @@ import { useKairoAccount } from './lib/AccountProvider';
 import { AboutPage, AccountPage, NotFoundPage, ProfilePage } from './pages/StaticPages';
 import ViewingProfilesPage from './pages/ViewingProfilesPage';
 import ViewingProfileControl from './components/ViewingProfileControl';
+import MoviesSettingsPage from './pages/MoviesSettingsPage';
+import { applyMoviesPreferences, useMoviesPreferences } from './lib/moviesPreferences';
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
 
@@ -61,6 +63,8 @@ function LegacyAnimeWatchRedirect() {
 
 export default function App() {
   const { pathname, search } = useLocation();
+  const moviesPreferences = useMoviesPreferences();
+  useEffect(() => applyMoviesPreferences(moviesPreferences), [moviesPreferences]);
   const isMoviesWatchMode = pathname.startsWith('/movies/') && pathname.endsWith('/watch');
   const activeNavItems = moviesNavItems;
   const activeMobileItems = [
@@ -237,7 +241,8 @@ export default function App() {
           <Route path="/profiles" element={<ViewingProfilesPage />} />
           <Route path="/library" element={<AccountPage title="My Library" />} />
           <Route path="/favorites" element={<AccountPage title="Favorites" />} />
-          <Route path="/settings" element={<AccountPage title="Settings" />} />
+          <Route path="/settings" element={<MoviesSettingsPage />} />
+          <Route path="/settings/account" element={<AccountPage title="Settings" />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
