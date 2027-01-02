@@ -351,9 +351,10 @@ function parseRgb(value: string): [number, number, number] | null {
 
 function rgba(value: string, alpha: number): string {
   const channels = parseRgb(value);
-  return channels
-    ? \`rgba(\${channels[0]}, \${channels[1]}, \${channels[2]}, \${alpha})\`
-    : \`color-mix(in srgb, \${value} \${Math.round(alpha * 100)}%, transparent)\`;
+  if (channels) {
+    return "rgba(" + channels[0] + ", " + channels[1] + ", " + channels[2] + ", " + alpha + ")";
+  }
+  return "color-mix(in srgb, " + value + " " + Math.round(alpha * 100) + "%, transparent)";
 }
 
 function contrastText(value: string): string {
