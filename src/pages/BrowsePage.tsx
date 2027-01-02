@@ -98,6 +98,17 @@ function currentSeason(): string {
   return month < 3 ? 'WINTER' : month < 6 ? 'SPRING' : month < 9 ? 'SUMMER' : 'FALL';
 }
 
+function categoryNames(payload: unknown): string[] {
+  const root = unwrap(payload);
+  const item = record(root);
+  const values = Array.isArray(root) ? root : item?.categories ?? item?.items ?? item?.results ?? [];
+  return Array.isArray(values) ? values.map(value => {
+    if (typeof value === 'string') return value.trim();
+    const entry = record(value);
+    return text(entry?.name) ?? text(entry?.title) ?? '';
+  }).filter(Boolean) : [];
+}
+
 function AnimeBrowseContent({ category, params, setParams }: {
   category: string;
   params: URLSearchParams;
@@ -106,10 +117,16 @@ function AnimeBrowseContent({ category, params, setParams }: {
   const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
   const [items, setItems] = useState<AnimeCardData[]>([]);
   const [genres, setGenres] = useState<string[]>([]);
+  const [studios, setStudios] = useState<string[]>([]);
+  const [sources, setSources] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [hasNextPage, setHasNextPage] = useState(false);
   const [retry, setRetry] = useState(0);
+
+  const seasonalPreset = category === 'seasonal' || category === 'trending';
+  const effectiveSeason = params.get('season') ?? (seasonalPreset ? currentSeason() : '');
+  const effectiveYear = params.get('year') ?? (seasonalPreset ? String(new Date().getFullYear()) : '');
 
   const query = useMemo(() => {
     const value = new URLSearchParams({ page: String(page) });
@@ -117,45 +134,54 @@ function AnimeBrowseContent({ category, params, setParams }: {
       ?? (category === 'top-rated' ? 'SCORE_DESC' : category === 'recent' || category === 'upcoming' ? 'START_DATE_DESC' : 'POPULARITY_DESC');
     value.set('sort', sort);
     const genre = params.get('animeGenre');
-    const year = params.get('year');
-    const season = params.get('season');
+    const studio = params.get('studio');
+    const source = params.get('source');
     const format = params.get('format');
     const status = params.get('status');
+    const duration = params.get('duration');
+    const episodes = params.get('episodes');
     if (genre) value.set('genre', genre);
-    if (year) value.set('year', year);
-    if (season) value.set('season', season);
+    if (studio) value.set('studio', studio);
+    if (source) value.set('source', source);
+    if (effectiveYear) value.set('year', effectiveYear);
+    if (effectiveSeason) value.set('season', effectiveSeason);
     if (format) value.set('format', format);
+    if (duration) value.set('duration', duration);
+    if (episodes) value.set('episodes', episodes);
     if (status) value.set('status', status);
     if (category === 'upcoming') value.set('status', 'NOT_YET_RELEASED');
-    if (category === 'seasonal') {
-      value.set('season', season ?? currentSeason());
-      value.set('year', year ?? String(new Date().getFullYear()));
-    }
     return value.toString();
-  }, [category, page, params]);
+  }, [category, effectiveSeason, effectiveYear, page, params]);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/anime/animeschedule/categories/genres', {
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-      signal: controller.signal,
-    }).then(response => response.ok ? response.json() : null)
-      .then(payload => {
-        if (controller.signal.aborted) return;
-        const root = unwrap(payload);
-        const item = record(root);
-        const values = Array.isArray(root) ? root : item?.genres ?? item?.categories ?? item?.items ?? [];
-        if (Array.isArray(values)) {
-          setGenres(values.map(value => {
-            const genre = record(value);
-            return typeof value === 'string' ? value : text(genre?.name) ?? '';
-          }).filter(Boolean));
-        }
-      }).catch(() => {
-        // Genre options are an enhancement; catalogue results remain usable without them.
-      });
+    const loadCategories = async (name: 'genres' | 'studios' | 'sources') => {
+      try {
+        const response = await fetch('/api/anime/animeschedule/categories/' + name, {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.success) return [];
+        return categoryNames(payload);
+      } catch {
+        return [];
+      }
+    };
+    Promise.all([
+      loadCategories('genres'),
+      loadCategories('studios'),
+      loadCategories('sources'),
+    ]).then(([genreNames, studioNames, sourceNames]) => {
+      if (controller.signal.aborted) return;
+      setGenres(genreNames);
+      setStudios(studioNames);
+      setSources(sourceNames);
+    }).catch(() => {
+      // Filter metadata is optional; catalogue results remain usable when a list is unavailable.
+    });
     return () => controller.abort();
   }, []);
 
@@ -202,6 +228,10 @@ function AnimeBrowseContent({ category, params, setParams }: {
     setParams(next);
   }
 
+  function resetFilters() {
+    setParams(new URLSearchParams({ genre: 'anime', category }));
+  }
+
   const title = CATEGORIES.find(item => item.id === category)?.label ?? 'Anime';
 
   return (
@@ -210,7 +240,7 @@ function AnimeBrowseContent({ category, params, setParams }: {
         <div>
           <span className="kairo-browse-kicker">KAIRO CATALOGUE</span>
           <h1 id="kairo-anime-browse-heading">{title} Anime</h1>
-          <p>Discover anime alongside the rest of the KAIRO catalogue.</p>
+          <p>Discover and refine anime from the AnimeSchedule catalogue.</p>
         </div>
         <span className="kairo-browse-source">AnimeSchedule</span>
       </div>
@@ -221,21 +251,33 @@ function AnimeBrowseContent({ category, params, setParams }: {
           </button>
         ))}
       </div>
-      <div className="kairo-anime-filters">
+      <div className="kairo-anime-filters kairo-anime-filters-expanded">
         <label>Genre
           <select value={params.get('animeGenre') ?? ''} onChange={event => update('animeGenre', event.target.value)}>
             <option value="">All genres</option>
             {genres.map(genre => <option key={genre} value={genre}>{genre}</option>)}
           </select>
         </label>
+        <label>Studio
+          <select value={params.get('studio') ?? ''} onChange={event => update('studio', event.target.value)}>
+            <option value="">All studios</option>
+            {studios.map(studio => <option key={studio} value={studio}>{studio}</option>)}
+          </select>
+        </label>
+        <label>Source
+          <select value={params.get('source') ?? ''} onChange={event => update('source', event.target.value)}>
+            <option value="">All sources</option>
+            {sources.map(source => <option key={source} value={source}>{source}</option>)}
+          </select>
+        </label>
         <label>Year
-          <select value={params.get('year') ?? ''} onChange={event => update('year', event.target.value)}>
+          <select value={effectiveYear} onChange={event => update('year', event.target.value)}>
             <option value="">Any year</option>
             {Array.from({ length: new Date().getFullYear() - 1959 }, (_, index) => String(new Date().getFullYear() - index)).map(year => <option key={year}>{year}</option>)}
           </select>
         </label>
         <label>Season
-          <select value={params.get('season') ?? ''} onChange={event => update('season', event.target.value)}>
+          <select value={effectiveSeason} onChange={event => update('season', event.target.value)}>
             <option value="">Any season</option>
             {['WINTER', 'SPRING', 'SUMMER', 'FALL'].map(season => <option key={season}>{season}</option>)}
           </select>
@@ -254,6 +296,25 @@ function AnimeBrowseContent({ category, params, setParams }: {
             <option value="NOT_YET_RELEASED">Upcoming</option>
           </select>
         </label>
+        <label>Episode length
+          <select value={params.get('duration') ?? ''} onChange={event => update('duration', event.target.value)}>
+            <option value="">Any length</option>
+            <option value="0-24">Under 25 min</option>
+            <option value="25-45">25–45 min</option>
+            <option value="46-90">46–90 min</option>
+            <option value="91-240">Over 90 min</option>
+          </select>
+        </label>
+        <label>Episode count
+          <select value={params.get('episodes') ?? ''} onChange={event => update('episodes', event.target.value)}>
+            <option value="">Any count</option>
+            <option value="1-12">1–12</option>
+            <option value="13-24">13–24</option>
+            <option value="25-50">25–50</option>
+            <option value="51-100">51–100</option>
+            <option value="101-9999">101+</option>
+          </select>
+        </label>
         <label>Sort
           <select value={params.get('sort') ?? ''} onChange={event => update('sort', event.target.value)}>
             <option value="">Recommended</option>
@@ -263,7 +324,7 @@ function AnimeBrowseContent({ category, params, setParams }: {
             <option value="TITLE_ROMAJI">Title</option>
           </select>
         </label>
-        <button type="button" className="kairo-browse-reset" onClick={() => setParams(new URLSearchParams({ genre: 'anime', category }))}>Reset filters</button>
+        <button type="button" className="kairo-browse-reset" onClick={resetFilters}>Reset filters</button>
       </div>
 
       <div className="kairo-browse-result-meta">
@@ -303,7 +364,7 @@ function AnimeBrowseContent({ category, params, setParams }: {
 export default function BrowsePage() {
   const { category: routeCategory } = useParams();
   const [params, setParams] = useSearchParams();
-  const isAnime = params.get('genre') === 'anime' || routeCategory === 'anime';
+  const isAnime = params.get('genre') === 'anime' || routeCategory === 'anime' || routeCategory === 'seasonal';
   const category = params.get('category') ?? routeCategory ?? 'trending';
   const selectedType = params.get('type') === 'movie' || params.get('type') === 'tv' ? params.get('type') : 'all';
 

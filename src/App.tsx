@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import {
-  Bookmark, Clapperboard, Compass, LogIn, Search, Settings, UserRound,
-  type LucideIcon,
+  Bookmark, CalendarDays, Clapperboard, Compass, LogIn, Search, Settings, UserRound,
 } from 'lucide-react';
 import SearchBar from './components/SearchBar';
 import MoviesHomePage from './pages/MoviesHomePage';
@@ -10,6 +9,8 @@ import BrowsePage from './pages/BrowsePage';
 import MoviesSearchPage from './pages/MoviesSearchPage';
 import MoviesLibraryPage from './pages/MoviesLibraryPage';
 import MoviesDetailPage from './pages/MoviesDetailPage';
+import AnimeSchedulePage from './pages/AnimeSchedulePage';
+import TitleDetailsPage from './pages/TitleDetailsPage';
 import MoviesTvDetailPage from './pages/MoviesTvDetailPage';
 import MoviesTvSeasonPage from './pages/MoviesTvSeasonPage';
 import MoviesTvEpisodePage from './pages/MoviesTvEpisodePage';
@@ -22,22 +23,18 @@ import ViewingProfilesPage from './pages/ViewingProfilesPage';
 import ViewingProfileControl from './components/ViewingProfileControl';
 import { TvTitleModal } from './components/TvTitleDetail';
 
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; active?: boolean };
+type NavItem = { to: string; label: string; end?: boolean };
 
 const primaryNavigation: NavItem[] = [
-  { to: '/', label: 'Home', icon: Clapperboard, end: true },
-  { to: '/browse', label: 'Browse', icon: Compass },
-  { to: '/search', label: 'Search', icon: Search },
-  { to: '/library', label: 'Library', icon: Bookmark },
+  { to: '/', label: 'Home', end: true },
+  { to: '/browse', label: 'Browse' },
+  { to: '/schedule', label: 'Schedule' },
+  { to: '/search', label: 'Search' },
+  { to: '/library', label: 'Library' },
 ];
 
-function RailLink({ to, label, icon: Icon, end, active }: NavItem) {
-  return (
-    <NavLink to={to} end={end} aria-label={label} className={({ isActive }) => 'kc-rail-link' + ((active ?? isActive) ? ' active' : '')}>
-      <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-      <span className="kc-rail-tooltip" aria-hidden="true">{label}</span>
-    </NavLink>
-  );
+function HeaderLink({ to, label, end }: NavItem) {
+  return <NavLink to={to} end={end} className={({ isActive }) => 'kc-site-nav-link' + (isActive ? ' active' : '')}>{label}</NavLink>;
 }
 
 function LegacyAnimeWatchRedirect({ slug, episodeNumber }: { slug: string; episodeNumber: string }) {
@@ -46,12 +43,6 @@ function LegacyAnimeWatchRedirect({ slug, episodeNumber }: { slug: string; episo
     window.location.replace(destination);
   }, [slug, episodeNumber]);
   return <p role="status" className="kc-page-loading">Opening the saved Anime episode…</p>;
-}
-
-function LegacyAnimeDetailRedirect() {
-  const { id = '' } = useParams();
-  useEffect(() => { window.location.replace('/anime/' + encodeURIComponent(id)); }, [id]);
-  return <p role="status" className="kc-page-loading">Opening Anime title…</p>;
 }
 
 function LegacyCanonicalAnimeWatchRedirect() {
@@ -64,11 +55,6 @@ function LegacyAnimeWatchRoute() {
   return <LegacyAnimeWatchRedirect slug={slug} episodeNumber={episodeNumber} />;
 }
 
-function LegacyAnimeHistoryRedirect() {
-  useEffect(() => { window.location.replace('/anime/history'); }, []);
-  return <p role="status" className="kc-page-loading">Opening viewing history…</p>;
-}
-
 export default function App() {
   const { pathname, search } = useLocation();
   const isWatchMode = (pathname.startsWith('/movies/') && pathname.endsWith('/watch')) || pathname.startsWith('/watch/');
@@ -79,29 +65,36 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [pathname, search]);
 
-  const mobileNavigation = [...primaryNavigation, { to: '/settings', label: 'Settings', icon: Settings }];
+  const mobileNavigation = [
+    { to: '/', label: 'Home', icon: Clapperboard, end: true },
+    { to: '/browse', label: 'Browse', icon: Compass },
+    { to: '/schedule', label: 'Schedule', icon: CalendarDays },
+    { to: '/search', label: 'Search', icon: Search },
+    { to: '/library', label: 'Library', icon: Bookmark },
+    { to: '/settings', label: 'Settings', icon: Settings },
+  ];
 
   return (
     <div className={'kc-app mv-app' + (isWatchMode ? ' mv-watch-app' : '')}>
       <a className="kc-skip" href="#main">Skip to content</a>
 
-      <aside className="kc-rail" aria-label="Primary">
-        <Link to="/" className="kc-brand" aria-label="Kairo home">
-          <img src="/kairo-k.svg" alt="" width="22" height="26" />
-        </Link>
-        <nav className="kc-rail-links" aria-label="Main navigation">
-          {primaryNavigation.map(item => <RailLink key={item.label} {...item} />)}
-        </nav>
-        <div className="kc-rail-bottom">
-          <RailLink to="/settings" label="Settings" icon={Settings} />
-          <RailLink to={isSignedIn ? '/profile' : '/login'} label={isSignedIn ? 'Account' : 'Sign in'} icon={isSignedIn ? UserRound : LogIn} active={false} />
-        </div>
-      </aside>
-
-      <header className="kc-topbar">
-        <div className="kc-topbar-inner">
-          <SearchBar mode="movies" />
-          <ViewingProfileControl />
+      <header className="kc-site-header">
+        <div className="kc-site-header-inner">
+          <Link to="/" className="kc-site-brand" aria-label="Kairo home">
+            <img src="/kairo-k.svg" alt="" width="26" height="30" />
+            <span>KAIRO</span>
+          </Link>
+          <nav className="kc-site-nav" aria-label="Main navigation">
+            {primaryNavigation.map(item => <HeaderLink key={item.label} {...item} />)}
+          </nav>
+          <div className="kc-site-actions">
+            <SearchBar mode="movies" />
+            <ViewingProfileControl />
+            <Link className="kc-site-icon-link" to={isSignedIn ? '/profile' : '/login'} aria-label={isSignedIn ? 'Account' : 'Sign in'}>
+              {isSignedIn ? <UserRound size={19} /> : <LogIn size={19} />}
+            </Link>
+            <Link className="kc-site-icon-link" to="/settings" aria-label="Settings"><Settings size={19} /></Link>
+          </div>
         </div>
       </header>
 
@@ -117,11 +110,10 @@ export default function App() {
           <Route path="/browse" element={<BrowsePage />} />
           <Route path="/browse/:category" element={<BrowsePage />} />
           <Route path="/search" element={<MoviesSearchPage />} />
+          <Route path="/schedule" element={<AnimeSchedulePage />} />
           <Route path="/library" element={<MoviesLibraryPage />} />
 
-          <Route path="/title/movie/:externalId" element={<MoviesDetailPage />} />
-          <Route path="/title/tv/:externalId" element={<MoviesTvDetailPage />} />
-          <Route path="/title/anime/:id" element={<LegacyAnimeDetailRedirect />} />
+          <Route path="/title/:mediaType/:externalId" element={<TitleDetailsPage />} />
           <Route path="/watch/movie/:externalId" element={<MoviesWatchPage />} />
           <Route path="/watch/tv/:externalId/season/:seasonNumber/episode/:episodeNumber" element={<MoviesTvWatchPage />} />
           <Route path="/watch/anime/:id/:episode" element={<LegacyCanonicalAnimeWatchRedirect />} />
@@ -144,7 +136,7 @@ export default function App() {
           <Route path="/anime" element={<Navigate to="/browse?genre=anime" replace />} />
           <Route path="/watch" element={<Navigate to="/browse?genre=anime" replace />} />
           <Route path="/watch/:slug/:episodeNumber" element={<LegacyAnimeWatchRoute />} />
-          <Route path="/history" element={<LegacyAnimeHistoryRedirect />} />
+          <Route path="/history" element={<Navigate to="/library?filter=history" replace />} />
 
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profiles" element={<ViewingProfilesPage />} />

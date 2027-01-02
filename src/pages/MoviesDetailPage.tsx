@@ -5,8 +5,9 @@ import { MyListProvider } from '../lib/useMyList';
 import '../styles-netflix.css';
 
 /** Full-page version of the title details (shared links, search suggestions, middle-click). */
-export default function MoviesDetailPage() {
-  const { externalId = '' } = useParams();
+export default function MoviesDetailPage({ externalId: externalIdProp }: { externalId?: string } = {}) {
+  const params = useParams();
+  const externalId = externalIdProp ?? params.externalId ?? '';
   return (
     <MyListProvider>
       <div className="nf nf-bleed nf-detail-page">

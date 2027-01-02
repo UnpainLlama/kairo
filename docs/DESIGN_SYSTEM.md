@@ -1,3 +1,5 @@
+> **Current UI direction (2027-01-01, Phase 2):** KAIRO uses a horizontal global navigation and cinematic, full-width Home hero. The supplied Home reference informs the hierarchy (navigation, hero, title metadata, primary actions, first recommendation rail), while the supplied Browse reference informs a compact filter row with an accessible language dropdown. Keep KAIRO's own name, artwork and visual identity; do not reproduce third-party logos or exact branded artwork. CloudStream remains the primary source for reusable media-centre interaction patterns and settings behaviour.
+
 > **Current direction (2027-01-01):** The earlier Noir-only/top-navigation direction below is superseded. KAIRO is moving to a CloudStream-inspired media-centre interface with KAIRO's own visual identity and selected Netflix-style search/discovery patterns. Anime is a genre/catalogue view inside global Browse, not a separate platform. Use `docs/IMPLEMENTATION_PHASES.md` for the migration sequence; tokens and detailed component rules below are historical inputs to be reconciled during Phase 2.
 
 # Design system — KAIRO

@@ -9,8 +9,9 @@ function perPageFor(width: number): number {
   return width >= 1400 ? 6 : width >= 1100 ? 5 : width >= 800 ? 4 : width >= 500 ? 3 : 2;
 }
 
-export default function TvEpisodeProgressRail({ title = 'Continue Watching', items }: {
+export default function TvEpisodeProgressRail({ title = 'Continue Watching', actionLabel = 'Continue watching', items }: {
   title?: string;
+  actionLabel?: string;
   items: TvEpisodeProgressEntry[];
 }) {
   const headingId = useId();
@@ -57,14 +58,14 @@ export default function TvEpisodeProgressRail({ title = 'Continue Watching', ite
               <div role="listitem" className="nf-cell" key={entry.providerId + ':' + entry.externalId + ':' + entry.episode.seasonNumber + ':' + entry.episode.episodeNumber}>
                 <article className={'nf-card nf-landscape' + (edge ? ' is-' + edge : '')}>
                   <div className="nf-card-box">
-                    <Link to={href} className="nf-thumb" aria-label={'Continue watching ' + entry.title + ', ' + label + ' ' + entry.episode.title}>
+                    <Link to={href} className="nf-thumb" aria-label={actionLabel + ' ' + entry.title + ', ' + label + ' ' + entry.episode.title}>
                       {image ? <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span className="nf-thumb-fallback">{entry.title}</span>}
                       <span className="nf-thumb-title">{entry.title}</span>
                       <span className="nf-card-progress" aria-hidden="true"><i style={{ width: percent + '%' }} /></span>
                     </Link>
                     <div className="nf-panel">
                       <div className="nf-panel-actions">
-                        <Link to={href} className="nf-round solid" aria-label={'Continue ' + entry.episode.title}><Play size={14} fill="currentColor" aria-hidden="true" /></Link>
+                        <Link to={href} className="nf-round solid" aria-label={actionLabel + ' ' + entry.episode.title}><Play size={14} fill="currentColor" aria-hidden="true" /></Link>
                         <Link to={detailHref} className="nf-round" aria-label={'Episode details: ' + entry.title + ' ' + label}><Info size={14} aria-hidden="true" /></Link>
                       </div>
                       <p className="nf-panel-title">{entry.episode.title}</p>
